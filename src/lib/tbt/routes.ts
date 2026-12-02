@@ -1,0 +1,14 @@
+/** Routes of the rebuilt Toolbox Talks module. The dashboard sits at /toolbox-talks/dashboard
+ *  until the switch-over, because /toolbox-talks is still today's Toolbox Talks page. */
+export const TBT_DASHBOARD_PATH = "/toolbox-talks/dashboard";
+export const TBT_LEGACY_PATH = "/toolbox-talks";
+
+export const TBT_TABS = [
+  { label: "Dashboard", path: TBT_DASHBOARD_PATH },
+  { label: "Talk studio", path: "/toolbox-talks/studio" },
+  { label: "Talk bank", path: "/toolbox-talks/bank" },
+  { label: "Ideas & plan", path: "/toolbox-talks/ideas" },
+  { label: "Sessions", path: "/toolbox-talks/sessions" },
+  { label: "Law watch", path: "/toolbox-talks/law" },
+  { label: "Writing standard", path: "/toolbox-talks/standard" },
+] as const;

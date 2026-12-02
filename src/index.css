@@ -94,6 +94,30 @@
     --text-sm: 0.9375rem;  --text-sm-lh: 1.375rem;
     --text-base: 1rem;     --text-base-lh: 1.5rem;
     --text-lg: 1.125rem;   --text-lg-lh: 1.75rem;
+
+    /* Toolbox Talks module (brief, Dec 2026). Fixed sign colours: the same in light and dark. */
+    --tbt-ink: 216 10.6% 9.2%;        /* #15171A */
+    --tbt-mute: 212.3 6.7% 38.2%;     /* #5B6168 */
+    --tbt-line: 90 7.9% 85.1%;        /* #D9DCD6 */
+    --tbt-panel: 80 13% 95.5%;        /* #F4F5F2 */
+    --tbt-canvas: 90 11.1% 96.5%;     /* #F6F7F5 */
+    --tbt-surface: 0 0% 100%;         /* #FFFFFF */
+    --tbt-hivis: 49.9 100% 50%;       /* #FFD400 */
+    --tbt-primary: 148.7 56.3% 23.3%; /* #1A5D3A */
+    --tbt-ok: 143.1 74.3% 27.5%;      /* #127A3A */
+    --tbt-ok-bg: 141 45.5% 91.4%;     /* #DFF3E6 */
+    --tbt-warn: 39.1 100% 27.1%;      /* #8A5A00 */
+    --tbt-warn-bg: 46.1 100% 89%;     /* #FFF2C7 */
+    --tbt-bad: 3.2 71.3% 41%;         /* #B3261E */
+    --tbt-bad-bg: 4.1 78.4% 92.7%;    /* #FBE0DE */
+    --tbt-info: 213.1 63.3% 33.1%;    /* #1F4F8A */
+    --tbt-info-bg: 213.9 62.2% 92.7%; /* #E1EBF8 */
+    --tbt-claude: 15.8 52.6% 49.6%;   /* #C15F3C */
+    --tbt-claude-bg: 18.9 57.6% 93.5%;/* #F8EBE5 */
+    --tbt-winter: 215.7 65.1% 53.9%;  /* #3D7BD6 */
+    --tbt-spring: 132.7 41.8% 46.5%;  /* #45A85A */
+    --tbt-summer: 30 87.2% 54.1%;     /* #F08A24 */
+    --tbt-autumn: 27.1 68.9% 37.8%;   /* #A35A1E */
   }
 
   .dark {
@@ -406,4 +430,17 @@
   .rich-content hr { @apply my-4 border-border; }
   .rich-content strong { @apply font-semibold text-foreground; }
   .rich-content img { @apply my-3 h-auto max-w-full rounded-md; }
+}
+
+/* Toolbox Talks module: hi-vis header stripes and a 3px hi-vis focus ring on every control */
+@layer components {
+  .tbt-stripes {
+    background-color: hsl(var(--tbt-hivis));
+    background-image: repeating-linear-gradient(45deg, transparent 0 16px, hsl(var(--tbt-ink) / 0.035) 16px 32px);
+  }
+  .tbt-module :focus-visible {
+    outline: 3px solid hsl(var(--tbt-hivis));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 1px hsl(var(--tbt-ink));
+  }
 }

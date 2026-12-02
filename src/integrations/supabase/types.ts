@@ -11185,6 +11185,947 @@ export type Database = {
         }
         Relationships: []
       }
+      tbt_ai_runs: {
+        Row: {
+          action: string
+          created_at: string
+          created_by: string | null
+          error: string | null
+          id: string
+          idea_id: string | null
+          input_hash: string | null
+          latency_ms: number | null
+          model: string | null
+          output: Json | null
+          prompt_version: string | null
+          requested_by: string | null
+          status: string
+          talk_id: string | null
+          tokens_in: number | null
+          tokens_out: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          idea_id?: string | null
+          input_hash?: string | null
+          latency_ms?: number | null
+          model?: string | null
+          output?: Json | null
+          prompt_version?: string | null
+          requested_by?: string | null
+          status?: string
+          talk_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          idea_id?: string | null
+          input_hash?: string | null
+          latency_ms?: number | null
+          model?: string | null
+          output?: Json | null
+          prompt_version?: string | null
+          requested_by?: string | null
+          status?: string
+          talk_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_ai_runs_idea_id_fkey"
+            columns: ["idea_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_ideas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_ai_runs_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_ai_runs_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_ideas: {
+        Row: {
+          area: string | null
+          audience: Database["public"]["Enums"]["tbt_idea_audience"]
+          code: string
+          covers: string | null
+          created_at: string
+          created_by: string | null
+          format: Database["public"]["Enums"]["tbt_audience_format"] | null
+          format_reason: string | null
+          id: string
+          pairs_with_code: string | null
+          planned_month: string | null
+          priority: Database["public"]["Enums"]["tbt_priority"]
+          status: Database["public"]["Enums"]["tbt_idea_status"]
+          talk_id: string | null
+          topic: string
+          updated_at: string
+          updated_by: string | null
+          why_now: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area?: string | null
+          audience: Database["public"]["Enums"]["tbt_idea_audience"]
+          code: string
+          covers?: string | null
+          created_at?: string
+          created_by?: string | null
+          format?: Database["public"]["Enums"]["tbt_audience_format"] | null
+          format_reason?: string | null
+          id?: string
+          pairs_with_code?: string | null
+          planned_month?: string | null
+          priority?: Database["public"]["Enums"]["tbt_priority"]
+          status?: Database["public"]["Enums"]["tbt_idea_status"]
+          talk_id?: string | null
+          topic: string
+          updated_at?: string
+          updated_by?: string | null
+          why_now?: string | null
+        }
+        Update: {
+          area?: string | null
+          audience?: Database["public"]["Enums"]["tbt_idea_audience"]
+          code?: string
+          covers?: string | null
+          created_at?: string
+          created_by?: string | null
+          format?: Database["public"]["Enums"]["tbt_audience_format"] | null
+          format_reason?: string | null
+          id?: string
+          pairs_with_code?: string | null
+          planned_month?: string | null
+          priority?: Database["public"]["Enums"]["tbt_priority"]
+          status?: Database["public"]["Enums"]["tbt_idea_status"]
+          talk_id?: string | null
+          topic?: string
+          updated_at?: string
+          updated_by?: string | null
+          why_now?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_ideas_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_ideas_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_law_items: {
+        Row: {
+          affects: string | null
+          created_at: string
+          created_by: string | null
+          effective: string | null
+          id: string
+          last_checked: string | null
+          linked_idea_codes: string[]
+          meaning: string | null
+          source_url: string | null
+          status_note: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          verification: Database["public"]["Enums"]["tbt_verification"]
+        }
+        ComputedFields: never
+        Insert: {
+          affects?: string | null
+          created_at?: string
+          created_by?: string | null
+          effective?: string | null
+          id?: string
+          last_checked?: string | null
+          linked_idea_codes?: string[]
+          meaning?: string | null
+          source_url?: string | null
+          status_note?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          verification?: Database["public"]["Enums"]["tbt_verification"]
+        }
+        Update: {
+          affects?: string | null
+          created_at?: string
+          created_by?: string | null
+          effective?: string | null
+          id?: string
+          last_checked?: string | null
+          linked_idea_codes?: string[]
+          meaning?: string | null
+          source_url?: string | null
+          status_note?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          verification?: Database["public"]["Enums"]["tbt_verification"]
+        }
+        Relationships: []
+      }
+      tbt_plan_slots: {
+        Row: {
+          audience: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          idea_id: string | null
+          item_type: Database["public"]["Enums"]["tbt_plan_item_type"]
+          key_dates: string | null
+          kind: Database["public"]["Enums"]["tbt_plan_kind"]
+          month: string
+          note: string | null
+          season: Database["public"]["Enums"]["tbt_season"] | null
+          talk_id: string | null
+          theme: string | null
+          updated_at: string
+          updated_by: string | null
+          week: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idea_id?: string | null
+          item_type: Database["public"]["Enums"]["tbt_plan_item_type"]
+          key_dates?: string | null
+          kind?: Database["public"]["Enums"]["tbt_plan_kind"]
+          month: string
+          note?: string | null
+          season?: Database["public"]["Enums"]["tbt_season"] | null
+          talk_id?: string | null
+          theme?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          week?: number | null
+        }
+        Update: {
+          audience?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idea_id?: string | null
+          item_type?: Database["public"]["Enums"]["tbt_plan_item_type"]
+          key_dates?: string | null
+          kind?: Database["public"]["Enums"]["tbt_plan_kind"]
+          month?: string
+          note?: string | null
+          season?: Database["public"]["Enums"]["tbt_season"] | null
+          talk_id?: string | null
+          theme?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          week?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_plan_slots_idea_id_fkey"
+            columns: ["idea_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_ideas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_plan_slots_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_plan_slots_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_role_grants: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          languages: Database["public"]["Enums"]["tbt_language"][]
+          role: Database["public"]["Enums"]["tbt_role"]
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          languages?: Database["public"]["Enums"]["tbt_language"][]
+          role: Database["public"]["Enums"]["tbt_role"]
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          languages?: Database["public"]["Enums"]["tbt_language"][]
+          role?: Database["public"]["Enums"]["tbt_role"]
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_role_grants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_sessions: {
+        Row: {
+          actions: NonNullable<Json>
+          audience_groups: string[]
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          date_time: string
+          delivered_by: string | null
+          group_label: string | null
+          id: string
+          languages_used: string[]
+          questions_raised: string | null
+          site: string | null
+          source: Database["public"]["Enums"]["tbt_session_source"]
+          status: Database["public"]["Enums"]["tbt_session_status"]
+          talk_id: string
+          updated_at: string
+          updated_by: string | null
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          audience_groups?: string[]
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_time?: string
+          delivered_by?: string | null
+          group_label?: string | null
+          id?: string
+          languages_used?: string[]
+          questions_raised?: string | null
+          site?: string | null
+          source?: Database["public"]["Enums"]["tbt_session_source"]
+          status?: Database["public"]["Enums"]["tbt_session_status"]
+          talk_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version_id: string
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          audience_groups?: string[]
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_time?: string
+          delivered_by?: string | null
+          group_label?: string | null
+          id?: string
+          languages_used?: string[]
+          questions_raised?: string | null
+          site?: string | null
+          source?: Database["public"]["Enums"]["tbt_session_source"]
+          status?: Database["public"]["Enums"]["tbt_session_status"]
+          talk_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_sessions_delivered_by_fkey"
+            columns: ["delivered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_sessions_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_sessions_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_sessions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talk_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_settings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      tbt_signatures: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          guest_company: string | null
+          guest_name: string | null
+          id: string
+          language: Database["public"]["Enums"]["tbt_language"]
+          method: Database["public"]["Enums"]["tbt_signature_method"]
+          read_seconds: number | null
+          replaces_signature_id: string | null
+          session_id: string
+          signature_svg: string | null
+          signed_at: string
+          talk_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string | null
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          guest_company?: string | null
+          guest_name?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["tbt_language"]
+          method?: Database["public"]["Enums"]["tbt_signature_method"]
+          read_seconds?: number | null
+          replaces_signature_id?: string | null
+          session_id: string
+          signature_svg?: string | null
+          signed_at?: string
+          talk_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+          version_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          guest_company?: string | null
+          guest_name?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["tbt_language"]
+          method?: Database["public"]["Enums"]["tbt_signature_method"]
+          read_seconds?: number | null
+          replaces_signature_id?: string | null
+          session_id?: string
+          signature_svg?: string | null
+          signed_at?: string
+          talk_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_signatures_replaces_signature_id_fkey"
+            columns: ["replaces_signature_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_signatures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_signatures_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_signatures_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_signatures_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_signatures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_signatures_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talk_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_standard: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          id: string
+          rules: NonNullable<Json>
+          sections: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          rules?: NonNullable<Json>
+          sections?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          rules?: NonNullable<Json>
+          sections?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
+      tbt_talk_history: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event: string
+          from_status: string | null
+          id: string
+          note: string | null
+          talk_id: string
+          to_status: string | null
+          updated_at: string
+          updated_by: string | null
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          talk_id: string
+          to_status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          talk_id?: string
+          to_status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_talk_history_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talk_history_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_talk_translations: {
+        Row: {
+          back_translation: string | null
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          id: string
+          language: Database["public"]["Enums"]["tbt_language"]
+          reviewed_at: string | null
+          reviewer_id: string | null
+          source: Database["public"]["Enums"]["tbt_translation_source"]
+          status: Database["public"]["Enums"]["tbt_translation_status"]
+          updated_at: string
+          updated_by: string | null
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_translation?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language: Database["public"]["Enums"]["tbt_language"]
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          source?: Database["public"]["Enums"]["tbt_translation_source"]
+          status?: Database["public"]["Enums"]["tbt_translation_status"]
+          updated_at?: string
+          updated_by?: string | null
+          version_id: string
+        }
+        Update: {
+          back_translation?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["tbt_language"]
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          source?: Database["public"]["Enums"]["tbt_translation_source"]
+          status?: Database["public"]["Enums"]["tbt_translation_status"]
+          updated_at?: string
+          updated_by?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_talk_translations_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talk_translations_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talk_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_talk_versions: {
+        Row: {
+          ai_run_id: string | null
+          approved_at: string | null
+          approved_by: string | null
+          author_type: Database["public"]["Enums"]["tbt_author_type"]
+          change_note: string | null
+          created_at: string
+          created_by: string | null
+          discussion_questions: string[]
+          expectations: NonNullable<Json>
+          id: string
+          key_hazards: string[]
+          key_messages: string[]
+          sources: NonNullable<Json>
+          standard_check: Json | null
+          talk_id: string
+          unverified_accepted_note: string | null
+          updated_at: string
+          updated_by: string | null
+          version_no: number
+          why: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_run_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          author_type?: Database["public"]["Enums"]["tbt_author_type"]
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          discussion_questions?: string[]
+          expectations?: NonNullable<Json>
+          id?: string
+          key_hazards?: string[]
+          key_messages?: string[]
+          sources?: NonNullable<Json>
+          standard_check?: Json | null
+          talk_id: string
+          unverified_accepted_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_no: number
+          why?: string
+        }
+        Update: {
+          ai_run_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          author_type?: Database["public"]["Enums"]["tbt_author_type"]
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          discussion_questions?: string[]
+          expectations?: NonNullable<Json>
+          id?: string
+          key_hazards?: string[]
+          key_messages?: string[]
+          sources?: NonNullable<Json>
+          standard_check?: Json | null
+          talk_id?: string
+          unverified_accepted_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_no?: number
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_talk_versions_ai_run_id_fkey"
+            columns: ["ai_run_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_ai_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talk_versions_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talk_versions_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talk_versions_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_talks: {
+        Row: {
+          approver_id: string | null
+          area: string | null
+          audience_format: Database["public"]["Enums"]["tbt_audience_format"]
+          audience_groups: string[]
+          created_at: string
+          created_by: string | null
+          current_version_id: string | null
+          duration_minutes: number
+          id: string
+          last_run_at: string | null
+          mandatory: boolean
+          number: number
+          owner_id: string | null
+          paired_talk_id: string | null
+          review_due: string | null
+          season_tags: string[]
+          source_idea_id: string | null
+          status: Database["public"]["Enums"]["tbt_talk_status"]
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id?: string | null
+          area?: string | null
+          audience_format?: Database["public"]["Enums"]["tbt_audience_format"]
+          audience_groups?: string[]
+          created_at?: string
+          created_by?: string | null
+          current_version_id?: string | null
+          duration_minutes?: number
+          id?: string
+          last_run_at?: string | null
+          mandatory?: boolean
+          number?: number
+          owner_id?: string | null
+          paired_talk_id?: string | null
+          review_due?: string | null
+          season_tags?: string[]
+          source_idea_id?: string | null
+          status?: Database["public"]["Enums"]["tbt_talk_status"]
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          approver_id?: string | null
+          area?: string | null
+          audience_format?: Database["public"]["Enums"]["tbt_audience_format"]
+          audience_groups?: string[]
+          created_at?: string
+          created_by?: string | null
+          current_version_id?: string | null
+          duration_minutes?: number
+          id?: string
+          last_run_at?: string | null
+          mandatory?: boolean
+          number?: number
+          owner_id?: string | null
+          paired_talk_id?: string | null
+          review_due?: string | null
+          season_tags?: string[]
+          source_idea_id?: string | null
+          status?: Database["public"]["Enums"]["tbt_talk_status"]
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbt_talks_approver_id_fkey"
+            columns: ["approver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talks_current_version_id_fkey"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talk_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talks_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talks_paired_talk_id_fkey"
+            columns: ["paired_talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_bank"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talks_paired_talk_id_fkey"
+            columns: ["paired_talk_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tbt_talks_source_idea_id_fkey"
+            columns: ["source_idea_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_ideas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       test_mode_settings: {
         Row: {
           enabled: boolean
@@ -12658,7 +13599,65 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      tbt_bank: {
+        Row: {
+          approved_languages: string[] | null
+          area: string | null
+          audience_format:
+            | Database["public"]["Enums"]["tbt_audience_format"]
+            | null
+          audience_groups: string[] | null
+          current_version_id: string | null
+          duration_minutes: number | null
+          english_approved: boolean | null
+          id: string | null
+          last_run_at: string | null
+          mandatory: boolean | null
+          needed_by: string | null
+          number: number | null
+          review_due: string | null
+          season_tags: string[] | null
+          status: Database["public"]["Enums"]["tbt_talk_status"] | null
+          title: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "tbt_talks_current_version_id_fkey"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "tbt_talk_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tbt_gaps: {
+        Row: {
+          due_month: string | null
+          gap_type: string | null
+          idea_code: string | null
+          idea_id: string | null
+          label: string | null
+          severity: string | null
+          talk_id: string | null
+          talk_number: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      tbt_signing_progress: {
+        Row: {
+          group_key: string | null
+          mandatory_outstanding: number | null
+          people: number | null
+          people_fully_signed: number | null
+          recorded_signoffs: number | null
+          required_signoffs: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       can_access_payroll: { Args: { _user_id: string }; Returns: boolean }
@@ -12911,6 +13910,48 @@ export type Database = {
         Returns: undefined
       }
       submit_walk_around_check: { Args: { _check_id: string }; Returns: number }
+      tbt_can_approve: { Args: { _user_id: string }; Returns: boolean }
+      tbt_can_author: { Args: { _user_id: string }; Returns: boolean }
+      tbt_can_deliver: { Args: { _user_id: string }; Returns: boolean }
+      tbt_can_review_language: {
+        Args: {
+          _language: Database["public"]["Enums"]["tbt_language"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      tbt_has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["tbt_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      tbt_is_admin: { Args: { _user_id: string }; Returns: boolean }
+      tbt_is_member: { Args: { _user_id: string }; Returns: boolean }
+      tbt_is_shared_account: { Args: { _user_id: string }; Returns: boolean }
+      tbt_signature_context: {
+        Args: {
+          _language: Database["public"]["Enums"]["tbt_language"]
+          _session_id: string
+          _version_id: string
+        }
+        Returns: {
+          status: Database["public"]["Enums"]["tbt_session_status"]
+          talk_id: string
+          translation_approved: boolean
+          version_id: string
+        }[]
+      }
+      tbt_talk_visible: {
+        Args: { _talk_id: string; _user_id: string }
+        Returns: boolean
+      }
+      tbt_user_groups: { Args: { _user_id: string }; Returns: string[] }
+      tbt_version_visible: {
+        Args: { _user_id: string; _version_id: string }
+        Returns: boolean
+      }
       user_has_reconomy_membership: {
         Args: { _user_id: string }
         Returns: boolean
@@ -12958,6 +13999,45 @@ export type Database = {
         | "seven_five_tonne"
         | "haulage_only"
       skip_material_type: "card_loose" | "scrap_metal"
+      tbt_audience_format:
+        | "shared"
+        | "separate"
+        | "drivers_only"
+        | "yard_only"
+        | "all_staff"
+      tbt_author_type: "human" | "claude" | "mixed"
+      tbt_idea_audience: "drivers" | "yard" | "all_staff"
+      tbt_idea_status:
+        | "idea"
+        | "planned"
+        | "drafting"
+        | "in_review"
+        | "approved"
+      tbt_language: "en" | "pl" | "uk" | "ro"
+      tbt_plan_item_type: "talk" | "idea"
+      tbt_plan_kind: "re_run" | "new" | "swap"
+      tbt_priority: "high" | "medium" | "low"
+      tbt_role:
+        | "tbt_admin"
+        | "tbt_author"
+        | "tbt_approver"
+        | "tbt_translation_reviewer"
+        | "tbt_deliverer"
+      tbt_season: "winter" | "spring" | "summer" | "autumn"
+      tbt_session_source: "live" | "remote" | "legacy_paper"
+      tbt_session_status: "open" | "closed"
+      tbt_signature_method: "tablet" | "remote_link" | "paper_entry"
+      tbt_talk_status:
+        | "drafting"
+        | "in_review"
+        | "approved"
+        | "banked"
+        | "scheduled"
+        | "published"
+        | "retired"
+      tbt_translation_source: "human" | "claude"
+      tbt_translation_status: "draft" | "reviewed" | "approved"
+      tbt_verification: "confirmed" | "check" | "planned"
       user_type: "driver" | "yard" | "office" | "management"
       weighbridge_status: "first_weigh" | "completed" | "voided"
     }
@@ -13118,6 +14198,43 @@ export const Constants = {
         "haulage_only",
       ],
       skip_material_type: ["card_loose", "scrap_metal"],
+      tbt_audience_format: [
+        "shared",
+        "separate",
+        "drivers_only",
+        "yard_only",
+        "all_staff",
+      ],
+      tbt_author_type: ["human", "claude", "mixed"],
+      tbt_idea_audience: ["drivers", "yard", "all_staff"],
+      tbt_idea_status: ["idea", "planned", "drafting", "in_review", "approved"],
+      tbt_language: ["en", "pl", "uk", "ro"],
+      tbt_plan_item_type: ["talk", "idea"],
+      tbt_plan_kind: ["re_run", "new", "swap"],
+      tbt_priority: ["high", "medium", "low"],
+      tbt_role: [
+        "tbt_admin",
+        "tbt_author",
+        "tbt_approver",
+        "tbt_translation_reviewer",
+        "tbt_deliverer",
+      ],
+      tbt_season: ["winter", "spring", "summer", "autumn"],
+      tbt_session_source: ["live", "remote", "legacy_paper"],
+      tbt_session_status: ["open", "closed"],
+      tbt_signature_method: ["tablet", "remote_link", "paper_entry"],
+      tbt_talk_status: [
+        "drafting",
+        "in_review",
+        "approved",
+        "banked",
+        "scheduled",
+        "published",
+        "retired",
+      ],
+      tbt_translation_source: ["human", "claude"],
+      tbt_translation_status: ["draft", "reviewed", "approved"],
+      tbt_verification: ["confirmed", "check", "planned"],
       user_type: ["driver", "yard", "office", "management"],
       weighbridge_status: ["first_weigh", "completed", "voided"],
     },

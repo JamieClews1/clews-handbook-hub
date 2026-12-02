@@ -743,6 +743,27 @@
       "when": 1796199654721,
       "tag": "0105_toolbox_talk_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796215097786,
+      "tag": "0106_tbt_module_data_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796215179354,
+      "tag": "0107_tbt_signature_guard_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796215266108,
+      "tag": "0108_tbt_tighten_privileges",
+      "breakpoints": true
     }
   ]
 }

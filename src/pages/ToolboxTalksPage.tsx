@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { MessageSquare, CheckCircle, AlertTriangle, ClipboardSignature, Pencil, Plus, Link2, LayoutGrid, List, Library, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ToolboxTalkBank } from "@/components/toolbox-bank/ToolboxTalkBank";
+import { useTbtRoles } from "@/hooks/useTbtRoles";
+import { TBT_DASHBOARD_PATH } from "@/lib/tbt/routes";
 import { BankTalkFormDialog, type BankTalkDraft } from "@/components/toolbox-bank/BankTalkFormDialog";
 import { useBankTalks } from "@/hooks/useToolboxTalkBank";
 import { ukDate } from "@/lib/toolbox-talk-bank";
@@ -37,6 +39,7 @@ interface ToolboxTalk {
 const ToolboxTalksPage = () => {
   const navigate = useNavigate();
   const { user, loading, isAdmin } = useAuth();
+  const { isMember: inNewModule } = useTbtRoles();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [toolboxTalks, setToolboxTalks] = useState<ToolboxTalk[]>([]);
@@ -175,6 +178,7 @@ const ToolboxTalksPage = () => {
         <div>
           <PageHeading title="Toolbox Talks" description="Safety briefings and signatures" actions={isAdmin ? (
             <>
+              {inNewModule && <Button asChild variant="ghost"><Link to={TBT_DASHBOARD_PATH}>New Toolbox Talks (in build)</Link></Button>}
               <Button asChild variant="outline"><Link to="/mass-sign-off"><ClipboardSignature className="h-4 w-4 mr-2" />Mass Sign-Off</Link></Button>
               <div className="inline-flex" role="group" aria-label="New Toolbox Talk">
                 <Button asChild className="rounded-r-none"><Link to={manageHref("/toolbox-talks", { startNew: true })}><Plus className="h-4 w-4 mr-2" />New talk</Link></Button>
