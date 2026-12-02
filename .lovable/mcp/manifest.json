@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.2",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://atblyrrczwcmnyhcdkto.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "clews-handbook-hub",
+      "version": "0.1.0",
+      "title": "Clews Handbook Hub"
+    },
+    "tools": [
+      {
+        "name": "list_bank_talks",
+        "title": "List banked Toolbox Talks",
+        "description": "List the pre-written Toolbox Talks held in the bank (not live), with status and how often each has been used. Managers only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Optional words to look for in the title or summary."
+            },
+            "include_archived": {
+              "type": "boolean",
+              "description": "Include archived talks. Defaults to false."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_bank_talk",
+        "title": "Read a banked Toolbox Talk",
+        "description": "Read the full wording and details of one banked Toolbox Talk by its id from list_bank_talks.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The banked talk's id."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_published_talks",
+        "title": "List published Toolbox Talks",
+        "description": "List the Toolbox Talks already published to staff (reference, title, date, audience), to avoid writing a talk that repeats one.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "save_draft_talk",
+        "title": "Save a draft Toolbox Talk to the bank",
+        "description": "Save a new Toolbox Talk into the bank as a Draft. It is not live: nobody is asked to sign until a manager reviews it in the portal, marks it Ready and publishes it. Managers only.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "description": "Talk title."
+            },
+            "audience": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "driver",
+                  "yard",
+                  "office",
+                  "management"
+                ]
+              },
+              "minItems": 1,
+              "description": "Who the talk is for."
+            },
+            "body_markdown": {
+              "type": "string",
+              "minLength": 50,
+              "maxLength": 40000,
+              "description": "The talk in Markdown (no HTML), with ## headings: Why we are talking about this, Key points, Discussion questions, Actions / what we expect."
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "Vehicles & Driving",
+                "Yard & Plant",
+                "Weather & Seasonal",
+                "Health & Welfare",
+                "PPE",
+                "Fire",
+                "Manual Handling",
+                "Other"
+              ],
+              "description": "Category; defaults to Other."
+            },
+            "season": {
+              "type": "string",
+              "enum": [
+                "All year",
+                "Winter",
+                "Spring",
+                "Summer",
+                "Autumn"
+              ],
+              "description": "Season; defaults to All year."
+            },
+            "duration_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Roughly how long the talk takes."
+            },
+            "mandatory": {
+              "type": "boolean",
+              "description": "Suggest the talk as mandatory. The manager decides when publishing."
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 400,
+              "description": "One or two sentences shown on the bank card."
+            },
+            "source_ref": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "Where the content came from, e.g. an HSE guidance reference."
+            }
+          },
+          "required": [
+            "title",
+            "audience",
+            "body_markdown"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
