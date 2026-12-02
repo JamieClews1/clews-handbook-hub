@@ -23,6 +23,8 @@ import ToolboxTalkDetailPage from "./pages/ToolboxTalkDetailPage";
 import { TbtLayout } from "./components/tbt/TbtLayout";
 import TbtPlaceholderPage from "./pages/tbt/TbtPlaceholderPage";
 import TbtRunSessionPage from "./pages/tbt/TbtRunSessionPage";
+import TbtDashboardPage from "./pages/tbt/TbtDashboardPage";
+import TbtStudioPage from "./pages/tbt/TbtStudioPage";
 import ContactPage from "./pages/ContactPage";
 import AuthPage from "./pages/AuthPage";
 import OAuthConsent from "./pages/OAuthConsent";
@@ -177,9 +179,9 @@ const App = () => (
             <Route path="/toolbox-talks/:id" element={<Staff><ToolboxTalkDetailPage /></Staff>} />
             {/* Rebuilt Toolbox Talks module (brief Dec 2026). Today's pages above stay until the switch-over. */}
             <Route element={<Staff><TbtLayout /></Staff>}>
-              <Route path="/toolbox-talks/dashboard" element={<TbtPlaceholderPage title="Programme dashboard" note="The dashboard is being built. Below are the new buttons, tags and table style for checking against the design." showSamples />} />
-              <Route path="/toolbox-talks/studio" element={<TbtPlaceholderPage title="Talk studio" note="The talk editor is the next part to be built." />} />
-              <Route path="/toolbox-talks/studio/:talkId" element={<TbtPlaceholderPage title="Talk studio" note="The talk editor is the next part to be built." />} />
+              <Route path="/toolbox-talks/dashboard" element={<TbtDashboardPage />} />
+              <Route path="/toolbox-talks/studio" element={<TbtStudioPage />} />
+              <Route path="/toolbox-talks/studio/:talkId" element={<TbtStudioPage />} />
               <Route path="/toolbox-talks/bank" element={<TbtPlaceholderPage title="Talk bank" note="The new talk bank is being built. Banked talks are still on the Toolbox Talks page for now." />} />
               <Route path="/toolbox-talks/ideas" element={<TbtPlaceholderPage title="Ideas bank and seasonal plan" note="The ideas bank and the 12-month plan are being built." />} />
               <Route path="/toolbox-talks/sessions" element={<TbtPlaceholderPage title="Sessions" note="The list of talks given is being built." />} />

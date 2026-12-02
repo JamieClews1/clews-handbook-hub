@@ -41,6 +41,9 @@ const ToolboxTalksPage = () => {
   const { user, loading, isAdmin } = useAuth();
   const { isMember: inNewModule } = useTbtRoles();
   const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (inNewModule && !searchParams.toString()) navigate(TBT_DASHBOARD_PATH, { replace: true });
+  }, [inNewModule, searchParams, navigate]);
 
   const [toolboxTalks, setToolboxTalks] = useState<ToolboxTalk[]>([]);
   const [signedTalkIds, setSignedTalkIds] = useState<Set<string>>(new Set());
@@ -178,7 +181,7 @@ const ToolboxTalksPage = () => {
         <div>
           <PageHeading title="Toolbox Talks" description="Safety briefings and signatures" actions={isAdmin ? (
             <>
-              {inNewModule && <Button asChild variant="ghost"><Link to={TBT_DASHBOARD_PATH}>New Toolbox Talks (in build)</Link></Button>}
+              {inNewModule && <Button asChild><Link to={TBT_DASHBOARD_PATH}>New Toolbox Talks</Link></Button>}
               <Button asChild variant="outline"><Link to="/mass-sign-off"><ClipboardSignature className="h-4 w-4 mr-2" />Mass Sign-Off</Link></Button>
               <div className="inline-flex" role="group" aria-label="New Toolbox Talk">
                 <Button asChild className="rounded-r-none"><Link to={manageHref("/toolbox-talks", { startNew: true })}><Plus className="h-4 w-4 mr-2" />New talk</Link></Button>

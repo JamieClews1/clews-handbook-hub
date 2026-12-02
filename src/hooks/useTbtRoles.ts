@@ -12,7 +12,8 @@ export function useTbtRoles() {
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("tbt_role_grants").select("role, languages").eq("user_id", userId!);
+      if (!userId) return [];
+      const { data, error } = await supabase.from("tbt_role_grants").select("role, languages").eq("user_id", userId);
       if (error) throw error;
       return data ?? [];
     },
