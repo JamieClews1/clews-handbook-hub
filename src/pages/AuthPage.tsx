@@ -3,6 +3,7 @@ import { setOfficeLocked } from "@/lib/office-app";
 import { withTimeout } from "@/lib/with-timeout";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { afterSignInPath } from "@/lib/load-reports-app";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,9 @@ const signUpSchema = z.object({
 const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const nextPath = afterSignInPath(`?${searchParams.toString()}`);
+  // A connecting assistant sends people here mid-approval; return them to that approval.
+  const returnPath = oauthReturnPath(searchParams.get("next"));
+  const nextPath = returnPath !== "/" ? returnPath : afterSignInPath(`?${searchParams.toString()}`);
   const { signIn, signUp, user } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);

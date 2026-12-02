@@ -26,6 +26,8 @@ import { BankTalkFormDialog } from "./BankTalkFormDialog";
 import { ImportBankTalksDialog } from "./ImportBankTalksDialog";
 import { UseBankTalkDialog } from "./UseBankTalkDialog";
 import { AudienceChips, TALK_PROSE } from "./bank-ui";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ANY = "any";
@@ -68,6 +70,36 @@ export const ToolboxTalkBank = ({ onPublished }: { onPublished: () => void }) =>
   const filtering = !!(filters.q || filters.category || filters.audience || filters.season || filters.duration || filters.usage);
   const visible = sortBank(filterBank(talks, filters, today), sort);
   const suggested = filtering ? [] : suggestedTalks(talks, today);
+
+  // Browser assistants can read and search the bank shown here; adding and publishing stay with the buttons.
+  useWebMCP({
+    name: "list_banked_talks",
+    description: "List the banked Toolbox Talks currently shown on the Bank tab, respecting the active search and filters.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("list_banked_talks", () => {
+      if (error) throw new Error("The bank couldn't be loaded.");
+      if (isLoading) return "The bank is still loading.";
+      return visible.length === 0
+        ? "No banked talks shown."
+        : visible.map((t) => `${t.id}: ${t.title} [${t.status}] · ${t.category} · ${usageLabel(t)}`).join("\n");
+    }),
+  });
+  useWebMCP({
+    name: "search_banked_talks",
+    description: "Set the search box on the Bank tab to show banked talks matching the given words; an empty string clears the search.",
+    inputSchema: {
+      type: "object",
+      properties: { query: { type: "string", description: "Words to search for; empty clears the search." } },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    execute: ({ query }: { query: string }) => runWebMCPTool("search_banked_talks", () => {
+      if (typeof query !== "string") throw new Error("query must be text.");
+      setParam("q", query);
+      return query ? "Search updated." : "Search cleared.";
+    }),
+  });
 
   const setArchived = async (talk: BankTalk, archived: boolean) => {
     const { error: err } = await supabase.from("toolbox_talk_templates").update({ status: archived ? "archived" : "ready" }).eq("id", talk.id);
