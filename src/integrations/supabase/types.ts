@@ -14057,7 +14057,7 @@ export type Database = {
         | "scheduled"
         | "published"
         | "retired"
-      tbt_translation_source: "human" | "claude"
+      tbt_translation_source: "human" | "claude" | "deepl"
       tbt_translation_status: "draft" | "reviewed" | "approved"
       tbt_verification: "confirmed" | "check" | "planned"
       user_type: "driver" | "yard" | "office" | "management"
@@ -14254,7 +14254,7 @@ export const Constants = {
         "published",
         "retired",
       ],
-      tbt_translation_source: ["human", "claude"],
+      tbt_translation_source: ["human", "claude", "deepl"],
       tbt_translation_status: ["draft", "reviewed", "approved"],
       tbt_verification: ["confirmed", "check", "planned"],
       user_type: ["driver", "yard", "office", "management"],

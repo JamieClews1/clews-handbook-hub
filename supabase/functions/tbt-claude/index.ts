@@ -1,6 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
+import { DeepLError, translateTalk } from "./deepl.ts";
 import {
   ACTIONS, PROMPT_VERSION, REWRITE_STYLES, SECTIONS, anonymise, claudeErrorMessage, cleanChanges, cleanContent,
   cleanSources, cleanTitle, draftRows, modelFor, systemBlocks, toolFor, type SectionKey, type TbtClaudeAction,
@@ -79,12 +80,31 @@ Deno.serve(async req => {
   const action: TbtClaudeAction = input.action;
   if (!ACTIONS.includes(action)) return json({ error: "Unknown action." }, 400);
 
-  const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!claudeKey) return json({ error: "The Claude connection is not set up." }, 503);
   // The only thing written outside the person's own permissions is the audit row for the call.
   const audit = createClient(url, service);
 
   try {
+    // Translation is independent of Claude keys, models and account credit.
+    if (input.action === "translate") {
+      const key = Deno.env.get("DEEPL_API_KEY");
+      if (!key) return json({ error: "The DeepL connection is not set up." }, 503);
+      const { data: version, error: versionError } = await db.from("tbt_talk_versions").select("*").eq("id", input.version_id).maybeSingle();
+      if (versionError) throw versionError;
+      if (!version) return json({ error: "That version could not be found." }, 404);
+      const { data: talk, error: talkError } = await db.from("tbt_talks").select("title").eq("id", version.talk_id).single();
+      if (talkError) throw talkError;
+      const rows = [];
+      for (const language of [...new Set(input.languages)]) {
+        const content = await translateTalk(version, talk.title, language, key);
+        rows.push({ version_id: version.id, language, source: "deepl", status: "approved", content, back_translation: null });
+      }
+      // One write: no partially saved set when a provider call fails. Existing guards protect signed wording.
+      const { error } = await db.from("tbt_talk_translations").upsert(rows, { onConflict: "version_id,language" });
+      if (error) throw error;
+      return json({ saved: rows.map(row => row.language), provider: "deepl" });
+    }
+    const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!claudeKey) return json({ error: "The Claude connection is not set up." }, 503);
     const [settings, standard, library] = await Promise.all([
       db.from("tbt_settings").select("key,value").in("key", ["models", "company_profile"]),
       db.from("tbt_standard").select("version,sections,rules").eq("active", true).maybeSingle(),
@@ -170,10 +190,6 @@ Deno.serve(async req => {
         task = `Rewrite only the "${input.section}" section. ${how} Keep the facts and keep to the writing standard. Return only that section in "changes".\nTalk: ${current}`;
       } else if (input.action === "ask") {
         task = `The author asks: ${input.text}\nAnswer in "explanation". If wording should change, put the replacement sections in "changes"; otherwise leave "changes" empty.\nTalk: ${current}\nLibrary:\n${libraryText}`;
-      } else if (input.action === "translate") {
-        task = `Translate this talk into: ${input.languages.join(", ")} (pl = Polish, uk = Ukrainian, ro = Romanian). Use plain, natural wording a driver or yard worker would use. ` +
-          `Keep the same structure and the same number of items in every list. For each language also give a plain English back-translation of the whole talk so a reviewer can check the meaning.\nTalk: ${current}`;
-        maxTokens = 16000;
       }
     }
 
@@ -247,26 +263,14 @@ Deno.serve(async req => {
       const only = input.action === "rewrite_section" ? input.section as SectionKey : undefined;
       return json({ ...meta, explanation: typeof out.explanation === "string" ? out.explanation : "", changes: cleanChanges(out.changes, only) });
     }
-    if (input.action === "translate") {
-      const saved: string[] = [];
-      for (const raw of (Array.isArray(out.translations) ? out.translations : []) as Record<string, unknown>[]) {
-        const language = String(raw.language);
-        if (!(input.languages as string[]).includes(language)) continue;
-        const c = (raw.content ?? {}) as Record<string, unknown>;
-        const row = {
-          version_id: versionId!, language, source: "claude", status: "approved", // no review step: usable once saved
-          content: { title: cleanTitle(c.title), ...cleanContent(c) },
-          back_translation: typeof raw.back_translation === "string" ? raw.back_translation.slice(0, 20000) : null,
-        };
-        const { error } = await db.from("tbt_talk_translations").upsert(row, { onConflict: "version_id,language" });
-        if (error) throw error;
-        saved.push(language);
-      }
-      return json({ ...meta, saved });
-    }
     if (input.action === "suggest_ideas") return json({ ...meta, ideas: (Array.isArray(out.ideas) ? out.ideas : []).slice(0, 10) });
     return json({ ...meta, gaps: (Array.isArray(out.gaps) ? out.gaps : []).slice(0, 3) });
   } catch (e) {
+    if (e instanceof DeepLError) {
+      console.error("DeepL failed", e.status, e.details);
+      return json({ error: e.message, status: e.status, details: e.details }, e.status);
+    }
+    if (e instanceof DOMException && e.name === "AbortError") return json({ error: "DeepL took too long. Please try again." }, 504);
     if (e instanceof Response) return new Response(await e.text(), { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     console.error("tbt-claude failed", e);
     const message = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";

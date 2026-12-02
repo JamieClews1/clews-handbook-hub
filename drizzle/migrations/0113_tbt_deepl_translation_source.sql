@@ -1,0 +1,1 @@
+ALTER TYPE public.tbt_translation_source ADD VALUE IF NOT EXISTS 'deepl';

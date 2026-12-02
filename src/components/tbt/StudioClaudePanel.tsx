@@ -163,9 +163,9 @@ export function StudioClaudePanel(p: Props) {
       </div>
 
       <div className={block}>
-        <h3 className="font-tbt-heading text-xl font-bold">Translate</h3>
+        <h3 className="font-tbt-heading text-xl font-bold">Translate · DeepL</h3>
         <p className="mt-1 text-sm text-tbt-mute">Polish, Ukrainian and Romanian. Translations can be read and signed as soon as they are saved.</p>
-        <TbtButton className="mt-2" variant="claude" disabled={!p.enabled || !!busy}
+        <TbtButton className="mt-2" variant="primary" disabled={!p.enabled || !!busy}
           onClick={() => run<{ saved: string[] }>("Translating", "translate", { languages: ["pl", "uk", "ro"] }, r => {
             p.onTranslated();
             toast.success(`${r.saved?.length ?? 0} translations saved.`);
