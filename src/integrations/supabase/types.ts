@@ -11359,6 +11359,67 @@ export type Database = {
           },
         ]
       }
+      toolbox_talk_templates: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          created_by: string | null
+          default_mandatory: boolean
+          duration_minutes: number | null
+          id: string
+          last_used_at: string | null
+          season: string
+          source: string | null
+          source_ref: string | null
+          status: string
+          suggested_audience: string[]
+          summary: string
+          times_used: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          default_mandatory?: boolean
+          duration_minutes?: number | null
+          id?: string
+          last_used_at?: string | null
+          season?: string
+          source?: string | null
+          source_ref?: string | null
+          status?: string
+          suggested_audience?: string[]
+          summary?: string
+          times_used?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          default_mandatory?: boolean
+          duration_minutes?: number | null
+          id?: string
+          last_used_at?: string | null
+          season?: string
+          source?: string | null
+          source_ref?: string | null
+          status?: string
+          suggested_audience?: string[]
+          summary?: string
+          times_used?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       toolbox_talks: {
         Row: {
           assigned_users: string[] | null
@@ -11368,10 +11429,18 @@ export type Database = {
           content_uk: string | null
           created_at: string
           created_date: string
+          delivery_date: string | null
+          delivery_site: string | null
           id: string
           is_mandatory: boolean
           is_published: boolean
+          presenter_id: string | null
+          previous_version_id: string | null
           reference_code: string
+          scheduled_publish_date: string | null
+          sign_off_due_date: string | null
+          template_id: string | null
+          template_version_snapshot: string | null
           title: string
           title_pl: string | null
           title_ro: string | null
@@ -11388,10 +11457,18 @@ export type Database = {
           content_uk?: string | null
           created_at?: string
           created_date?: string
+          delivery_date?: string | null
+          delivery_site?: string | null
           id?: string
           is_mandatory?: boolean
           is_published?: boolean
+          presenter_id?: string | null
+          previous_version_id?: string | null
           reference_code: string
+          scheduled_publish_date?: string | null
+          sign_off_due_date?: string | null
+          template_id?: string | null
+          template_version_snapshot?: string | null
           title: string
           title_pl?: string | null
           title_ro?: string | null
@@ -11407,10 +11484,18 @@ export type Database = {
           content_uk?: string | null
           created_at?: string
           created_date?: string
+          delivery_date?: string | null
+          delivery_site?: string | null
           id?: string
           is_mandatory?: boolean
           is_published?: boolean
+          presenter_id?: string | null
+          previous_version_id?: string | null
           reference_code?: string
+          scheduled_publish_date?: string | null
+          sign_off_due_date?: string | null
+          template_id?: string | null
+          template_version_snapshot?: string | null
           title?: string
           title_pl?: string | null
           title_ro?: string | null
@@ -11418,7 +11503,22 @@ export type Database = {
           updated_at?: string
           user_types?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "toolbox_talks_previous_version_id_fkey"
+            columns: ["previous_version_id"]
+            isOneToOne: false
+            referencedRelation: "toolbox_talks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "toolbox_talks_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "toolbox_talk_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -12589,6 +12689,7 @@ export type Database = {
         Args: { _header: Json; _lines: Json }
         Returns: string
       }
+      create_toolbox_talk_version: { Args: { _talk_id: string }; Returns: Json }
       crm_match_customer_by_email: { Args: { _email: string }; Returns: string }
       dispatch_monthly_ceo_report: {
         Args: Record<PropertyKey, never>
@@ -12713,6 +12814,26 @@ export type Database = {
         }[]
       }
       next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string }
+      publish_scheduled_toolbox_talks: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      publish_toolbox_talk_from_template: {
+        Args: {
+          _assigned_users: string[]
+          _content: string
+          _delivery_date: string
+          _delivery_site: string
+          _is_mandatory: boolean
+          _presenter_id: string
+          _publish_on: string
+          _sign_off_due_date: string
+          _template_id: string
+          _title: string
+          _user_types: string[]
+        }
+        Returns: Json
+      }
       rebuild_site_history_bank: {
         Args: Record<PropertyKey, never>
         Returns: number

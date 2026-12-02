@@ -6,7 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, CheckCircle, AlertTriangle, ClipboardSignature, Pencil, Plus, Link2 } from "lucide-react";
+import { MessageSquare, CheckCircle, AlertTriangle, ClipboardSignature, Pencil, Plus, Link2, LayoutGrid, List, Library, MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ToolboxTalkBank } from "@/components/toolbox-bank/ToolboxTalkBank";
+import { BankTalkFormDialog, type BankTalkDraft } from "@/components/toolbox-bank/BankTalkFormDialog";
+import { useBankTalks } from "@/hooks/useToolboxTalkBank";
+import { ukDate } from "@/lib/toolbox-talk-bank";
 import { ToolboxTalkShareDialog } from "@/components/ToolboxTalkShareDialog";
 import { ToolboxTalkCoverage } from "@/components/ToolboxTalkCoverage";
 import type { CoverageProfile, CoverageSignature } from "@/lib/toolbox-talk-coverage";
@@ -25,6 +30,8 @@ interface ToolboxTalk {
   assigned_users: string[] | null;
   is_mandatory: boolean;
   created_date: string;
+  template_id?: string | null;
+  sign_off_due_date?: string | null;
 }
 
 const ToolboxTalksPage = () => {
@@ -39,6 +46,10 @@ const ToolboxTalksPage = () => {
   const [sort, setSort] = useState<TalkSort>("newest");
   const [show, setShow] = useState<"mine" | "all" | "to-sign" | "signed">("all");
   const [shareTalk, setShareTalk] = useState<ToolboxTalk | null>(null);
+  const [bankDraft, setBankDraft] = useState<BankTalkDraft | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { data: bankTalks = [] } = useBankTalks(isAdmin);
+  const bankCount = bankTalks.filter(t => t.status !== "archived").length;
   const [coverageProfiles, setCoverageProfiles] = useState<CoverageProfile[]>([]);
   const [coverageSignatures, setCoverageSignatures] = useState<CoverageSignature[]>([]);
 
@@ -105,7 +116,7 @@ const ToolboxTalksPage = () => {
     };
 
     fetchData();
-  }, [user, isAdmin]);
+  }, [user, isAdmin, reloadKey]);
 
   if (loading || loadingData) {
     return (
@@ -141,7 +152,22 @@ const ToolboxTalksPage = () => {
   ];
 
   const { manage, editId, startNew } = readManageView(searchParams, isAdmin);
-  const setView = (v: string) => setSearchParams(v === "manage" ? { view: "manage" } : {});
+  // The bank is for managers only; everyone else always gets the talks list.
+  const bank = isAdmin && !manage && searchParams.get("view") === "bank";
+  const cards = searchParams.get("layout") === "cards";
+  const setView = (v: string) => setSearchParams(v === "manage" || v === "bank" ? { view: v } : {});
+  const setLayout = (v: "list" | "cards") =>
+    setSearchParams(prev => { const p = new URLSearchParams(prev); if (v === "cards") p.set("layout", "cards"); else p.delete("layout"); return p; }, { replace: true });
+  const saveToBank = (talk: ToolboxTalk) => setBankDraft({
+    title: talk.title,
+    summary: talkPreview(talk.content, 160),
+    body: talk.content,
+    suggested_audience: talk.user_types || [],
+    default_mandatory: talk.is_mandatory,
+    source: `Live talk ${talk.reference_code}`,
+    times_used: 1,
+    last_used_at: talk.created_date,
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -150,18 +176,22 @@ const ToolboxTalksPage = () => {
           <PageHeading title="Toolbox Talks" description="Safety briefings and signatures" actions={isAdmin ? (
             <>
               <Button asChild variant="outline"><Link to="/mass-sign-off"><ClipboardSignature className="h-4 w-4 mr-2" />Mass Sign-Off</Link></Button>
-              <Button asChild><Link to={manageHref("/toolbox-talks", { startNew: true })}><Plus className="h-4 w-4 mr-2" />New Toolbox Talk</Link></Button>
+              <div className="inline-flex" role="group" aria-label="New Toolbox Talk">
+                <Button asChild className="rounded-r-none"><Link to={manageHref("/toolbox-talks", { startNew: true })}><Plus className="h-4 w-4 mr-2" />New talk</Link></Button>
+                <Button asChild className="rounded-l-none border-l border-primary-foreground/30"><Link to="/toolbox-talks?view=bank"><Library className="h-4 w-4 mr-2" />From bank</Link></Button>
+              </div>
             </>
           ) : undefined} />
           {isAdmin && (
-            <Tabs value={manage ? "manage" : "documents"} onValueChange={setView} className="mt-4">
+            <Tabs value={manage ? "manage" : bank ? "bank" : "documents"} onValueChange={setView} className="mt-4">
               <TabsList>
                 <TabsTrigger value="documents">My talks</TabsTrigger>
                 <TabsTrigger value="manage">Manage</TabsTrigger>
+                <TabsTrigger value="bank">Bank ({bankCount})</TabsTrigger>
               </TabsList>
             </Tabs>
           )}
-          {!manage && pendingMandatory > 0 && (
+          {!manage && !bank && pendingMandatory > 0 && (
             <div className="mt-4 inline-flex items-center gap-2 bg-destructive/10 text-destructive px-4 py-2 rounded-full">
               <AlertTriangle className="h-5 w-5" />
               <span>{pendingMandatory} mandatory talk{pendingMandatory > 1 ? "s" : ""} pending signature</span>
@@ -173,6 +203,10 @@ const ToolboxTalksPage = () => {
       {manage ? (
         <main className="container max-w-screen-2xl mx-auto px-4 py-6">
           <ToolboxTalkBuilder initialEditId={editId} startNew={startNew} onInitialApplied={() => setSearchParams({ view: "manage" }, { replace: true })} />
+        </main>
+      ) : bank ? (
+        <main className="container max-w-screen-2xl mx-auto px-4 py-6">
+          <ToolboxTalkBank onPublished={() => setReloadKey(k => k + 1)} />
         </main>
       ) : (
       <main className="container max-w-screen-2xl mx-auto px-4 py-6">
@@ -194,6 +228,14 @@ const ToolboxTalksPage = () => {
             ))}
           </div>
           <div className="flex items-center gap-2">
+            <div className="inline-flex" role="group" aria-label="Layout">
+              <Button size="sm" variant={cards ? "outline" : "default"} className="rounded-r-none" aria-pressed={!cards} onClick={() => setLayout("list")}>
+                <List className="h-4 w-4 mr-1" />List
+              </Button>
+              <Button size="sm" variant={cards ? "default" : "outline"} className="rounded-l-none" aria-pressed={cards} onClick={() => setLayout("cards")}>
+                <LayoutGrid className="h-4 w-4 mr-1" />Cards
+              </Button>
+            </div>
             <span className="text-sm text-muted-foreground">Sort</span>
             <Select value={sort} onValueChange={(v) => setSort(v as TalkSort)}>
               <SelectTrigger className="w-[190px]" aria-label="Sort talks"><SelectValue /></SelectTrigger>
@@ -217,17 +259,17 @@ const ToolboxTalksPage = () => {
             </CardContent>
           </Card>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className={cards ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3"}>
             {visibleTalks.map(talk => {
               const isSigned = signedTalkIds.has(talk.id);
               const mine = isMine(talk);
               return (
-                <li key={talk.id}>
+                <li key={talk.id} className={cards ? "flex" : undefined}>
                   <Card
-                    className={`cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted/70 border-l-4 ${isSigned ? "border-l-success" : mine && talk.is_mandatory ? "border-l-destructive" : "border-l-border"}`}
+                    className={`${cards ? "flex w-full flex-col " : ""}cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted/70 border-l-4 ${isSigned ? "border-l-success" : mine && talk.is_mandatory ? "border-l-destructive" : "border-l-border"}`}
                     onClick={() => navigate(`/toolbox-talks/${talk.id}`)}
                   >
-                    <div className="flex flex-col md:flex-row md:items-center gap-3 p-4">
+                    <div className={cards ? "flex h-full flex-col gap-3 p-4" : "flex flex-col md:flex-row md:items-center gap-3 p-4"}>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-1">
                           <span className="text-sm font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded tabular-nums">
@@ -243,9 +285,11 @@ const ToolboxTalksPage = () => {
                             </Badge>
                           )}
                           {isAdmin && !mine && <Badge variant="secondary">Not assigned to you</Badge>}
+                          {isAdmin && talk.template_id && <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary">From bank</Badge>}
+                          {talk.sign_off_due_date && !isSigned && <Badge variant="outline" className="tabular-nums">Sign by {ukDate(talk.sign_off_due_date)}</Badge>}
                         </div>
                         <h3 className="text-lg font-semibold leading-snug">{talk.title}</h3>
-                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{talkPreview(talk.content)}</p>
+                        <p className={`text-sm text-muted-foreground mt-1 ${cards ? "line-clamp-3" : "line-clamp-2"}`}>{talkPreview(talk.content)}</p>
                         <div className="flex flex-wrap gap-1 mt-2">
                           {(talk.user_types || []).map(ut => (
                             <Badge key={ut} variant="outline" className="font-normal">{AUDIENCE_LABELS[ut] ?? ut}</Badge>
@@ -255,7 +299,7 @@ const ToolboxTalksPage = () => {
                           )}
                         </div>
                       </div>
-                      <div className="flex gap-2 shrink-0">
+                      <div className={cards ? "mt-auto flex flex-wrap gap-2 pt-1" : "flex gap-2 shrink-0"}>
                         {isAdmin && (
                           <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); navigate(manageHref("/toolbox-talks", { editId: talk.id })); }}>
                             <Pencil className="h-4 w-4 mr-1" />Edit
@@ -266,8 +310,21 @@ const ToolboxTalksPage = () => {
                             <Link2 className="h-4 w-4 mr-1" />Share
                           </Button>
                         )}
+                        {isAdmin && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="sm" variant="outline" className="px-2" aria-label={`More actions for ${talk.reference_code}`} onClick={(e) => e.stopPropagation()}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                              <DropdownMenuItem onClick={() => saveToBank(talk)}><Library className="mr-2 h-4 w-4" />Save to bank</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                         <Button
                           size="sm"
+                          className={cards ? "ml-auto" : undefined}
                           variant={isSigned || !mine ? "outline" : "default"}
                           onClick={(e) => { e.stopPropagation(); navigate(`/toolbox-talks/${talk.id}`); }}
                         >
@@ -283,6 +340,7 @@ const ToolboxTalksPage = () => {
         )}
       </main>
       )}
+      {isAdmin && <BankTalkFormDialog open={!!bankDraft} initial={bankDraft} onOpenChange={(open) => !open && setBankDraft(null)} />}
       {isAdmin && <ToolboxTalkShareDialog talk={shareTalk} onOpenChange={(open) => !open && setShareTalk(null)} />}
     </div>
   );

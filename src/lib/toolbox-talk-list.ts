@@ -9,9 +9,10 @@ export interface TalkListItem {
 
 export type TalkSort = "newest" | "oldest" | "to-sign";
 
-/** Number from a reference like "TBT-12" (0 when there is none). */
+/** Number from a reference like "TBT-12" or "TBT-12 v2" (0 when there is none). */
 export const talkNumber = (ref: string | null | undefined): number => {
-  const m = String(ref ?? "").match(/(\d+)\s*$/);
+  const text = String(ref ?? "");
+  const m = text.match(/TBT-(\d+)/i) ?? text.match(/(\d+)\s*$/);
   return m ? Number(m[1]) : 0;
 };
 

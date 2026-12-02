@@ -20,6 +20,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+import { ukDate } from "@/lib/toolbox-talk-bank";
+import { talkNumber } from "@/lib/toolbox-talk-list";
+import { Lock } from "lucide-react";
 
 interface ToolboxTalk {
   id: string;
@@ -31,6 +35,8 @@ interface ToolboxTalk {
   is_published: boolean;
   created_date: string;
   assigned_users: string[];
+  scheduled_publish_date?: string | null;
+  template_id?: string | null;
 }
 
 const USER_TYPES = ["driver", "yard", "office", "management"];
@@ -71,6 +77,9 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
   const [isMandatory, setIsMandatory] = useState(false);
   const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [isPublished, setIsPublished] = useState(false);
+  // Once anyone has signed a talk its wording is fixed; changes go into a new version.
+  const [signedCount, setSignedCount] = useState(0);
+  const [creatingVersion, setCreatingVersion] = useState(false);
 
   useEffect(() => {
     fetchToolboxTalks();
@@ -122,6 +131,34 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
     setAssignedUsers([]);
     setEditingTalk(null);
     setIsCreating(false);
+    setSignedCount(0);
+  };
+
+  const loadSignedCount = async (talkId: string) => {
+    const [staff, guests] = await Promise.all([
+      supabase.from("toolbox_talk_signatures").select("id", { count: "exact", head: true }).eq("toolbox_talk_id", talkId),
+      supabase.from("toolbox_talk_guest_signatures").select("id", { count: "exact", head: true }).eq("toolbox_talk_id", talkId),
+    ]);
+    setSignedCount((staff.count ?? 0) + (guests.count ?? 0));
+  };
+
+  const handleNewVersion = async () => {
+    if (!editingTalk) return;
+    setCreatingVersion(true);
+    const { data, error } = await supabase.rpc("create_toolbox_talk_version", { _talk_id: editingTalk.id });
+    setCreatingVersion(false);
+    if (error) {
+      toast({ title: "Couldn't create a new version", description: error.message, variant: "destructive" });
+      return;
+    }
+    const created = data as { id: string; reference_code: string };
+    const { data: row } = await supabase.from("toolbox_talks").select("*").eq("id", created.id).single();
+    await fetchToolboxTalks();
+    if (row) handleEdit(row as ToolboxTalk);
+    toast({
+      title: `${created.reference_code} created as a draft`,
+      description: `${editingTalk.reference_code} and its signatures are unchanged. Edit the new version, then switch on Published.`,
+    });
   };
 
   const handleAiGenerate = async () => {
@@ -186,6 +223,8 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
     setIsPublished(talk.is_published);
     setAssignedUsers(talk.assigned_users || []);
     setIsCreating(true);
+    setSignedCount(0);
+    void loadSignedCount(talk.id);
   };
 
   const handleUserTypeToggle = (type: string) => {
@@ -246,21 +285,9 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
         if (error) throw error;
         savedTalkId = editingTalk.id;
       } else {
-        // Generate next reference code
-        const { data: lastTalk } = await supabase
-          .from("toolbox_talks")
-          .select("reference_code")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        let nextNumber = 1;
-        if (lastTalk?.reference_code) {
-          const match = lastTalk.reference_code.match(/TBT-(\d+)/);
-          if (match) {
-            nextNumber = parseInt(match[1], 10) + 1;
-          }
-        }
+        // Next number after the highest in use, so new versions ("TBT-14 v2") never cause a repeat.
+        const { data: refs } = await supabase.from("toolbox_talks").select("reference_code");
+        const nextNumber = Math.max(0, ...(refs ?? []).map((r) => talkNumber(r.reference_code))) + 1;
 
         const { data, error } = await supabase.from("toolbox_talks").insert({
           reference_code: `TBT-${nextNumber}`,
@@ -432,6 +459,21 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
         </div>
 
         <div className="space-y-4">
+          {editingTalk && signedCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-subtle p-3">
+              <p className="flex items-start gap-2 text-sm text-warning-text">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {editingTalk.reference_code} has {signedCount} signature{signedCount === 1 ? "" : "s"}, so its title and wording are locked.
+                  You can still change who it is for. To change the wording, create a new version; existing signatures stay with this one.
+                </span>
+              </p>
+              <Button type="button" variant="outline" onClick={handleNewVersion} disabled={creatingVersion}>
+                {creatingVersion ? "Creating…" : "Create new version"}
+              </Button>
+            </div>
+          )}
+
           <div>
             <Label htmlFor="title">Title</Label>
             <Input
@@ -439,12 +481,20 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter toolbox talk title"
+              disabled={!!editingTalk && signedCount > 0}
             />
           </div>
 
           <div>
             <Label>Content</Label>
-            <RichTextEditor content={content} onChange={setContent} />
+            {editingTalk && signedCount > 0 ? (
+              <div
+                className="rich-content prose prose-sm max-w-none rounded-md border bg-muted/30 p-4"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
+              />
+            ) : (
+              <RichTextEditor content={content} onChange={setContent} />
+            )}
           </div>
 
           <div>
@@ -548,8 +598,11 @@ export const ToolboxTalkBuilder = ({ initialEditId, startNew, onInitialApplied }
                         </span>
                       )}
                       <span className={`px-2 py-0.5 text-xs rounded-full ${talk.is_published ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'}`}>
-                        {talk.is_published ? 'Published' : 'Draft'}
+                        {talk.is_published ? 'Published' : talk.scheduled_publish_date ? `Scheduled for ${ukDate(talk.scheduled_publish_date)}` : 'Draft'}
                       </span>
+                      {talk.template_id && (
+                        <span className="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">From bank</span>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-2">
