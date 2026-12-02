@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, getISOWeek } from "date-fns";
@@ -18,26 +19,34 @@ import { TbtTag } from "@/components/tbt/TbtTag";
 import { useTbtRoles } from "@/hooks/useTbtRoles";
 import { Progress } from "@/components/ui/progress";
 import { statusLabel } from "@/lib/tbt/studio";
+import { Sparkles, Play } from "lucide-react";
+import { toast } from "sonner";
+import { WriteWithClaudeDialog, type WritePrefill } from "@/components/tbt/WriteWithClaudeDialog";
+import { StartSessionDialog, type SessionTalk } from "@/components/tbt/StartSessionDialog";
+import { lawSuggestion, thisWeeksTalk } from "@/lib/tbt/dashboard";
+import { londonDateTime } from "@/lib/tbt/data";
 
 export default function TbtDashboardPage() {
   const { can } = useTbtRoles();
   const now = new Date();
+  const [write, setWrite] = useState<WritePrefill | null>(null);
+  const [run, setRun] = useState<SessionTalk | null>(null);
   const query = useQuery({
     queryKey: ["tbt-dashboard"],
     queryFn: async () => {
-      const [talks, ideas, progress, gaps, sessions, slots, legacy, bank] =
+      const [talks, ideas, progress, gaps, sessions, slots, legacy, bank, law] =
         await Promise.all([
           supabase
             .from("tbt_talks")
-            .select("id,number,title,status,audience_groups,updated_at")
+            .select("id,number,title,status,audience_groups,current_version_id,updated_at")
             .neq("status", "retired")
             .order("updated_at", { ascending: false }),
-          supabase.from("tbt_ideas").select("id,code,topic,talk_id"),
+          supabase.from("tbt_ideas").select("id,code,topic,talk_id,audience,format"),
           supabase.from("tbt_signing_progress").select("*"),
           supabase.from("tbt_gaps").select("*"),
           supabase
             .from("tbt_sessions")
-            .select("id,date_time,group_label,site,status")
+            .select("id,date_time,group_label,site,status,talk_id")
             .order("date_time", { ascending: false })
             .limit(6),
           supabase
@@ -52,6 +61,9 @@ export default function TbtDashboardPage() {
             .from("toolbox_talk_templates")
             .select("id", { count: "exact", head: true })
             .neq("status", "archived"),
+          supabase
+            .from("tbt_law_items")
+            .select("id,title,effective,verification,linked_idea_codes,last_checked"),
         ]);
       for (const result of [
         talks,
@@ -62,6 +74,7 @@ export default function TbtDashboardPage() {
         slots,
         legacy,
         bank,
+        law,
       ])
         if (result.error) throw result.error;
       return {
@@ -73,6 +86,7 @@ export default function TbtDashboardPage() {
         slots: slots.data ?? [],
         legacy: legacy.data ?? [],
         bank: bank.count ?? 0,
+        law: law.data ?? [],
       };
     },
   });
@@ -91,6 +105,8 @@ export default function TbtDashboardPage() {
     (t) => t.status === "drafting" || t.status === "in_review",
   ).length;
   const allProgress = data.progress.find((p) => p.group_key === "all");
+  const weekTalk = thisWeeksTalk(data.slots, data.talks, getISOWeek(now));
+  const suggestion = lawSuggestion(data.law, data.ideas);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -110,12 +126,33 @@ export default function TbtDashboardPage() {
               Mass sign-off
             </Link>
           </TbtButton>
+          <TbtButton variant="secondary" asChild>
+            <Link to="/toolbox-talks/my">My talks to sign</Link>
+          </TbtButton>
           {can("write_talks") && (
-            <TbtButton asChild>
+            <TbtButton variant="secondary" asChild>
               <Link to="/toolbox-talks/studio/new">
                 <Plus />
                 Write a talk
               </Link>
+            </TbtButton>
+          )}
+          {can("write_talks") && (
+            <TbtButton variant="claude" onClick={() => setWrite({})}>
+              <Sparkles />
+              Write a talk with Claude
+            </TbtButton>
+          )}
+          {can("run_sessions") && (
+            <TbtButton
+              variant="hivis"
+              onClick={() => {
+                if (weekTalk) setRun(weekTalk);
+                else toast.info("No written talk is planned for this week. Choose one in the Talk bank.");
+              }}
+            >
+              <Play />
+              Run this week's talk
             </TbtButton>
           )}
         </div>
@@ -192,7 +229,7 @@ export default function TbtDashboardPage() {
                             : slot.theme}
                       </p>
                       <p className="mt-1 text-sm text-tbt-mute">
-                        {slot.kind} · {slot.week ? `Week ${slot.week} · ` : ""}
+                        {slot.kind === "re_run" ? "Re-run" : slot.kind === "swap" ? "Swap" : "New"} · {slot.week ? `Week ${slot.week} · ` : ""}
                         {slot.audience}
                       </p>
                     </div>
@@ -208,9 +245,6 @@ export default function TbtDashboardPage() {
               <div className="py-6">
                 <p className="text-tbt-mute">
                   No plan slots saved for {format(now, "MMMM")}.
-                </p>
-                <p className="mt-2 text-sm text-tbt-mute">
-                  The supplied programme is awaiting its checked import.
                 </p>
               </div>
             )}
@@ -294,6 +328,39 @@ export default function TbtDashboardPage() {
           </div>
         </TbtCard>
       </div>
+      {suggestion && (
+        <TbtCard className="border-tbt-claude bg-tbt-claude-bg p-6">
+          <TbtCardTitle className="flex items-center gap-2 text-tbt-claude">
+            <Sparkles className="size-5" />
+            Claude suggestion
+          </TbtCardTitle>
+          <p className="mt-2">
+            <strong>{suggestion.law.title}</strong> ({suggestion.law.effective}) is
+            marked “Check”, and {suggestion.ideas.map((i) => i.code).join(" and ")}{" "}
+            {suggestion.ideas.length === 1 ? "has" : "have"} not been written yet.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {can("write_talks") && (
+              <TbtButton
+                variant="claude"
+                onClick={() =>
+                  setWrite({
+                    ideaId: suggestion.ideas[0].id,
+                    topic: suggestion.ideas[0].topic,
+                    audience: suggestion.ideas[0].audience,
+                    format: "shared",
+                  })
+                }
+              >
+                Draft shared talk
+              </TbtButton>
+            )}
+            <TbtButton variant="secondary" asChild>
+              <Link to="/toolbox-talks/law">Open law watch</Link>
+            </TbtButton>
+          </div>
+        </TbtCard>
+      )}
       <section className="border-y border-tbt-line py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -303,6 +370,9 @@ export default function TbtDashboardPage() {
               · {data.bank} banked drafts · original signatures retained
             </p>
           </div>
+          <TbtButton variant="secondary" asChild>
+            <Link to="/toolbox-talks/reconciliation">Check copied sign-offs</Link>
+          </TbtButton>
           <TbtButton variant="secondary" asChild>
             <Link to="/toolbox-talks?view=bank">
               Open existing bank
@@ -368,18 +438,25 @@ export default function TbtDashboardPage() {
         <TbtCardTitle>Recent sessions</TbtCardTitle>
         <div className="mt-4 divide-y divide-tbt-line">
           {data.sessions.length ? (
-            data.sessions.map((s) => (
-              <div
-                key={s.id}
-                className="flex flex-wrap justify-between gap-3 py-3"
-              >
-                <span>
-                  {s.date_time.slice(0, 10)} ·{" "}
-                  {s.group_label ?? s.site ?? "Session"}
-                </span>
-                <TbtTag>{s.status}</TbtTag>
-              </div>
-            ))
+            data.sessions.map((s) => {
+              const talk = data.talks.find((t) => t.id === s.talk_id);
+              return (
+                <Link
+                  key={s.id}
+                  to={`/toolbox-talks/sessions?session=${s.id}`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <span>
+                    {londonDateTime(s.date_time)} ·{" "}
+                    {talk ? `TBT-${talk.number} · ${talk.title}` : "Talk"} ·{" "}
+                    {s.group_label ?? s.site ?? "Session"}
+                  </span>
+                  <TbtTag variant={s.status === "closed" ? "ok" : "warn"}>
+                    {s.status === "closed" ? "Closed" : "Open"}
+                  </TbtTag>
+                </Link>
+              );
+            })
           ) : (
             <p className="py-4 text-tbt-mute">
               No sessions recorded in the new programme.
@@ -387,6 +464,12 @@ export default function TbtDashboardPage() {
           )}
         </div>
       </section>
+      <WriteWithClaudeDialog
+        open={!!write}
+        onOpenChange={(open) => !open && setWrite(null)}
+        prefill={write ?? undefined}
+      />
+      <StartSessionDialog talk={run} onClose={() => setRun(null)} />
     </div>
   );
 }

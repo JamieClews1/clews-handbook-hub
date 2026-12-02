@@ -1,0 +1,1772 @@
+{
+ "source": {
+  "artifact": "Toolbox Talk Programme",
+  "artifact_url": "https://claude.ai/artifact/RpyfnmRfzruxiVhE6xKdtA",
+  "artifact_version": "1796026650-05c8",
+  "exported": "2026-12-02",
+  "saved_edits": "none (talks, ideas and deliveries collections were empty)"
+ },
+ "counts": {
+  "talks": 37,
+  "ideas": 52,
+  "ideas_written": 27,
+  "law_items": 11,
+  "plan_months": 12,
+  "standard_rows": 13,
+  "deliveries": 0
+ },
+ "talks": [
+  {
+   "number": 1,
+   "code": "TBT-1",
+   "title": "Walking Behind Vehicles (Biffa £2.5m case)",
+   "audience": "All staff",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 8,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 2,
+   "code": "TBT-2",
+   "title": "Winter Driving & Reduced Visibility",
+   "audience": "All staff",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 9,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 3,
+   "code": "TBT-3",
+   "title": "Icy Roads, Black Ice & Skidding",
+   "audience": "Drivers, Management",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 4,
+   "code": "TBT-4",
+   "title": "Driver Fatigue",
+   "audience": "Drivers",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 5,
+   "code": "TBT-5",
+   "title": "Near Misses",
+   "audience": "Drivers, Yard",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 6,
+   "code": "TBT-6",
+   "title": "Mobile Phones Cause Accidents",
+   "audience": "Drivers, Yard, Management",
+   "mandatory": false,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 7,
+   "code": "TBT-7",
+   "title": "Taking Care on Sunny Days",
+   "audience": "Drivers, Yard, Management",
+   "mandatory": false,
+   "status": "Published",
+   "register_signatures": 1,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 8,
+   "code": "TBT-8",
+   "title": "Daily Tyre Checks",
+   "audience": "Drivers, Management",
+   "mandatory": false,
+   "status": "Published",
+   "register_signatures": 9,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 9,
+   "code": "TBT-9",
+   "title": "Battery Safety & Fires (lithium, vapes, e-bikes)",
+   "audience": "Drivers, Office, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 10,
+   "code": "TBT-10",
+   "title": "Securing Skip & RoRo Container Doors",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": "https://claude.ai/artifact/SGQKBzSW9EqNzbf7pqmQiX"
+  },
+  {
+   "number": 11,
+   "code": "TBT-11",
+   "title": "Early Morning Starts in the Dark (Drivers)",
+   "audience": "Drivers",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": "https://claude.ai/artifact/J4FAMBmE6fTdgmn9u3vQ7F"
+  },
+  {
+   "number": 12,
+   "code": "TBT-12",
+   "title": "Early Morning Starts in the Dark (Yard Staff)",
+   "audience": "Yard",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": null,
+   "claude_doc": null
+  },
+  {
+   "number": 13,
+   "code": "TBT-13",
+   "title": "Reversing Plant, Horseplay & Walking in the Yard",
+   "audience": "Drivers, Yard",
+   "mandatory": true,
+   "status": "Published",
+   "register_signatures": 8,
+   "register_note": "7 + 1 visitor",
+   "pdf_file": null,
+   "claude_doc": "https://claude.ai/artifact/727aWuLWT1rqkykhbZChU8"
+  },
+  {
+   "number": 14,
+   "code": "TBT-14",
+   "title": "Sharps and Needles in Waste – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-14_Sharps_and_Needles_in_Waste_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 15,
+   "code": "TBT-15",
+   "title": "Sharps and Needles in Waste – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-15_Sharps_and_Needles_in_Waste_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 16,
+   "code": "TBT-16",
+   "title": "Working at Height on Skips, Containers and Vehicles – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-16_Working_at_Height_on_Skips_Containers_and_Vehicles_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 17,
+   "code": "TBT-17",
+   "title": "Fire in the Yard – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-17_Fire_in_the_Yard_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 18,
+   "code": "TBT-18",
+   "title": "Modern Slavery – Spotting the Signs – All Staff",
+   "audience": "All staff",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-18_Modern_Slavery_-_Spotting_the_Signs_-_All_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 19,
+   "code": "TBT-19",
+   "title": "Racism and Respect at Work – All Staff",
+   "audience": "All staff",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-19_Racism_and_Respect_at_Work_-_All_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 20,
+   "code": "TBT-20",
+   "title": "Drink, Drugs and Medication – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-20_Drink_Drugs_and_Medication_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 21,
+   "code": "TBT-21",
+   "title": "Vehicle Roll-Away: Park Brake Every Time – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-21_Vehicle_Roll-Away_Park_Brake_Every_Time_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 22,
+   "code": "TBT-22",
+   "title": "Hazardous and Banned Waste in Loads – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-22_Hazardous_and_Banned_Waste_in_Loads_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 23,
+   "code": "TBT-23",
+   "title": "Gas Cylinders and Aerosols in Waste – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-23_Gas_Cylinders_and_Aerosols_in_Waste_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 24,
+   "code": "TBT-24",
+   "title": "Breakdowns and Incidents on the Road – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-24_Breakdowns_and_Incidents_on_the_Road_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 25,
+   "code": "TBT-25",
+   "title": "Tipping Safely – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-25_Tipping_Safely_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 26,
+   "code": "TBT-26",
+   "title": "Stockpiles, Bales and Push Walls – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-26_Stockpiles_Bales_and_Push_Walls_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 27,
+   "code": "TBT-27",
+   "title": "Hygiene, Welfare and Weil's Disease – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-27_Hygiene_Welfare_and_Weils_Disease_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 28,
+   "code": "TBT-28",
+   "title": "Customer Sites: Ground Conditions and Overturning – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-28_Customer_Sites_Ground_Conditions_and_Overturning_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 29,
+   "code": "TBT-29",
+   "title": "Isolation and Lock-Off for Blockages and Maintenance – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-29_Isolation_and_Lock-Off_for_Blockages_and_Maintenance_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 30,
+   "code": "TBT-30",
+   "title": "People in Bins and Skips: Check Before You Lift – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-30_People_in_Bins_and_Skips_Check_Before_You_Lift_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 31,
+   "code": "TBT-31",
+   "title": "Machinery Guards and Moving Parts – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-31_Machinery_Guards_and_Moving_Parts_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 32,
+   "code": "TBT-32",
+   "title": "Asbestos Awareness – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-32_Asbestos_Awareness_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 33,
+   "code": "TBT-33",
+   "title": "Placing Skips on the Road and Footpath – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-33_Placing_Skips_on_the_Road_and_Footpath_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 34,
+   "code": "TBT-34",
+   "title": "Chains, Hooks and Lifting Gear on Skip and Hook Loaders – Drivers",
+   "audience": "Drivers",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-34_Chains_Hooks_and_Lifting_Gear_on_Skip_and_Hook_Loaders_-_Drivers_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 35,
+   "code": "TBT-35",
+   "title": "Manual Handling – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-35_Manual_Handling_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 36,
+   "code": "TBT-36",
+   "title": "Working at Height in the Yard – Yard Staff",
+   "audience": "Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-36_Working_at_Height_in_the_Yard_-_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  },
+  {
+   "number": 37,
+   "code": "TBT-37",
+   "title": "PPE: The Right Kit, Worn Properly – Drivers and Yard Staff",
+   "audience": "Drivers, Yard",
+   "mandatory": false,
+   "status": "Draft",
+   "register_signatures": 0,
+   "register_note": null,
+   "pdf_file": "files/TBT-37_PPE_The_Right_Kit_Worn_Properly_-_Drivers_and_Yard_Staff_EN.pdf",
+   "claude_doc": null
+  }
+ ],
+ "ideas": [
+  {
+   "code": "D01",
+   "audience": "Drivers",
+   "topic": "Sharps and needles in waste",
+   "area": "Health",
+   "covers": "Looking before lifting, cab sharps kit, never reaching into skips, what to do after a needlestick.",
+   "why_now": "High-frequency injury in waste handling.",
+   "pairs_with_code": "Y01",
+   "priority": "High",
+   "format": "Separate versions",
+   "format_reason": "Written as TBT-15 and TBT-14. Drivers meet sharps at the skip with a cab kit; yard staff on picking lines and tipping floor. Different enough to keep.",
+   "talk_number": "TBT-15",
+   "status": "written"
+  },
+  {
+   "code": "D02",
+   "audience": "Drivers",
+   "topic": "Working at height on skips, containers and vehicles",
+   "area": "Height",
+   "covers": "Sheeting from the ground, never climbing loads, overloaded skips, three points of contact, never jumping down.",
+   "why_now": "Falls from height are the top cause of workplace deaths in GB (HSE 2025/26).",
+   "pairs_with_code": "Y17",
+   "priority": "High",
+   "format": "Separate versions",
+   "format_reason": "Drivers: sheeting, loads and cab access (TBT-16). Yard: ladders, platforms, balers, stockpiles (TBT-36). Different equipment.",
+   "talk_number": "TBT-16",
+   "status": "written"
+  },
+  {
+   "code": "D03",
+   "audience": "Drivers",
+   "topic": "Load security and weight limits",
+   "area": "Vehicle",
+   "covers": "Axle and gross weight overloads, heavy skips (soil, rubble), securing loose loads, what DVSA checks at the roadside.",
+   "why_now": "DVSA Load Securing guidance; overload fines and prohibitions.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D04",
+   "audience": "Drivers",
+   "topic": "Placing skips on the road and footpath",
+   "area": "Public safety",
+   "covers": "Skip permits, lights and cones, keeping footpaths and sightlines clear, soft ground and drains.",
+   "why_now": "Highways Act 1980 s139 skip permits; council conditions.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-33",
+   "status": "written"
+  },
+  {
+   "code": "D05",
+   "audience": "Drivers",
+   "topic": "Chains, hooks and lifting gear on skip and hook loaders",
+   "area": "Lifting",
+   "covers": "Pre-use checks of chains, hooks and arms, LOLER inspection dates, safe lifting zones, keeping people back.",
+   "why_now": "LOLER 1998 thorough examination.",
+   "pairs_with_code": "Y12",
+   "priority": "High",
+   "format": "Separate versions",
+   "format_reason": "Different kit: skip chains, hooks and LOLER (drivers) vs quick hitches on plant (yard).",
+   "talk_number": "TBT-34",
+   "status": "written"
+  },
+  {
+   "code": "D06",
+   "audience": "Drivers",
+   "topic": "Overhead power lines when lifting or tipping",
+   "area": "Lifting",
+   "covers": "Looking up before lifting or tipping, safe distances, what to do if you touch a line (stay in cab).",
+   "why_now": "HSE GS6 overhead power lines.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D07",
+   "audience": "Drivers",
+   "topic": "Bridge strikes and knowing your vehicle height",
+   "area": "Road",
+   "covers": "Checking height with a RoRo/hook loader raised or empty, route planning, height signs, what to do if you strike.",
+   "why_now": "Network Rail / DVSA bridge strike campaign; operator licence action after strikes.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D08",
+   "audience": "Drivers",
+   "topic": "Cyclists, pedestrians and vulnerable road users",
+   "area": "Road",
+   "covers": "Hierarchy of road users, blind spots, left turns, mirrors and cameras, London HGV Safety Permit if you go into London.",
+   "why_now": "Highway Code H1–H3 (2022); TfL Direct Vision Standard (Progressive Safe System since Oct 2024).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D09",
+   "audience": "Drivers",
+   "topic": "Daily walkaround checks and reporting defects",
+   "area": "Vehicle",
+   "covers": "Full walkaround (not just tyres), writing defects down properly, nil-defect reports, when a vehicle must not go out.",
+   "why_now": "DVSA Guide to Maintaining Roadworthiness; TBT-8 covered tyres only.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D10",
+   "audience": "Drivers",
+   "topic": "Drivers' hours and tachograph refresher",
+   "area": "Compliance",
+   "covers": "Domestic GB limits, breaks and rest, card use, manual entries, downloads, what's changed and what hasn't.",
+   "why_now": "Assimilated drivers' hours rules (April 2025 wording change); smart tacho 2 retrofit dates (mainly international work).",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D11",
+   "audience": "Drivers",
+   "topic": "Drink, drugs and medication",
+   "area": "Health",
+   "covers": "Morning-after alcohol, drug-driving limits, prescription and over-the-counter medicines that cause drowsiness, company policy.",
+   "why_now": "Road Traffic Act 1988 s5A drug-driving limits.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "Same law, policy and risk for HGV drivers and plant operators. One talk (TBT-20).",
+   "talk_number": "TBT-20",
+   "status": "written"
+  },
+  {
+   "code": "D12",
+   "audience": "Drivers",
+   "topic": "Speed and driving in towns and villages",
+   "area": "Road",
+   "covers": "Speed limits for HGVs, 20 mph zones, school times, narrow streets, near-miss reporting from dashcam.",
+   "why_now": "HGV speed limits; Wales 20 mph default since Sept 2023.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D13",
+   "audience": "Drivers",
+   "topic": "Manual handling for drivers",
+   "area": "Manual handling",
+   "covers": "Chains, doors, sheets, bags and loose waste, safe lifting technique, when to refuse and ask for help.",
+   "why_now": "Manual Handling Operations Regs 1992; common injury cause in waste (HSE).",
+   "pairs_with_code": "Y03",
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Same principles (TILE). One talk with 'Drivers' and 'Yard' sections (TBT-35).",
+   "talk_number": "TBT-35",
+   "status": "written"
+  },
+  {
+   "code": "D14",
+   "audience": "Drivers",
+   "topic": "Spotting hazardous and banned waste in loads",
+   "area": "Waste compliance",
+   "covers": "Gas cylinders, paint, oils, chemicals, batteries, clinical waste, plasterboard. When to refuse, photograph and ring in.",
+   "why_now": "Duty of care (EPA 1990 s34); Hazardous Waste Regs 2005.",
+   "pairs_with_code": "Y15",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "Same banned items; drivers catch them at the skip, yard at the tipping floor. One talk with role sections (TBT-22).",
+   "talk_number": "TBT-22",
+   "status": "written"
+  },
+  {
+   "code": "D15",
+   "audience": "Drivers",
+   "topic": "Asbestos awareness – Drivers",
+   "area": "Health",
+   "covers": "What suspect asbestos looks like in skips, not disturbing it, refusing and reporting, customer conversations.",
+   "why_now": "Control of Asbestos Regs 2012.",
+   "pairs_with_code": "Y05",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "Same recognition and 'stop, don't disturb' rule. One talk with role sections (TBT-32).",
+   "talk_number": "TBT-32",
+   "status": "written"
+  },
+  {
+   "code": "D16",
+   "audience": "Drivers",
+   "topic": "New waste rules: digital tracking and carrier reform",
+   "area": "Waste compliance",
+   "covers": "Why load descriptions and EWC codes must be accurate, permit number at roadside checks, fly-tipping penalty points.",
+   "why_now": "Digital waste tracking (receiving sites from Oct 2026, carriers planned Oct 2027); carrier/broker/dealer reform; Waste Crime Action Plan 2026.",
+   "pairs_with_code": "Y14",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "Recommended shared: drivers' load descriptions and weighbridge records are two ends of the same paperwork chain.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D17",
+   "audience": "Drivers",
+   "topic": "Fuel, oil and hydraulic spills on the road",
+   "area": "Environment",
+   "covers": "Using the cab spill kit, protecting drains, burst hydraulic hoses, who to call, reporting pollution.",
+   "why_now": "Environment Agency pollution reporting; Water Resources Act.",
+   "pairs_with_code": "Y06",
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Recommended shared: same spill kit, drains and reporting; add a short 'on the road' section.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D18",
+   "audience": "Drivers",
+   "topic": "Breakdowns and incidents on the road",
+   "area": "Road",
+   "covers": "Where to stop, hazard lights and triangles, smart motorways and emergency areas, leaving the cab safely, calling in.",
+   "why_now": "Highway Code 'Breakdowns and incidents' section; National Highways guidance.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-24",
+   "status": "written"
+  },
+  {
+   "code": "D19",
+   "audience": "Drivers",
+   "topic": "Lone working and dealing with aggression",
+   "area": "Welfare",
+   "covers": "Checking in, early starts and remote sites, angry customers or members of the public, when to walk away.",
+   "why_now": "HSE lone working guidance (INDG73).",
+   "pairs_with_code": "Y18",
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Recommended shared: same check-in system and rules on aggression.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D20",
+   "audience": "Drivers",
+   "topic": "Customer sites: ground conditions and overturning",
+   "area": "Vehicle",
+   "covers": "Site rules and inductions, soft ground, slopes, kerbs and cellars, outriggers/stabilisers, tipping-over risks.",
+   "why_now": "HSE workplace transport (HSG136).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-28",
+   "status": "written"
+  },
+  {
+   "code": "D21",
+   "audience": "Drivers",
+   "topic": "Tipping safely",
+   "area": "Vehicle",
+   "covers": "Level ground, wind, stuck loads, never climbing on a raised body, keeping people back at our yard and other sites.",
+   "why_now": "HSE waste guidance on tipping; links to TBT-10 (doors).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-25",
+   "status": "written"
+  },
+  {
+   "code": "D22",
+   "audience": "Drivers",
+   "topic": "Vehicle roll-away: park brake every time",
+   "area": "Vehicle",
+   "covers": "Handbrake on and engine off before leaving the cab, slopes, air pressure, chocks, hand-on-handbrake check.",
+   "why_now": "Roll-aways are a recurring cause of fatal incidents (HSE/DVSA).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-21",
+   "status": "written"
+  },
+  {
+   "code": "D23",
+   "audience": "Drivers",
+   "topic": "Fitness to drive: eyesight and medical conditions",
+   "area": "Health",
+   "covers": "Eyesight checks, sleep apnoea, diabetes, heart conditions, when you must tell DVLA and the company.",
+   "why_now": "DVLA medical standards for Group 2 licences.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "D24",
+   "audience": "Drivers",
+   "topic": "People in bins and skips: check before you lift",
+   "area": "Public safety",
+   "covers": "Rough sleepers and children in bins and skips, visual and verbal checks, stopping compaction, recording incidents.",
+   "why_now": "New HSE waste guidance (2026) on preventing harm to people in bins.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Drivers only",
+   "format_reason": "Road or vehicle task that yard staff don't do.",
+   "talk_number": "TBT-30",
+   "status": "written"
+  },
+  {
+   "code": "D25",
+   "audience": "Drivers",
+   "topic": "Reporting accidents, damage and injuries",
+   "area": "Reporting",
+   "covers": "What to do at the scene, what to record, dashcam footage, injuries to you or others, RIDDOR basics, why near misses matter.",
+   "why_now": "RIDDOR 2013; Road Traffic Act s170 duty to stop and report.",
+   "pairs_with_code": "Y19",
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Recommended shared: same accident book, RIDDOR and near-miss process; add road collision steps for drivers.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y01",
+   "audience": "Yard",
+   "topic": "Sharps and needles in waste – Yard Staff",
+   "area": "Health",
+   "covers": "Gloves, never squeezing bags, picking lines, litter pickers and sharps bins, needlestick first aid.",
+   "why_now": "High-frequency injury in waste sorting.",
+   "pairs_with_code": "D01",
+   "priority": "High",
+   "format": "Separate versions",
+   "format_reason": "See D01.",
+   "talk_number": "TBT-14",
+   "status": "written"
+  },
+  {
+   "code": "Y02",
+   "audience": "Yard",
+   "topic": "Fire in the yard",
+   "area": "Fire",
+   "covers": "Stockpile limits, fire breaks, batteries, plant clean-down, hot loads, raising the alarm, assembly.",
+   "why_now": "Fire prevention plan / permit conditions; waste site fires.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Written as TBT-17. Vehicle fires for drivers are covered by TBT-9.",
+   "talk_number": "TBT-17",
+   "status": "written"
+  },
+  {
+   "code": "Y03",
+   "audience": "Yard",
+   "topic": "Manual handling and picking lines",
+   "area": "Manual handling",
+   "covers": "Lifting technique, repetitive picking, twisting, job rotation, reporting aches early.",
+   "why_now": "Manual Handling Operations Regs 1992.",
+   "pairs_with_code": "D13",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D13.",
+   "talk_number": "TBT-35",
+   "status": "written"
+  },
+  {
+   "code": "Y04",
+   "audience": "Yard",
+   "topic": "PPE: the right kit, worn properly",
+   "area": "PPE",
+   "covers": "Gloves for the task, boots, hi-vis, eye protection, face-fit for RPE, hearing protection, looking after and replacing kit.",
+   "why_now": "PPE at Work Regs 1992 (as amended 2022).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "Same PPE rules; drivers need it on customer sites too. One talk with role sections (TBT-37).",
+   "talk_number": "TBT-37",
+   "status": "written"
+  },
+  {
+   "code": "Y05",
+   "audience": "Yard",
+   "topic": "Asbestos awareness – Yard Staff",
+   "area": "Health",
+   "covers": "Suspect materials in loads, stopping work, quarantining, damping down, never breaking or sweeping it.",
+   "why_now": "Control of Asbestos Regs 2012.",
+   "pairs_with_code": "D15",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D15.",
+   "talk_number": "TBT-32",
+   "status": "written"
+  },
+  {
+   "code": "Y06",
+   "audience": "Yard",
+   "topic": "Hazardous substances and spills",
+   "area": "Environment",
+   "covers": "Oils, chemicals, AdBlue, unknown liquids, COSHH data, spill kits, drain covers, reporting.",
+   "why_now": "COSHH 2002; permit pollution conditions.",
+   "pairs_with_code": "D17",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D17.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y07",
+   "audience": "Yard",
+   "topic": "Dust: silica, wood and general waste dust",
+   "area": "Health",
+   "covers": "Where dust comes from, damping down, cab filters, RPE, health surveillance.",
+   "why_now": "COSHH; HSE silica and wood dust guidance.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y08",
+   "audience": "Yard",
+   "topic": "Noise and hearing protection",
+   "area": "Health",
+   "covers": "Noisy plant and areas, wearing protection properly, hearing tests, signs of hearing damage.",
+   "why_now": "Control of Noise at Work Regs 2005.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y09",
+   "audience": "Yard",
+   "topic": "Machinery guards and moving parts",
+   "area": "Machinery",
+   "covers": "Conveyors, balers, shredders and screens, never reaching past guards, emergency stops, loose clothing.",
+   "why_now": "PUWER 1998; recent HSE prosecutions involving shredders.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": "TBT-31",
+   "status": "written"
+  },
+  {
+   "code": "Y10",
+   "audience": "Yard",
+   "topic": "Isolation and lock-off for blockages and maintenance",
+   "area": "Machinery",
+   "covers": "Stop, isolate, lock, test before clearing jams; one lock one person; never relying on the e-stop.",
+   "why_now": "PUWER 1998; common cause of serious machinery injuries.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": "TBT-29",
+   "status": "written"
+  },
+  {
+   "code": "Y11",
+   "audience": "Yard",
+   "topic": "Plant operators: seatbelts, overturning and key control",
+   "area": "Plant",
+   "covers": "Wearing seatbelts, slopes and stockpile edges, buckets low when travelling, keys out when parked.",
+   "why_now": "PUWER; HSE workplace transport; R W Waste prosecution 2026.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y12",
+   "audience": "Yard",
+   "topic": "Quick hitches and changing attachments",
+   "area": "Plant",
+   "covers": "Checking the locking pin is engaged, bucket check, never standing under attachments.",
+   "why_now": "HSE quick hitch guidance; LOLER where lifting.",
+   "pairs_with_code": "D05",
+   "priority": "Medium",
+   "format": "Separate versions",
+   "format_reason": "See D05.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y13",
+   "audience": "Yard",
+   "topic": "Weighbridge safety",
+   "area": "Workplace transport",
+   "covers": "Drivers on and off the weighbridge, pedestrians, kiosk and walkway use, queues and reversing.",
+   "why_now": "HSE workplace transport (HSG136).",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Recommended shared: drivers use the weighbridge, yard staff run it.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y14",
+   "audience": "Yard",
+   "topic": "Accurate load records and digital waste tracking",
+   "area": "Waste compliance",
+   "covers": "What the weighbridge must record for each load, EWC codes, carrier details, two-working-day deadline.",
+   "why_now": "Digital waste tracking mandatory for permitted receiving sites from 1 Oct 2026 (England).",
+   "pairs_with_code": "D16",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D16.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y15",
+   "audience": "Yard",
+   "topic": "Checking incoming loads and rejecting waste",
+   "area": "Waste compliance",
+   "covers": "Inspecting tipped loads, non-conforming waste, quarantine area, telling the office and customer.",
+   "why_now": "Permit acceptance procedures; duty of care.",
+   "pairs_with_code": "D14",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D14.",
+   "talk_number": "TBT-22",
+   "status": "written"
+  },
+  {
+   "code": "Y16",
+   "audience": "Yard",
+   "topic": "Gas cylinders and aerosols in waste",
+   "area": "Fire",
+   "covers": "Spotting cylinders and canisters, never crushing or shredding them, safe storage and removal.",
+   "why_now": "Explosion and fire risk in balers and shredders.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "Yard only",
+   "format_reason": "Drivers' part (spotting cylinders in skips) is covered in shared TBT-22.",
+   "talk_number": "TBT-23",
+   "status": "written"
+  },
+  {
+   "code": "Y17",
+   "audience": "Yard",
+   "topic": "Working at height in the yard",
+   "area": "Height",
+   "covers": "Ladders, platforms, balers, bays, picking stations and vehicle bodies; never climbing on stockpiles.",
+   "why_now": "Work at Height Regs 2005.",
+   "pairs_with_code": "D02",
+   "priority": "High",
+   "format": "Separate versions",
+   "format_reason": "See D02.",
+   "talk_number": "TBT-36",
+   "status": "written"
+  },
+  {
+   "code": "Y18",
+   "audience": "Yard",
+   "topic": "Lone working, opening up and locking up",
+   "area": "Welfare",
+   "covers": "Who knows you're on site, check-in times, security, what jobs not to do alone.",
+   "why_now": "HSE lone working guidance (INDG73).",
+   "pairs_with_code": "D19",
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "See D19.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y19",
+   "audience": "Yard",
+   "topic": "First aid and reporting accidents",
+   "area": "Reporting",
+   "covers": "Who the first aiders are, kits and eyewash, accident book, what counts as RIDDOR.",
+   "why_now": "First Aid Regs 1981; RIDDOR 2013.",
+   "pairs_with_code": "D25",
+   "priority": "High",
+   "format": "Shared",
+   "format_reason": "See D25.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y20",
+   "audience": "Yard",
+   "topic": "Hygiene, welfare and Weil's disease",
+   "area": "Health",
+   "covers": "Hand washing before eating and smoking, rats and leptospirosis, cuts, welfare facilities, symptoms to report.",
+   "why_now": "HSE leptospirosis guidance; COSHH (biological agents).",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Drivers handle waste and eat in the cab. One talk with a drivers' section (TBT-27).",
+   "talk_number": "TBT-27",
+   "status": "written"
+  },
+  {
+   "code": "Y21",
+   "audience": "Yard",
+   "topic": "Stockpiles, bales and push walls",
+   "area": "Workplace",
+   "covers": "Safe stack heights, bale stacking, leaning on walls, collapse zones, never walking near the face.",
+   "why_now": "HSE waste guidance; permit storage limits.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": "TBT-26",
+   "status": "written"
+  },
+  {
+   "code": "Y22",
+   "audience": "Yard",
+   "topic": "Vibration: hands, arms and whole body",
+   "area": "Health",
+   "covers": "Plant seats and tyres, vibrating tools, exposure limits, early symptoms.",
+   "why_now": "Control of Vibration at Work Regs 2005.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Shared",
+   "format_reason": "Recommended shared: whole-body vibration affects HGV drivers as well as plant operators.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y23",
+   "audience": "Yard",
+   "topic": "Pressure washers and cleaning down",
+   "area": "Workplace",
+   "covers": "Safe use, PPE, injection injuries, chemicals, wet floors and electrics.",
+   "why_now": "PUWER; COSHH.",
+   "pairs_with_code": null,
+   "priority": "Low",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y24",
+   "audience": "Yard",
+   "topic": "Forklift and telehandler safety",
+   "area": "Plant",
+   "covers": "Pre-use checks, load charts, seatbelts, pedestrians, carrying loads low, licences and authorisation.",
+   "why_now": "HSE L117 rider-operated lift trucks.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "Y25",
+   "audience": "Yard",
+   "topic": "Visitors and contractors on site",
+   "area": "Workplace",
+   "covers": "Signing in, inductions, escorting, hi-vis, keeping them out of plant areas.",
+   "why_now": "HSWA 1974 s3 duty to non-employees.",
+   "pairs_with_code": null,
+   "priority": "Medium",
+   "format": "Yard only",
+   "format_reason": "Yard plant, machinery or site task that drivers don't do.",
+   "talk_number": null,
+   "status": "idea"
+  },
+  {
+   "code": "A01",
+   "audience": "All staff",
+   "topic": "Modern slavery: spotting the signs",
+   "area": "People and conduct",
+   "covers": "Forced labour, debt bondage and trafficking; signs in co-workers, agency labour and on customer sites; how to report safely.",
+   "why_now": "Modern Slavery Act 2015; waste and recycling is a known high-risk sector (e.g. Operation Fort).",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "All staff",
+   "format_reason": "Applies to everyone, including office and agency staff.",
+   "talk_number": "TBT-18",
+   "status": "written"
+  },
+  {
+   "code": "A02",
+   "audience": "All staff",
+   "topic": "Racism and respect at work",
+   "area": "People and conduct",
+   "covers": "What racism and racial harassment look like, 'banter', language on site, calling it out, reporting, abuse from customers.",
+   "why_now": "Equality Act 2010 (race: colour, nationality, ethnic or national origin); multinational workforce.",
+   "pairs_with_code": null,
+   "priority": "High",
+   "format": "All staff",
+   "format_reason": "Applies to everyone, including office and agency staff.",
+   "talk_number": "TBT-19",
+   "status": "written"
+  }
+ ],
+ "law_items": [
+  {
+   "title": "Digital waste tracking – Phase 1 (receiving sites)",
+   "effective": "1 Oct 2026 (England, Wales, NI); Scotland Jan 2027",
+   "affects": "Permitted waste receiving sites, e.g. our yard if it is permitted",
+   "meaning": "Each load received must be logged on the Defra system, typically within 2 working days: carrier, transport, waste codes, hazardous properties. Paper transfer/consignment notes still needed. £26/yr charge. Spreadsheet upload route allowed until at least Oct 2027.",
+   "status_note": "Check: law firm reports draft England regs laid April 2026 and the timetable has slipped; one other site cites SI 2026/729. Confirm on GOV.UK.",
+   "linked_idea_codes": [
+    "Y14",
+    "D16"
+   ],
+   "source_url": "https://www.burges-salmon.com/articles/102mrv5/the-rollout-of-digital-waste-tracking-in-the-uk-what-you-need-to-know/"
+  },
+  {
+   "title": "Digital waste tracking – Phase 2 (carriers, brokers, dealers)",
+   "effective": "Planned mandatory Oct 2027 (public beta spring 2027)",
+   "affects": "Our collection fleet",
+   "meaning": "Carriers will also have to record movements digitally.",
+   "status_note": "Planned, not yet in force.",
+   "linked_idea_codes": [
+    "D16"
+   ],
+   "source_url": "https://www.burges-salmon.com/articles/102mrv5/the-rollout-of-digital-waste-tracking-in-the-uk-what-you-need-to-know/"
+  },
+  {
+   "title": "Waste carrier, broker and dealer reform",
+   "effective": "Regs laid 2026; expected in force 2027 with ~12-month transition",
+   "affects": "Skip and waste collection companies ('controller-transporters')",
+   "meaning": "Registrations replaced by environmental permits in 4 risk tiers, 3-yearly renewal. Mandatory technical competence for a nominated employee, cascaded to staff. Permit number must be readily available at vehicle inspections. Roadside checks; up to 5 years' prison for the worst offences.",
+   "status_note": "Policy confirmed (GOV.UK, updated Oct 2026). Go-live date not yet set.",
+   "linked_idea_codes": [
+    "D16"
+   ],
+   "source_url": "https://www.gov.uk/government/publications/reforming-the-waste-carrier-broker-and-dealer-system/reforming-the-waste-carrier-broker-and-dealer-system"
+  },
+  {
+   "title": "Waste Crime Action Plan",
+   "effective": "Published 20 Mar 2026",
+   "affects": "Drivers and operators",
+   "meaning": "Penalty points on driving licences for fly-tipping; EA cross-checks HGV operator licences against waste permits; vehicle seizure guidance; EA to name illegal operators.",
+   "status_note": "Policy; penalty points date not given.",
+   "linked_idea_codes": [
+    "D16"
+   ],
+   "source_url": "https://www.gov.uk/government/publications/waste-crime-action-plan/waste-crime-action-plan"
+  },
+  {
+   "title": "HSE refreshed waste and recycling guidance (with WISH)",
+   "effective": "2026",
+   "affects": "All staff",
+   "meaning": "New web guidance on collection, sorting/processing, ill health and training. Strong focus on separating people from vehicles. New guidance on rough sleepers in bins: check before lifting or compacting.",
+   "status_note": "In force (guidance).",
+   "linked_idea_codes": [
+    "D24",
+    "Y11",
+    "Y13"
+   ],
+   "source_url": "https://www.hse.gov.uk/waste/index.htm"
+  },
+  {
+   "title": "HSE statistics 2025/26 (provisional)",
+   "effective": "Published July 2026",
+   "affects": "Context for talks",
+   "meaning": "Waste and recycling: 6 worker deaths, 5.47 per 100,000 workers vs 0.37 all-industry. About half of sector deaths involve being struck by a moving vehicle. Falls from height top cause across all sectors.",
+   "status_note": "Provisional; final figures July 2027.",
+   "linked_idea_codes": [],
+   "source_url": "https://www.circularonline.co.uk/news/waste-and-recycling-still-among-most-dangerous-sectors-hse-statistics-show/"
+  },
+  {
+   "title": "R W Waste Ltd prosecution",
+   "effective": "Sentenced 16 Apr 2026",
+   "affects": "Yard / plant",
+   "meaning": "Worker sorting waste run over by reversing 15t excavator, lost both lower legs. Failure to separate pedestrians and vehicles. Fine would have been £180k (£120k after plea); nominal £1 as company in liquidation.",
+   "status_note": "Case example.",
+   "linked_idea_codes": [
+    "Y11",
+    "Y13"
+   ],
+   "source_url": "https://www.ashfords.co.uk/insights/articles/strengthening-safety-in-the-waste-and-recycling-industry-hse-guidance-and-latest-trends"
+  },
+  {
+   "title": "Drivers' hours and tachographs",
+   "effective": "21 Apr 2025",
+   "affects": "Drivers",
+   "meaning": "Rules now called 'assimilated drivers' hours rules'. Changes were mainly for international journeys. No change found to GB domestic limits.",
+   "status_note": "Confirmed (DVSA).",
+   "linked_idea_codes": [
+    "D10"
+   ],
+   "source_url": "https://content.govdelivery.com/accounts/UKDVSA/bulletins/3dc0737"
+  },
+  {
+   "title": "Smart tachograph 2 retrofit",
+   "effective": "18 Aug 2025; 1 Jul 2026 for 2.5–3.5t",
+   "affects": "Vehicles on international UK–EU work",
+   "meaning": "Applies to international work. Only relevant if any of our vehicles go to the EU.",
+   "status_note": "Sources differ on scope; check DVSA guidance if we do any EU work.",
+   "linked_idea_codes": [
+    "D10"
+   ],
+   "source_url": "https://content.govdelivery.com/accounts/UKDVSA/bulletins/3dc0737"
+  },
+  {
+   "title": "Driver CPC national/international split",
+   "effective": "Since Dec 2024",
+   "affects": "Drivers",
+   "meaning": "National CPC (UK-only driving) can be done in 3.5-hour modules; still 35 hours every 5 years.",
+   "status_note": "In force.",
+   "linked_idea_codes": [
+    "D10"
+   ],
+   "source_url": "https://www.rs-roadsoft.com/en/article/uk-tachograph-rules-dvsa-enforcement-2026"
+  },
+  {
+   "title": "London HGV Safety Permit (Direct Vision Standard)",
+   "effective": "Progressive Safe System since 28 Oct 2024",
+   "affects": "Vehicles entering Greater London",
+   "meaning": "HGVs over 12t need a permit; vehicles below 3 stars need the Progressive Safe System kit.",
+   "status_note": "In force. Only relevant if we work in London.",
+   "linked_idea_codes": [
+    "D08"
+   ],
+   "source_url": "https://tfl.gov.uk/info-for/deliveries-in-london/delivering-safely/direct-vision-in-heavy-goods-vehicles"
+  }
+ ],
+ "seasonal_plan": [
+  {
+   "month": "2026-12",
+   "label": "December 2026",
+   "season": "Winter",
+   "theme": "Ice, dark mornings, Christmas parties and the gift-waste rush",
+   "key_dates": "Shortest day 21 Dec · Christmas and New Year shift changes",
+   "items": [
+    {
+     "code": "TBT-2",
+     "kind": "re_run",
+     "note": "Re-run"
+    },
+    {
+     "code": "TBT-3",
+     "kind": "re_run",
+     "note": "Re-run"
+    },
+    {
+     "code": "D11",
+     "kind": "new",
+     "note": "New: party season and the morning after"
+    },
+    {
+     "code": "TBT-9",
+     "kind": "new",
+     "note": "Finish and deliver: vapes, e-bikes and batteries in Christmas waste"
+    },
+    {
+     "code": "D22",
+     "kind": "new",
+     "note": "New: icy slopes and roll-aways"
+    }
+   ]
+  },
+  {
+   "month": "2027-01",
+   "label": "January 2027",
+   "season": "Winter",
+   "theme": "Post-Christmas clear-outs bring odd loads; cold, wet and tired",
+   "key_dates": "Peak January waste volumes",
+   "items": [
+    {
+     "code": "D14",
+     "kind": "new",
+     "note": "New, shared: hazardous and banned waste, at the skip and the tipping floor"
+    },
+    {
+     "code": "Y16",
+     "kind": "new",
+     "note": "New: gas cylinders and aerosols"
+    },
+    {
+     "code": "A01",
+     "kind": "new",
+     "note": "New, all staff: modern slavery (agency starters after Christmas)"
+    },
+    {
+     "code": "TBT-4",
+     "kind": "re_run",
+     "note": "Re-run: fatigue in long dark shifts"
+    },
+    {
+     "code": "D18",
+     "kind": "new",
+     "note": "New: winter breakdowns"
+    }
+   ]
+  },
+  {
+   "month": "2027-02",
+   "label": "February 2027",
+   "season": "Winter",
+   "theme": "Storms, high winds and floods; rats move indoors",
+   "key_dates": "Named storm season · half term",
+   "items": [
+    {
+     "code": "A02",
+     "kind": "new",
+     "note": "New, all staff: racism and respect at work (Race Equality Week)"
+    },
+    {
+     "code": "D21",
+     "kind": "new",
+     "note": "New: tipping safely in wind"
+    },
+    {
+     "code": "Y21",
+     "kind": "new",
+     "note": "New: stockpiles, bales and push walls"
+    },
+    {
+     "code": "Y20",
+     "kind": "new",
+     "note": "New: hygiene and Weil's disease"
+    },
+    {
+     "code": "D20",
+     "kind": "new",
+     "note": "New: soft ground on customer sites"
+    }
+   ]
+  },
+  {
+   "month": "2027-03",
+   "label": "March 2027",
+   "season": "Spring",
+   "theme": "Clocks go forward, sleep is lost; maintenance before the busy season",
+   "key_dates": "Clocks go forward Sun 28 Mar",
+   "items": [
+    {
+     "code": "TBT-4",
+     "kind": "re_run",
+     "note": "Re-run: the week the clocks change"
+    },
+    {
+     "code": "Y10",
+     "kind": "new",
+     "note": "New: isolation and lock-off"
+    },
+    {
+     "code": "Y17",
+     "kind": "new",
+     "note": "New: working at height in the yard, before the busy season"
+    },
+    {
+     "code": "D24",
+     "kind": "new",
+     "note": "New: people in bins and skips"
+    },
+    {
+     "code": "Y09",
+     "kind": "new",
+     "note": "New: machinery guards"
+    },
+    {
+     "code": "TBT-5",
+     "kind": "re_run",
+     "note": "Re-run: near misses"
+    }
+   ]
+  },
+  {
+   "month": "2027-04",
+   "label": "April 2027",
+   "season": "Spring",
+   "theme": "Spring clear-outs and refurbishment season start",
+   "key_dates": "Easter weekend 26 to 29 Mar · busiest skip months begin",
+   "items": [
+    {
+     "code": "D15",
+     "kind": "new",
+     "note": "New, shared: asbestos awareness, drivers and yard"
+    },
+    {
+     "code": "D04",
+     "kind": "new",
+     "note": "New: skips on the road and footpath"
+    },
+    {
+     "code": "D05",
+     "kind": "new",
+     "note": "New: chains, hooks and lifting gear"
+    }
+   ]
+  },
+  {
+   "month": "2027-05",
+   "label": "May 2027",
+   "season": "Spring",
+   "theme": "More cyclists and walkers about; dry weather lifts dust",
+   "key_dates": "Two bank holiday weeks: plan talks around short weeks",
+   "items": [
+    {
+     "code": "D08",
+     "kind": "new",
+     "note": "New: cyclists and pedestrians"
+    },
+    {
+     "code": "Y07",
+     "kind": "new",
+     "note": "New: dust"
+    },
+    {
+     "code": "D06",
+     "kind": "new",
+     "note": "New: overhead power lines"
+    },
+    {
+     "code": "D13",
+     "kind": "new",
+     "note": "New, shared: manual handling, drivers and picking lines"
+    }
+   ]
+  },
+  {
+   "month": "2027-06",
+   "label": "June 2027",
+   "season": "Summer",
+   "theme": "Heat, sun and the start of fire season",
+   "key_dates": "Longest day 21 Jun",
+   "items": [
+    {
+     "code": "TBT-7",
+     "kind": "re_run",
+     "note": "Re-run: sunny days"
+    },
+    {
+     "code": "TBT-17",
+     "kind": "re_run",
+     "note": "Re-run: fire in the yard"
+    },
+    {
+     "code": "Y04",
+     "kind": "new",
+     "note": "New, shared: PPE in the heat"
+    },
+    {
+     "code": "Y08",
+     "kind": "new",
+     "note": "New: noise"
+    }
+   ]
+  },
+  {
+   "month": "2027-07",
+   "label": "July 2027",
+   "season": "Summer",
+   "theme": "Hot loads, battery fires and children off school",
+   "key_dates": "School holidays from late July",
+   "items": [
+    {
+     "code": "TBT-9",
+     "kind": "re_run",
+     "note": "Re-run: batteries and heat"
+    },
+    {
+     "code": "D24",
+     "kind": "re_run",
+     "note": "Re-run: children in skips"
+    },
+    {
+     "code": "Y25",
+     "kind": "new",
+     "note": "New: visitors and contractors"
+    },
+    {
+     "code": "D07",
+     "kind": "new",
+     "note": "New: bridge strikes and diversions"
+    }
+   ]
+  },
+  {
+   "month": "2027-08",
+   "label": "August 2027",
+   "season": "Summer",
+   "theme": "Peak fire risk; holiday cover and agency staff",
+   "key_dates": "Bank holiday Mon 30 Aug",
+   "items": [
+    {
+     "code": "TBT-1",
+     "kind": "re_run",
+     "note": "Re-run with every new or agency starter"
+    },
+    {
+     "code": "TBT-13",
+     "kind": "re_run",
+     "note": "Re-run with every new or agency starter"
+    },
+    {
+     "code": "D10",
+     "kind": "new",
+     "note": "New: drivers' hours and tachographs"
+    },
+    {
+     "code": "D09",
+     "kind": "new",
+     "note": "New: daily walkaround checks"
+    },
+    {
+     "code": "Y11",
+     "kind": "new",
+     "note": "New: plant seatbelts and overturning"
+    }
+   ]
+  },
+  {
+   "month": "2027-09",
+   "label": "September 2027",
+   "season": "Autumn",
+   "theme": "Back to school traffic; get ready for the October law change",
+   "key_dates": "Schools back · digital waste tracking for carriers planned Oct 2027",
+   "items": [
+    {
+     "code": "D12",
+     "kind": "new",
+     "note": "New: speed, towns and school times"
+    },
+    {
+     "code": "D16",
+     "kind": "new",
+     "note": "New: digital tracking and carrier reform"
+    },
+    {
+     "code": "Y14",
+     "kind": "new",
+     "note": "New: accurate load records"
+    },
+    {
+     "code": "Y24",
+     "kind": "new",
+     "note": "New: forklifts and telehandlers"
+    }
+   ]
+  },
+  {
+   "month": "2027-10",
+   "label": "October 2027",
+   "season": "Autumn",
+   "theme": "Clocks go back, dark returns; wet leaves and early frosts",
+   "key_dates": "Clocks go back Sun 31 Oct",
+   "items": [
+    {
+     "code": "TBT-11",
+     "kind": "re_run",
+     "note": "Re-run: dark mornings, drivers"
+    },
+    {
+     "code": "TBT-12",
+     "kind": "re_run",
+     "note": "Re-run: dark mornings, yard"
+    },
+    {
+     "code": "D19",
+     "kind": "new",
+     "note": "New: lone working and aggression"
+    },
+    {
+     "code": "Y18",
+     "kind": "new",
+     "note": "New: opening up and locking up alone"
+    },
+    {
+     "code": "Y19",
+     "kind": "new",
+     "note": "New: first aid and reporting"
+    }
+   ]
+  },
+  {
+   "month": "2027-11",
+   "label": "November 2027",
+   "season": "Autumn",
+   "theme": "Fireworks in the waste; winter preparation",
+   "key_dates": "Bonfire Night Fri 5 Nov",
+   "items": [
+    {
+     "code": "Y16",
+     "kind": "re_run",
+     "note": "Re-run: cylinders, aerosols and fireworks"
+    },
+    {
+     "code": "TBT-8",
+     "kind": "re_run",
+     "note": "Re-run: tyres before winter"
+    },
+    {
+     "code": "TBT-2",
+     "kind": "re_run",
+     "note": "Re-run: winter driving"
+    },
+    {
+     "code": "D17",
+     "kind": "new",
+     "note": "New: fuel and hydraulic spills"
+    },
+    {
+     "code": "D25",
+     "kind": "new",
+     "note": "New: reporting accidents and damage"
+    }
+   ]
+  }
+ ],
+ "writing_standard": [
+  {
+   "order": "1",
+   "section": "Header band",
+   "rule": "Dark green band: 'CLEWS RECYCLING — TOOLBOX TALK', then TBT number | Language | Date, with 'Audience: Drivers/Yard' on the right."
+  },
+  {
+   "order": "2",
+   "section": "Title",
+   "rule": "'TBT nn Title – Audience', in green, with a rule underneath."
+  },
+  {
+   "order": "3",
+   "section": "Duration and audience",
+   "rule": "'Duration: approx. 10–15 minutes, at the start of shift | Audience: …'"
+  },
+  {
+   "order": "4",
+   "section": "Why we are talking about this",
+   "rule": "Short intro, 3–5 bullets on the risk to our people, one closing line."
+  },
+  {
+   "order": "5",
+   "section": "Key hazards",
+   "rule": "5–7 bullets naming the specific hazards in our work."
+  },
+  {
+   "order": "6",
+   "section": "What we expect from you",
+   "rule": "2–4 sub-headed groups of practical do's and don'ts. Numbered steps for emergencies."
+  },
+  {
+   "order": "7",
+   "section": "Key messages",
+   "rule": "Exactly 5 one-line messages people can remember."
+  },
+  {
+   "order": "8",
+   "section": "Discussion questions",
+   "rule": "5 questions: at least one about our own site, one 'what would you do' scenario."
+  },
+  {
+   "order": "9",
+   "section": "Declaration",
+   "rule": "'I have read, understood and will follow…', 10 Name/Sign/Date lines."
+  },
+  {
+   "order": "10",
+   "section": "Footer",
+   "rule": "Clews Recycling | TBT-nn | Page x of y. Two A4 pages maximum."
+  },
+  {
+   "order": "Rule",
+   "section": "Shared or separate",
+   "rule": "Default to ONE shared talk for drivers and yard when the hazard and the main controls are the same; put role-specific actions under 'Drivers:' and 'Yard:' sub-headings in 'What we expect from you', and set Audience to 'Drivers and Yard'. Write separate talks, each with its own number (as TBT-11/12, TBT-14/15), only when the setting, equipment and actions are mostly different. See 'Driver/yard format' in the Topic bank."
+  },
+  {
+   "order": "Rule",
+   "section": "No repeats",
+   "rule": "Check 'Already covered' and 'Topic bank' before writing a new talk."
+  },
+  {
+   "order": "Rule",
+   "section": "Languages",
+   "rule": "English master first; Polish, Ukrainian and Romanian versions use the same TBT number with the language in the header and file name (_EN, _PL, _UA, _RO)."
+  }
+ ],
+ "deliveries": []
+}

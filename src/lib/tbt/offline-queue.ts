@@ -44,7 +44,7 @@ export async function flushQueue(
   const sent: string[] = [];
   const problems: QueueProblem[] = [];
   for (const item of readQueue(store)) {
-    let result: SendResult;
+    let result: { ok: boolean; code?: string; message?: string; network?: boolean };
     try {
       result = await send(item);
     } catch (e) {
@@ -56,7 +56,7 @@ export async function flushQueue(
     } else if (result.network) {
       break; // still offline: keep the rest in order and try again later
     } else {
-      problems.push({ id: item.id, name: item.guest_name ?? "", message: result.message });
+      problems.push({ id: item.id, name: item.guest_name ?? "", message: result.message ?? "" });
     }
   }
   return { sent, waiting: readQueue(store).length, problems };

@@ -13931,6 +13931,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      tbt_import_programme: {
+        Args: { _approver: string; _payload: Json }
+        Returns: Json
+      }
       tbt_is_admin: { Args: { _user_id: string }; Returns: boolean }
       tbt_is_member: { Args: { _user_id: string }; Returns: boolean }
       tbt_is_shared_account: { Args: { _user_id: string }; Returns: boolean }

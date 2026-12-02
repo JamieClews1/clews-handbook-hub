@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, it } from "node:test";
+import { expect } from "./test-expect";
 import { bankReady, csvCell, isoWeekOf, isoWeekStart, monthKey, nextIdeaCode, nextMonths, presentSlides, seasonOfMonth, talkContent } from "./data";
 import { enqueue, flushQueue, readQueue, type QueuedSignature } from "./offline-queue";
 import { parseSignature, signatureSrc, strokesLongEnough, strokesToSvg } from "./signature";

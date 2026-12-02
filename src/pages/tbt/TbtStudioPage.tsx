@@ -48,6 +48,9 @@ import {
 } from "@/lib/tbt/studio";
 import { talkPdf } from "@/lib/tbt/preview";
 import type { Json } from "@/integrations/supabase/types";
+import { StudioClaudePanel, type RewriteRequest } from "@/components/tbt/StudioClaudePanel";
+import { approvalBlockedByFacts, sourceList } from "@/lib/tbt/suggestions";
+import { closestTalks } from "@/lib/tbt/standard";
 
 type Draft = { talk: TbtTalk; version: TbtVersion };
 const emptyVersion: TbtVersion = {
@@ -150,6 +153,7 @@ export default function TbtStudioPage() {
   const [history, setHistory] = useState(false);
   const [approval, setApproval] = useState(false);
   const [acceptNote, setAcceptNote] = useState("");
+  const [rewrite, setRewrite] = useState<RewriteRequest | null>(null);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const revision = useRef(0);
@@ -616,6 +620,30 @@ export default function TbtStudioPage() {
             ? "Pass"
             : checks.find((c) => c.key === key)?.detail}
         </TbtTag>
+        {!readonly && (
+          <select
+            aria-label={`Rewrite ${title.replace(/^\d\s+/, "")} with Claude`}
+            className="ml-auto min-h-11 rounded-lg border border-tbt-claude bg-tbt-claude-bg px-2 text-sm font-semibold text-tbt-claude"
+            value=""
+            onChange={(ev) => {
+              const style = ev.target.value;
+              if (!style) return;
+              const instruction =
+                style === "custom"
+                  ? window.prompt("What should Claude change in this section?") ?? ""
+                  : undefined;
+              if (style === "custom" && !instruction?.trim()) return;
+              setRewrite({ section: key, style, instruction, nonce: Date.now() });
+            }}
+          >
+            <option value="">Rewrite…</option>
+            <option value="simpler">Simpler</option>
+            <option value="shorter">Shorter</option>
+            <option value="firmer">Firmer</option>
+            <option value="site">More site-specific</option>
+            <option value="custom">Custom instruction</option>
+          </select>
+        )}
       </div>
       {body}
     </TbtCard>
@@ -1030,6 +1058,25 @@ export default function TbtStudioPage() {
                         Mark reviewed
                       </TbtButton>
                     )}
+                  {reviewLanguages.some((l) => l === language) &&
+                    tr.status === "reviewed" && (
+                      <TbtButton
+                        disabled={busy}
+                        onClick={async () => {
+                          const { error } = await supabase
+                            .from("tbt_talk_translations")
+                            .update({ status: "approved" })
+                            .eq("id", tr.id);
+                          if (error) toast.error(error.message);
+                          else {
+                            translations.refetch();
+                            toast.success("Translation approved for signing");
+                          }
+                        }}
+                      >
+                        Approve for signing
+                      </TbtButton>
+                    )}
                 </>
               ) : (
                 <p className="text-tbt-mute">
@@ -1039,61 +1086,52 @@ export default function TbtStudioPage() {
             </TbtCard>
           )}
         </div>
-        <aside className="space-y-4 rounded-[10px] border border-tbt-claude bg-tbt-surface p-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-3 [&_button]:leading-5">
-          <div className="flex items-center justify-between">
-            <TbtCardTitle className="flex items-center gap-2 text-tbt-claude">
-              <Sparkles className="size-5" />
-              Claude
-            </TbtCardTitle>
-            <TbtTag variant="claude">Coming next</TbtTag>
-          </div>
-          <p className="text-sm text-tbt-mute">Context</p>
-          <div className="flex flex-wrap gap-2">
-            <TbtTag>
-              Writing standard v{supporting.data?.standard.version ?? "—"}
-            </TbtTag>
-            <TbtTag>Company profile</TbtTag>
-            {talk.source_idea_id && <TbtTag>Source idea</TbtTag>}
-          </div>
-          <div className="bg-tbt-warn-bg p-4">
-            <h3 className="font-tbt-heading text-xl font-bold">
-              Standard check
-            </h3>
-            <ul className="mt-2 space-y-2 text-sm">
-              {checks.map((c) => (
-                <li key={c.key} className="flex justify-between gap-2">
-                  <span>{c.label}</span>
-                  <span className={c.pass ? "text-tbt-ok" : "text-tbt-warn"}>
-                    {c.pass ? "Pass" : "Review"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <TbtButton className="mt-3" variant="claude" disabled>
-              Fix · Coming next
-            </TbtButton>
-          </div>
-          {["Facts to verify", "No repeats", "Translations"].map((title) => (
-            <div key={title} className="bg-tbt-panel p-4">
-              <h3 className="font-tbt-heading text-xl font-bold">{title}</h3>
-              <TbtButton className="mt-2" variant="claude" disabled>
-                {title === "Translations"
-                  ? "Translate 3 languages"
-                  : "Check with Claude"}{" "}
-                · Coming next
-              </TbtButton>
-            </div>
-          ))}
-          <Textarea
-            aria-label="Ask Claude"
-            disabled
-            placeholder="Ask Claude…"
-          />
-          <p className="text-sm text-tbt-mute">
-            Claude drafts and suggests. Nothing is published until a named
-            person approves it.
-          </p>
-        </aside>
+        <StudioClaudePanel
+          enabled={!locked && can("write_talks") && language === "en"}
+          disabledReason={
+            locked
+              ? "This version is approved and locked. Create a new version to use Claude."
+              : !can("write_talks")
+                ? "Only authors can use Claude."
+                : language !== "en"
+                  ? "Switch to the English master to use Claude."
+                  : undefined
+          }
+          standardVersion={supporting.data?.standard.version ?? "—"}
+          hasIdea={!!talk.source_idea_id}
+          liveChecks={checks}
+          current={{
+            why: version.why,
+            key_hazards: version.key_hazards,
+            expectations: e,
+            key_messages: version.key_messages,
+            discussion_questions: version.discussion_questions,
+          }}
+          sources={version.sources}
+          closest={closestTalks(
+            talk.title,
+            (listing.data ?? []).filter((t) => t.id !== talk.id),
+          )}
+          saveFirst={async () => (await save())?.version.id || null}
+          onApply={(changes) =>
+            edit((d) => ({
+              ...d,
+              version: {
+                ...d.version,
+                ...(changes as Partial<TbtVersion>),
+                author_type:
+                  d.version.author_type === "human"
+                    ? "mixed"
+                    : d.version.author_type,
+              },
+            }))
+          }
+          onSources={(sources) =>
+            setVersion("sources", sources as unknown as Json)
+          }
+          onTranslated={() => translations.refetch()}
+          rewrite={rewrite}
+        />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tbt-line pt-5">
         <span className="text-sm text-tbt-mute">
@@ -1195,6 +1233,18 @@ export default function TbtStudioPage() {
             Your name and approval time will be recorded. This does not publish
             the talk.
           </p>
+          {sourceList(version.sources).length === 0 ? (
+            <p className="rounded-lg bg-tbt-warn-bg p-3 text-sm">
+              Facts have not been checked with Claude for this version.
+            </p>
+          ) : (
+            <p className="rounded-lg bg-tbt-panel p-3 text-sm">
+              {sourceList(version.sources).filter((x) => !x.verified).length}{" "}
+              of {sourceList(version.sources).length} facts are unverified.
+              {approvalBlockedByFacts(version.sources, acceptNote) &&
+                " Add a note below to accept them."}
+            </p>
+          )}
           <Label htmlFor="approval-note">
             Acceptance note for any unverified facts
           </Label>
@@ -1203,7 +1253,10 @@ export default function TbtStudioPage() {
             value={acceptNote}
             onChange={(ev) => setAcceptNote(ev.target.value)}
           />
-          <TbtButton onClick={approve} disabled={busy}>
+          <TbtButton
+            onClick={approve}
+            disabled={busy || approvalBlockedByFacts(version.sources, acceptNote)}
+          >
             Confirm approval
           </TbtButton>
         </DialogContent>

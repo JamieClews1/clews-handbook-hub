@@ -21,10 +21,17 @@ import RAMSDetailPage from "./pages/RAMSDetailPage";
 import ToolboxTalksPage from "./pages/ToolboxTalksPage";
 import ToolboxTalkDetailPage from "./pages/ToolboxTalkDetailPage";
 import { TbtLayout } from "./components/tbt/TbtLayout";
-import TbtPlaceholderPage from "./pages/tbt/TbtPlaceholderPage";
 import TbtRunSessionPage from "./pages/tbt/TbtRunSessionPage";
 import TbtDashboardPage from "./pages/tbt/TbtDashboardPage";
 import TbtStudioPage from "./pages/tbt/TbtStudioPage";
+import TbtBankPage from "./pages/tbt/TbtBankPage";
+import TbtIdeasPage from "./pages/tbt/TbtIdeasPage";
+import TbtSessionsPage from "./pages/tbt/TbtSessionsPage";
+import TbtLawPage from "./pages/tbt/TbtLawPage";
+import TbtStandardPage from "./pages/tbt/TbtStandardPage";
+import TbtReconciliationPage from "./pages/tbt/TbtReconciliationPage";
+import TbtMyTalksPage from "./pages/tbt/TbtMyTalksPage";
+import TbtSignPage from "./pages/tbt/TbtSignPage";
 import ContactPage from "./pages/ContactPage";
 import AuthPage from "./pages/AuthPage";
 import OAuthConsent from "./pages/OAuthConsent";
@@ -182,12 +189,15 @@ const App = () => (
               <Route path="/toolbox-talks/dashboard" element={<TbtDashboardPage />} />
               <Route path="/toolbox-talks/studio" element={<TbtStudioPage />} />
               <Route path="/toolbox-talks/studio/:talkId" element={<TbtStudioPage />} />
-              <Route path="/toolbox-talks/bank" element={<TbtPlaceholderPage title="Talk bank" note="The new talk bank is being built. Banked talks are still on the Toolbox Talks page for now." />} />
-              <Route path="/toolbox-talks/ideas" element={<TbtPlaceholderPage title="Ideas bank and seasonal plan" note="The ideas bank and the 12-month plan are being built." />} />
-              <Route path="/toolbox-talks/sessions" element={<TbtPlaceholderPage title="Sessions" note="The list of talks given is being built." />} />
-              <Route path="/toolbox-talks/law" element={<TbtPlaceholderPage title="Law watch" note="The law watch list is being built." />} />
-              <Route path="/toolbox-talks/standard" element={<TbtPlaceholderPage title="Writing standard" note="The writing standard page is being built." />} />
+              <Route path="/toolbox-talks/bank" element={<TbtBankPage />} />
+              <Route path="/toolbox-talks/ideas" element={<TbtIdeasPage />} />
+              <Route path="/toolbox-talks/sessions" element={<TbtSessionsPage />} />
+              <Route path="/toolbox-talks/law" element={<TbtLawPage />} />
+              <Route path="/toolbox-talks/standard" element={<TbtStandardPage />} />
+              <Route path="/toolbox-talks/reconciliation" element={<TbtReconciliationPage />} />
             </Route>
+            <Route path="/toolbox-talks/my" element={<Staff><TbtMyTalksPage /></Staff>} />
+            <Route path="/toolbox-talks/read/:talkId" element={<Staff><TbtSignPage /></Staff>} />
             <Route path="/toolbox-talks/sessions/:sessionId/run" element={<StaffRoute><TbtRunSessionPage /></StaffRoute>} />
             <Route path="/contact" element={<Staff><ContactPage /></Staff>} />
             <Route path="/admin" element={<Staff><AdminPage /></Staff>} />
