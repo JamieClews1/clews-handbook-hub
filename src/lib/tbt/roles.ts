@@ -10,8 +10,7 @@ export type TbtAction =
   | "manage_standard"
   | "manage_law_watch"
   | "manage_settings"
-  | "run_sessions"
-  | "review_translations";
+  | "run_sessions";
 
 const ALLOWED: Record<TbtAction, TbtRole[] | "any"> = {
   view_module: "any",
@@ -22,7 +21,6 @@ const ALLOWED: Record<TbtAction, TbtRole[] | "any"> = {
   manage_law_watch: ["tbt_admin"],
   manage_settings: ["tbt_admin"],
   run_sessions: ["tbt_admin", "tbt_deliverer"],
-  review_translations: ["tbt_admin", "tbt_translation_reviewer"],
 };
 
 export function tbtCan(roles: readonly TbtRole[], action: TbtAction): boolean {

@@ -141,7 +141,7 @@ export default function TbtStudioPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { can, reviewLanguages } = useTbtRoles();
+  const { can } = useTbtRoles();
   const isNew = talkId === "new";
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -881,8 +881,9 @@ export default function TbtStudioPage() {
             ].map((l) => (
               <TabsTrigger key={l.code} value={l.code}>
                 {l.label} ·{" "}
-                {translations.data?.find((t) => t.language === l.code)
-                  ?.status ?? "not started"}
+                {translations.data?.some((t) => t.language === l.code)
+                  ? "translated"
+                  : "not started"}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -1020,7 +1021,7 @@ export default function TbtStudioPage() {
                       <p className="mt-2 whitespace-pre-wrap">{version.why}</p>
                     </div>
                     <div>
-                      <Label>Translation · {tr.status}</Label>
+                      <Label>Translation</Label>
                       <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-sm">
                         {JSON.stringify(tr.content, null, 2)}
                       </pre>
@@ -1037,46 +1038,6 @@ export default function TbtStudioPage() {
                       {tr.back_translation ?? "No back-translation recorded."}
                     </p>
                   )}
-                  {reviewLanguages.some((l) => l === language) &&
-                    tr.status === "draft" && (
-                      <TbtButton
-                        disabled={busy}
-                        onClick={async () => {
-                          const { error } = await supabase
-                            .from("tbt_talk_translations")
-                            .update({ status: "reviewed" })
-                            .eq("id", tr.id);
-                          if (error) toast.error(error.message);
-                          else {
-                            translations.refetch();
-                            toast.success(
-                              "Marked reviewed — not yet approved for signing",
-                            );
-                          }
-                        }}
-                      >
-                        Mark reviewed
-                      </TbtButton>
-                    )}
-                  {reviewLanguages.some((l) => l === language) &&
-                    tr.status === "reviewed" && (
-                      <TbtButton
-                        disabled={busy}
-                        onClick={async () => {
-                          const { error } = await supabase
-                            .from("tbt_talk_translations")
-                            .update({ status: "approved" })
-                            .eq("id", tr.id);
-                          if (error) toast.error(error.message);
-                          else {
-                            translations.refetch();
-                            toast.success("Translation approved for signing");
-                          }
-                        }}
-                      >
-                        Approve for signing
-                      </TbtButton>
-                    )}
                 </>
               ) : (
                 <p className="text-tbt-mute">

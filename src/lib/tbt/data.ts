@@ -111,7 +111,7 @@ export function nextIdeaCode(audience: keyof typeof IDEA_AUDIENCE_LABEL, codes: 
   return `${prefix}${String(max + 1).padStart(2, "0")}`;
 }
 
-/** A banked talk is ready when its English is approved and every language the company needs is approved too. */
+/** A banked talk is ready when its English is approved and every language the company needs has a translation (translations have no review step). */
 export function bankReady(row: { status: string | null; english_approved: boolean | null; approved_languages: string[] | null }, needed: readonly string[]) {
   if (row.status === "in_review" || row.status === "drafting") return false;
   return !!row.english_approved && needed.every(l => (row.approved_languages ?? []).includes(l));

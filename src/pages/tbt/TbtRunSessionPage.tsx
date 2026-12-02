@@ -304,7 +304,7 @@ export default function TbtRunSessionPage() {
                     <TbtInput label="Company" value={guest.company} onChange={e => setGuest({ ...guest, company: e.target.value })} />
                   </div>
                 )}
-                <TbtTag>{LANGUAGES.find(l => l.code === language)?.name}{language !== "en" ? ` · approved translation v${version.version_no}` : ` · version ${version.version_no}`}</TbtTag>
+                <TbtTag>{LANGUAGES.find(l => l.code === language)?.name}{language !== "en" ? ` · translation v${version.version_no}` : ` · version ${version.version_no}`}</TbtTag>
                 <p className="text-[20px] font-semibold leading-7">{DECLARATIONS[language]}</p>
                 {language !== "en" && <p className="text-[14px] text-tbt-mute">{DECLARATIONS.en}</p>}
                 {!signing.userId && guest.name.trim().length < 3
@@ -355,7 +355,7 @@ export default function TbtRunSessionPage() {
           {LANGUAGES.map(l => {
             const available = l.code === "en" || data.translations.some(t => t.language === l.code);
             return (
-              <button key={l.code} type="button" disabled={!available} aria-pressed={language === l.code} title={available ? l.name : `${l.name}: no approved translation yet`}
+              <button key={l.code} type="button" disabled={!available} aria-pressed={language === l.code} title={available ? l.name : `${l.name}: no translation yet`}
                 onClick={() => setLanguage(l.code)}
                 className={cn("min-h-11 min-w-11 rounded-md px-3 text-[15px] font-semibold", language === l.code ? "bg-tbt-hivis text-tbt-ink" : available ? "text-white" : "text-white/35")}>
                 {l.label}

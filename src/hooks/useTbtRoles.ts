@@ -21,7 +21,6 @@ export function useTbtRoles() {
   const roles = (query.data ?? []).map(r => r.role as TbtRole);
   return {
     roles,
-    reviewLanguages: (query.data ?? []).flatMap(r => (r.role === "tbt_translation_reviewer" ? r.languages : [])),
     can: (action: TbtAction) => tbtCan(roles, action),
     isMember: roles.length > 0,
     loading: authLoading || (!!userId && query.isLoading),

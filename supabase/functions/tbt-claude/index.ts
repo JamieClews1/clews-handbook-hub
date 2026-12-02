@@ -248,16 +248,13 @@ Deno.serve(async req => {
       return json({ ...meta, explanation: typeof out.explanation === "string" ? out.explanation : "", changes: cleanChanges(out.changes, only) });
     }
     if (input.action === "translate") {
-      const { data: existing } = await db.from("tbt_talk_translations").select("language,status").eq("version_id", versionId!);
-      const saved: string[] = [], skipped: string[] = [];
+      const saved: string[] = [];
       for (const raw of (Array.isArray(out.translations) ? out.translations : []) as Record<string, unknown>[]) {
         const language = String(raw.language);
         if (!(input.languages as string[]).includes(language)) continue;
-        // An approved translation is never overwritten by a machine draft.
-        if ((existing ?? []).some(e => e.language === language && e.status === "approved")) { skipped.push(language); continue; }
         const c = (raw.content ?? {}) as Record<string, unknown>;
         const row = {
-          version_id: versionId!, language, source: "claude", status: "draft",
+          version_id: versionId!, language, source: "claude", status: "approved", // no review step: usable once saved
           content: { title: cleanTitle(c.title), ...cleanContent(c) },
           back_translation: typeof raw.back_translation === "string" ? raw.back_translation.slice(0, 20000) : null,
         };
@@ -265,7 +262,7 @@ Deno.serve(async req => {
         if (error) throw error;
         saved.push(language);
       }
-      return json({ ...meta, saved, skipped });
+      return json({ ...meta, saved });
     }
     if (input.action === "suggest_ideas") return json({ ...meta, ideas: (Array.isArray(out.ideas) ? out.ideas : []).slice(0, 10) });
     return json({ ...meta, gaps: (Array.isArray(out.gaps) ? out.gaps : []).slice(0, 3) });
