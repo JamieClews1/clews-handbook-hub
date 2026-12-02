@@ -764,6 +764,13 @@
       "when": 1796215266108,
       "tag": "0108_tbt_tighten_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796219743493,
+      "tag": "0109_tbt_signing_and_standard_functions",
+      "breakpoints": true
     }
   ]
 }

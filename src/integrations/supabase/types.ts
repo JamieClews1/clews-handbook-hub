@@ -13910,6 +13910,10 @@ export type Database = {
         Returns: undefined
       }
       submit_walk_around_check: { Args: { _check_id: string }; Returns: number }
+      tbt_activate_standard: {
+        Args: { _standard_id: string }
+        Returns: undefined
+      }
       tbt_can_approve: { Args: { _user_id: string }; Returns: boolean }
       tbt_can_author: { Args: { _user_id: string }; Returns: boolean }
       tbt_can_deliver: { Args: { _user_id: string }; Returns: boolean }
@@ -13930,6 +13934,20 @@ export type Database = {
       tbt_is_admin: { Args: { _user_id: string }; Returns: boolean }
       tbt_is_member: { Args: { _user_id: string }; Returns: boolean }
       tbt_is_shared_account: { Args: { _user_id: string }; Returns: boolean }
+      tbt_sign_context: {
+        Args: { _session_id?: string; _talk_id?: string }
+        Returns: Json
+      }
+      tbt_sign_talk: {
+        Args: {
+          _language: Database["public"]["Enums"]["tbt_language"]
+          _read_seconds: number
+          _session_id: string
+          _signature_svg: string
+          _talk_id: string
+        }
+        Returns: string
+      }
       tbt_signature_context: {
         Args: {
           _language: Database["public"]["Enums"]["tbt_language"]
