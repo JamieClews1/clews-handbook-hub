@@ -34,6 +34,8 @@ export const PORTAL_SECTIONS: PortalSection[] = [
   { key: "company-pl", label: "Company P&L", category: "Finance", path: "/finance/company-pl" },
   { key: "payroll", label: "Payroll & Time", category: "Finance", path: "/payroll" },
   { key: "metals", label: "Non-Ferrous Metals", category: "OnePortal", path: "/metals" },
+  { key: "hs-overview", label: "Health & Safety Overview", category: "Health & Safety", path: "/health-safety" },
+  { key: "hs-coshh", label: "COSHH Assessments", category: "Health & Safety", path: "/coshh" },
   { key: "hs-rams", label: "RAMS", category: "Health & Safety", path: "/rams" },
   { key: "hs-site-inductions", label: "Site Inductions", category: "Team", path: "/site-inductions" },
   { key: "hs-near-miss", label: "Near Misses", category: "Health & Safety", path: "/near-miss" },

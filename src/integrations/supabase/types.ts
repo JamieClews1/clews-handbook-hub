@@ -1969,6 +1969,172 @@ export type Database = {
         }
         Relationships: []
       }
+      coshh_assessments: {
+        Row: {
+          activity: string | null
+          assessed_on: string | null
+          assessor: string | null
+          control_measures: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          disposal: string | null
+          emergency_phone: string | null
+          exposure_controlled: boolean | null
+          exposure_limits: string | null
+          fire_fighting: string | null
+          first_aid: string | null
+          hazard_classes: string[]
+          id: string
+          implied_by: string | null
+          linked_rams: string | null
+          location: string | null
+          manufacturer: string | null
+          persons_at_risk: string[]
+          ppe: string[]
+          process_description: string | null
+          reference_code: string | null
+          review_due: string | null
+          review_note: string | null
+          risk_rating: string | null
+          risks_to_health: string | null
+          routes_of_exposure: string | null
+          sds_name: string | null
+          sds_path: string | null
+          sort_order: number
+          source_substance: string | null
+          status: string
+          storage_handling: string | null
+          substance: string
+          updated_at: string
+          updated_by: string | null
+          user_types: string[]
+          version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity?: string | null
+          assessed_on?: string | null
+          assessor?: string | null
+          control_measures?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          disposal?: string | null
+          emergency_phone?: string | null
+          exposure_controlled?: boolean | null
+          exposure_limits?: string | null
+          fire_fighting?: string | null
+          first_aid?: string | null
+          hazard_classes?: string[]
+          id?: string
+          implied_by?: string | null
+          linked_rams?: string | null
+          location?: string | null
+          manufacturer?: string | null
+          persons_at_risk?: string[]
+          ppe?: string[]
+          process_description?: string | null
+          reference_code?: string | null
+          review_due?: string | null
+          review_note?: string | null
+          risk_rating?: string | null
+          risks_to_health?: string | null
+          routes_of_exposure?: string | null
+          sds_name?: string | null
+          sds_path?: string | null
+          sort_order?: number
+          source_substance?: string | null
+          status?: string
+          storage_handling?: string | null
+          substance: string
+          updated_at?: string
+          updated_by?: string | null
+          user_types?: string[]
+          version?: string | null
+        }
+        Update: {
+          activity?: string | null
+          assessed_on?: string | null
+          assessor?: string | null
+          control_measures?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          disposal?: string | null
+          emergency_phone?: string | null
+          exposure_controlled?: boolean | null
+          exposure_limits?: string | null
+          fire_fighting?: string | null
+          first_aid?: string | null
+          hazard_classes?: string[]
+          id?: string
+          implied_by?: string | null
+          linked_rams?: string | null
+          location?: string | null
+          manufacturer?: string | null
+          persons_at_risk?: string[]
+          ppe?: string[]
+          process_description?: string | null
+          reference_code?: string | null
+          review_due?: string | null
+          review_note?: string | null
+          risk_rating?: string | null
+          risks_to_health?: string | null
+          routes_of_exposure?: string | null
+          sds_name?: string | null
+          sds_path?: string | null
+          sort_order?: number
+          source_substance?: string | null
+          status?: string
+          storage_handling?: string | null
+          substance?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_types?: string[]
+          version?: string | null
+        }
+        Relationships: []
+      }
+      coshh_signatures: {
+        Row: {
+          assessment_id: string
+          created_at: string
+          employee_name: string | null
+          id: string
+          signature_image: string
+          signed_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          created_at?: string
+          employee_name?: string | null
+          id?: string
+          signature_image: string
+          signed_at?: string
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string
+          employee_name?: string | null
+          id?: string
+          signature_image?: string
+          signed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coshh_signatures_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "coshh_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_account_applications: {
         Row: {
           account_number: string | null

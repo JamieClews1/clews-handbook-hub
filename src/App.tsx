@@ -13,6 +13,8 @@ import HandbookPage from "./pages/HandbookPage";
 import RAMSPage from "./pages/RAMSPage";
 import SiteInductionsPage from "./pages/SiteInductionsPage";
 import FireSafetyPage from "./pages/FireSafetyPage";
+import HealthSafetyDashboardPage from "./pages/HealthSafetyDashboardPage";
+import CoshhPage from "./pages/CoshhPage";
 import WalkAroundChecksPage from "./pages/WalkAroundChecksPage";
 import WalkAroundCheckPage from "./pages/WalkAroundCheckPage";
 import WalkAroundJobsPage from "./pages/WalkAroundJobsPage";
@@ -216,6 +218,8 @@ const App = () => (
             <Route path="/near-miss" element={<Staff><NearMissPage /></Staff>} />
             <Route path="/site-inductions" element={<Staff><SiteInductionsPage /></Staff>} />
             <Route path="/fire-safety" element={<Staff><FireSafetyPage /></Staff>} />
+            <Route path="/health-safety" element={<Staff><HealthSafetyDashboardPage /></Staff>} />
+            <Route path="/coshh" element={<Staff><CoshhPage /></Staff>} />
             <Route path="/walk-around-checks" element={<Staff><WalkAroundChecksPage /></Staff>} />
             <Route path="/walk-around-checks/jobs" element={<Staff><WalkAroundJobsPage /></Staff>} />
             <Route path="/walk-around-checks/:id" element={<Staff><WalkAroundCheckPage /></Staff>} />

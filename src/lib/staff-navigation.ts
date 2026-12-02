@@ -68,7 +68,9 @@ export const STAFF_NAV_GROUPS: StaffNavGroup[] = [
     { label: "Questionnaires", path: "/admin/questionnaires", icon: ClipboardList, access: "admin" },
   ] },
   { title: "Health & Safety", icon: ShieldCheck, key: "nav-health-safety", items: [
+    { label: "Overview", path: "/health-safety", icon: LayoutDashboard, key: "hs-overview" },
     { label: "RAMS", path: "/rams", icon: FileText, key: "hs-rams" },
+    { label: "COSHH", path: "/coshh", icon: FlaskConical, key: "hs-coshh" },
     { label: "Near Misses", path: "/near-miss", icon: AlertTriangle, key: "hs-near-miss" },
     { label: "Toolbox Talks", path: "/toolbox-talks", icon: MessageSquare, key: "hs-toolbox-talks" },
     { label: "Fire Safety", path: "/fire-safety", icon: Flame, key: "hs-fire-safety" },

@@ -67,10 +67,10 @@ it("Diary sits in quick links and under Operations, and selects only itself", ()
   assert.equal(operations, true);
   assert.equal(navigationActive("/diary", "/diary"), true);
   assert.deepEqual(all.filter(item => navigationActive(item.path, "/diary")).map(item => item.path), ["/diary"]);
-});it("Health & Safety groups RAMS, Near Misses, Toolbox Talks, Fire Safety and Walk Around Checks", () => {
+});it("Health & Safety opens with the Overview and groups RAMS, COSHH, Near Misses, Toolbox Talks, Fire Safety and Walk Around Checks", () => {
   const group = STAFF_NAV_GROUPS.find(g => g.key === "nav-health-safety");
   assert.equal(group?.title, "Health & Safety");
-  assert.deepEqual(group?.items.map(i => i.path), ["/rams", "/near-miss", "/toolbox-talks", "/fire-safety", "/walk-around-checks", "/walk-around-checks/jobs"]);
+  assert.deepEqual(group?.items.map(i => i.path), ["/health-safety", "/rams", "/coshh", "/near-miss", "/toolbox-talks", "/fire-safety", "/walk-around-checks", "/walk-around-checks/jobs"]);
   for (const path of ["/rams", "/near-miss", "/toolbox-talks", "/fire-safety", "/walk-around-checks", "/walk-around-checks/jobs"]) assert.equal(all.filter(i => i.path === path).length, 1);
 });
 it("Walk Around Checks is no longer a separate section and its job list selects only itself", () => {
