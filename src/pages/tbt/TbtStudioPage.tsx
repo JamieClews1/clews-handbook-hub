@@ -1020,9 +1020,11 @@ export default function TbtStudioPage() {
         </div>
         <StudioClaudePanel
           enabled={!locked && can("write_talks") && language === "en"}
+          canTranslate={can("write_talks") && language === "en"}
+          versionId={version.id ?? null}
           disabledReason={
             locked
-              ? "This version is approved and locked. Unlock it to create a new draft and use Claude."
+              ? "This version is approved and locked. Unlock it to create a new draft and use Claude. DeepL translation is still available below."
               : !can("write_talks")
                 ? "Only authors can use Claude."
                 : language !== "en"

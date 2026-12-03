@@ -21,6 +21,18 @@ test("DeepL translates Polish, Ukrainian and Romanian from English without Claud
   }
 });
 
+test("DeepL translates an approved live version without changing its English wording or approval", async () => {
+  const liveVersion = { ...talk, approved_at: "2026-12-03T12:00:00Z" };
+  const request: typeof fetch = async (_url, options) => {
+    const body = JSON.parse(String(options?.body));
+    return Response.json({ translations: body.text.map((text: string) => ({ text: `pl: ${text}` })) });
+  };
+  const result = await translateTalk(liveVersion, "Safety", "pl", "test:fx", request);
+  assert.equal(result.why, "pl: Why");
+  assert.equal(liveVersion.why, "Why");
+  assert.equal(liveVersion.approved_at, "2026-12-03T12:00:00Z");
+});
+
 test("DeepL Pro endpoint and provider failures retain status and details", async () => {
   const request: typeof fetch = async url => {
     assert.equal(url, "https://api.deepl.com/v2/translate");

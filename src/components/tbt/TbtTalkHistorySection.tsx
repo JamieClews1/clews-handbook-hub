@@ -9,6 +9,7 @@ import { TbtTag } from "@/components/tbt/TbtTag";
 import { TbtLoadState } from "@/components/tbt/TbtField";
 import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
 import { StartSessionDialog, type SessionTalk } from "@/components/tbt/StartSessionDialog";
+import { DeepLTranslateButton } from "@/components/tbt/DeepLTranslateButton";
 import { useTbtRoles } from "@/hooks/useTbtRoles";
 import { londonDate } from "@/lib/tbt/data";
 import { statusLabel } from "@/lib/tbt/studio";
@@ -84,6 +85,15 @@ export function TbtTalkHistorySection() {
                   // Talks that also sit on the earlier page keep signing there, where the Health & Safety overview counts them.
                   ? <TbtButton variant="secondary" asChild><Link to={`/mass-sign-off?type=toolbox&id=${t.massSignId}`}><ClipboardSignature />Mass sign-off</Link></TbtButton>
                   : t.current_version_id && <TbtButton variant="secondary" onClick={() => setMassSign(t)}><ClipboardSignature />Mass sign-off</TbtButton>
+                )}
+                {can("write_talks") && canPresentTalk(t.status) && t.current_version_id && (
+                  <DeepLTranslateButton
+                    versionId={t.current_version_id}
+                    onTranslated={() => {
+                      queryClient.invalidateQueries({ queryKey: ["tbt-print-copies", t.id, t.current_version_id] });
+                      queryClient.invalidateQueries({ queryKey: ["tbt-bank"] });
+                    }}
+                  />
                 )}
                 {can("write_talks") && (canPresentTalk(t.status) && t.current_version_id ? (
                   <TbtButton variant="secondary" onClick={() => setUnlock(t)}><LockOpen />Unlock</TbtButton>

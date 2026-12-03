@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TbtButton } from "@/components/tbt/TbtButton";
 import { TbtCardTitle } from "@/components/tbt/TbtCard";
+import { DeepLTranslateButton } from "@/components/tbt/DeepLTranslateButton";
 import { TbtTag } from "@/components/tbt/TbtTag";
 import { Textarea } from "@/components/ui/textarea";
 import { tbtClaude } from "@/lib/tbt/claude";
@@ -13,6 +14,9 @@ export interface RewriteRequest { section: string; style: string; instruction?: 
 interface StandardCheck { section: string; rule: string; pass: boolean; issue: string; fix: string }
 interface Props {
   enabled: boolean;
+  /** DeepL remains available for an approved live version even while Claude editing is locked. */
+  canTranslate: boolean;
+  versionId: string | null;
   /** Why Claude is unavailable, shown instead of the controls. */
   disabledReason?: string;
   standardVersion: number | string;
@@ -164,12 +168,15 @@ export function StudioClaudePanel(p: Props) {
 
       <div className={block}>
         <h3 className="font-tbt-heading text-xl font-bold">Translate · DeepL</h3>
-        <p className="mt-1 text-sm text-tbt-mute">Polish, Ukrainian and Romanian. Translations can be read and signed as soon as they are saved.</p>
-        <TbtButton className="mt-2" variant="primary" disabled={!p.enabled || !!busy}
-          onClick={() => run<{ saved: string[] }>("Translating", "translate", { languages: ["pl", "uk", "ro"] }, r => {
-            p.onTranslated();
-            toast.success(`${r.saved?.length ?? 0} translations saved.`);
-          })}>Translate 3 languages</TbtButton>
+        <p className="mt-1 text-sm text-tbt-mute">Polish, Ukrainian and Romanian. Translations can be read and signed as soon as they are saved. The English version stays unchanged.</p>
+        <DeepLTranslateButton
+          className="mt-2"
+          variant="primary"
+          versionId={p.versionId}
+          beforeTranslate={p.enabled ? p.saveFirst : undefined}
+          disabled={!p.canTranslate || !!busy}
+          onTranslated={p.onTranslated}
+        />
       </div>
 
       <div className="space-y-2">
