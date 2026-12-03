@@ -19,6 +19,7 @@ export function TbtTalkHistorySection() {
   const { can } = useTbtRoles();
   const [open, setOpen] = useState<string | null>(null);
   const [present, setPresent] = useState<SessionTalk | null>(null);
+  const [massSign, setMassSign] = useState<SessionTalk | null>(null);
   const query = useQuery({
     queryKey: ["tbt-talk-history-list"],
     queryFn: async () => {
@@ -75,8 +76,10 @@ export function TbtTalkHistorySection() {
                 {can("run_sessions") && canPresentTalk(t.status) && t.current_version_id && (
                   <TbtButton onClick={() => setPresent(t)}><Play />Present</TbtButton>
                 )}
-                {can("run_sessions") && t.status === "published" && t.massSignId && (
-                  <TbtButton variant="secondary" asChild><Link to={`/mass-sign-off?type=toolbox&id=${t.massSignId}`}><ClipboardSignature />Mass sign-off</Link></TbtButton>
+                {can("run_sessions") && canPresentTalk(t.status) && (t.status === "published" && t.massSignId
+                  // Talks that also sit on the earlier page keep signing there, where the Health & Safety overview counts them.
+                  ? <TbtButton variant="secondary" asChild><Link to={`/mass-sign-off?type=toolbox&id=${t.massSignId}`}><ClipboardSignature />Mass sign-off</Link></TbtButton>
+                  : t.current_version_id && <TbtButton variant="secondary" onClick={() => setMassSign(t)}><ClipboardSignature />Mass sign-off</TbtButton>
                 )}
                 {can("write_talks") && (
                   <TbtButton variant="secondary" asChild><Link to={`/toolbox-talks/studio/${t.id}`}><Pencil />Edit</Link></TbtButton>
@@ -90,6 +93,7 @@ export function TbtTalkHistorySection() {
       )}
       <TbtTalkRecordDialog talkId={open} onClose={() => setOpen(null)} />
       <StartSessionDialog talk={present} onClose={() => setPresent(null)} />
+      <StartSessionDialog signOnly talk={massSign} onClose={() => setMassSign(null)} />
     </section>
   );
 }

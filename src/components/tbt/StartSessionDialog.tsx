@@ -12,7 +12,8 @@ import { toast } from "sonner";
 export interface SessionTalk { id: string; number: number | null; title: string | null; current_version_id: string | null; audience_groups: string[] | null }
 
 /** Start giving a talk now. The session records who it was for; signatures are added on the next screen. */
-export function StartSessionDialog({ talk, onClose }: { talk: SessionTalk | null; onClose: () => void }) {
+/** With signOnly the session opens on its signing step, for a talk that was printed and given away from the screen. */
+export function StartSessionDialog({ talk, onClose, signOnly = false }: { talk: SessionTalk | null; onClose: () => void; signOnly?: boolean }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -35,7 +36,7 @@ export function StartSessionDialog({ talk, onClose }: { talk: SessionTalk | null
       queryClient.invalidateQueries({ queryKey: ["tbt-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["tbt-dashboard"] });
       onClose();
-      navigate(`/toolbox-talks/sessions/${data.id}/run`);
+      navigate(`/toolbox-talks/sessions/${data.id}/run${signOnly ? "?step=sign" : ""}`);
     } catch (e) {
       toast.error(errorText(e, "The session could not be started."));
     } finally {
@@ -46,8 +47,8 @@ export function StartSessionDialog({ talk, onClose }: { talk: SessionTalk | null
     <Dialog open={!!talk} onOpenChange={open => !open && onClose()}>
       <DialogContent className="tbt-module max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-tbt-heading text-2xl">Run TBT-{talk?.number} now</DialogTitle>
-          <DialogDescription>{talk?.title}. Starting a session does not publish the talk to anyone else.</DialogDescription>
+          <DialogTitle className="font-tbt-heading text-2xl">{signOnly ? `Mass sign-off for TBT-${talk?.number}` : `Run TBT-${talk?.number} now`}</DialogTitle>
+          <DialogDescription>{talk?.title}. {signOnly ? "For a talk that was printed and given in person: everyone signs on this device, one after another." : "Starting a session does not publish the talk to anyone else."}</DialogDescription>
         </DialogHeader>
         <fieldset>
           <legend className="text-[14px] font-medium text-tbt-mute">Who is this session for?</legend>
@@ -62,7 +63,7 @@ export function StartSessionDialog({ talk, onClose }: { talk: SessionTalk | null
         </fieldset>
         <TbtInput label="Where" value={site} onChange={e => setSite(e.target.value)} />
         <TbtInput label="Group name (optional)" placeholder="e.g. Early drivers" value={label} onChange={e => setLabel(e.target.value)} />
-        <TbtButton variant="hivis" disabled={busy || groups.length === 0} onClick={start}>{busy ? "Starting…" : "Start session"}</TbtButton>
+        <TbtButton variant="hivis" disabled={busy || groups.length === 0} onClick={start}>{busy ? "Starting…" : signOnly ? "Start signing" : "Start session"}</TbtButton>
       </DialogContent>
     </Dialog>
   );
