@@ -1,12 +1,40 @@
 import { talkPdf } from "./preview";
 import { parseSignature } from "./signature";
+import { fromEarlierPage } from "./talk-record";
 import { GROUP_LABEL, languageLabel, londonDateTime, type TbtSession, type TbtSignature } from "./data";
 import type { TbtTalk, TbtVersion } from "./studio";
 
-/** The talk as delivered, followed by the register of who signed. Rows are measured so nothing is clipped. */
+/** The talk as delivered, followed by the register of who signed in that session. */
 export function sessionPdf(
   talk: TbtTalk, version: TbtVersion, session: TbtSession, signatures: TbtSignature[],
   names: Record<string, string>, missed: string[],
+) {
+  return registerPdf(talk, version, [
+    `Delivered ${londonDateTime(session.date_time)}${session.site ? ` · ${session.site}` : ""}${session.group_label ? ` · ${session.group_label}` : ""}`,
+    `Delivered by: ${session.delivered_by ? names[session.delivered_by] ?? "Recorded" : "Not recorded"} · Teams: ${session.audience_groups.map(g => GROUP_LABEL[g] ?? g).join(", ") || "—"} · ${
+      fromEarlierPage(session) ? "Signed on screen on the earlier Toolbox Talks page" : session.source === "legacy_paper" ? "Entered from a paper sheet" : session.source === "remote" ? "Read and signed individually" : "Live session"}`,
+  ], signatures, names, missed, [
+    ...(session.questions_raised?.trim() ? [`Questions raised: ${session.questions_raised.trim()}`] : []),
+    ...(Array.isArray(session.actions) ? session.actions : []).map(a => {
+      const action = a as { text?: string; owner_id?: string; due?: string };
+      return `Action: ${action.text ?? ""}${action.owner_id ? ` — ${names[action.owner_id] ?? ""}` : ""}${action.due ? ` — due ${action.due}` : ""}`;
+    }),
+  ]);
+}
+
+/** The talk's current wording followed by every sign-off on that version, whichever session or page it was taken on. */
+export function talkRecordPdf(
+  talk: TbtTalk, version: TbtVersion, sessionCount: number, signatures: TbtSignature[], names: Record<string, string>, missed: string[],
+) {
+  return registerPdf(talk, version, [
+    `Every sign-off recorded for this version · ${sessionCount} ${sessionCount === 1 ? "session" : "sessions"} · Teams: ${talk.audience_groups.map(g => GROUP_LABEL[g] ?? g).join(", ") || "—"}`,
+  ], signatures, names, missed, []);
+}
+
+/** Talk wording, then a register of signatures. Rows are measured so nothing is clipped. */
+function registerPdf(
+  talk: TbtTalk, version: TbtVersion, headLines: string[], signatures: TbtSignature[],
+  names: Record<string, string>, missed: string[], extraNotes: string[],
 ) {
   const doc = talkPdf(talk, version);
   const rowHeight = 14;
@@ -20,9 +48,7 @@ export function sessionPdf(
     if (first) {
       const lines = [
         `${talk.title} · Version ${version.version_no}`,
-        `Delivered ${londonDateTime(session.date_time)}${session.site ? ` · ${session.site}` : ""}${session.group_label ? ` · ${session.group_label}` : ""}`,
-        `Delivered by: ${session.delivered_by ? names[session.delivered_by] ?? "Recorded" : "Not recorded"} · Teams: ${session.audience_groups.map(g => GROUP_LABEL[g] ?? g).join(", ") || "—"} · ${
-          session.source === "legacy_paper" ? "Entered from a paper sheet" : session.source === "remote" ? "Read and signed individually" : "Live session"}`,
+        ...headLines,
       ];
       for (const line of lines) for (const l of doc.splitTextToSize(line, 182) as string[]) { doc.text(l, 14, y); y += 4.5; }
       y += 2;
@@ -60,11 +86,7 @@ export function sessionPdf(
   y += 6;
   const notes = [
     `${ordered.length} signed${missed.length ? ` · ${missed.length} not signed: ${missed.join(", ")}` : ""}`,
-    ...(session.questions_raised?.trim() ? [`Questions raised: ${session.questions_raised.trim()}`] : []),
-    ...(Array.isArray(session.actions) ? session.actions : []).map(a => {
-      const action = a as { text?: string; owner_id?: string; due?: string };
-      return `Action: ${action.text ?? ""}${action.owner_id ? ` — ${names[action.owner_id] ?? ""}` : ""}${action.due ? ` — due ${action.due}` : ""}`;
-    }),
+    ...extraNotes,
   ];
   doc.setFontSize(9);
   for (const note of notes) for (const l of doc.splitTextToSize(note, 182) as string[]) {

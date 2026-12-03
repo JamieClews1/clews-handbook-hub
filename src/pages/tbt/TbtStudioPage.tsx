@@ -51,6 +51,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { StudioClaudePanel, type RewriteRequest } from "@/components/tbt/StudioClaudePanel";
 import { approvalBlockedByFacts, sourceList } from "@/lib/tbt/suggestions";
 import { closestTalks } from "@/lib/tbt/standard";
+import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
 
 type Draft = { talk: TbtTalk; version: TbtVersion };
 const emptyVersion: TbtVersion = {
@@ -151,6 +152,7 @@ export default function TbtStudioPage() {
   const [backTranslation, setBackTranslation] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
+  const [record, setRecord] = useState(false);
   const [approval, setApproval] = useState(false);
   const [acceptNote, setAcceptNote] = useState("");
   const [rewrite, setRewrite] = useState<RewriteRequest | null>(null);
@@ -713,6 +715,11 @@ export default function TbtStudioPage() {
             <History />
             Versions
           </TbtButton>
+          {!isNew && (
+            <TbtButton variant="secondary" onClick={() => setRecord(true)}>
+              Sign-offs and history
+            </TbtButton>
+          )}
           {!locked && can("write_talks") && (
             <TbtButton onClick={() => void save()} disabled={busy}>
               <Save />
@@ -1145,6 +1152,7 @@ export default function TbtStudioPage() {
           )}
         </DialogContent>
       </Dialog>
+      <TbtTalkRecordDialog talkId={record && !isNew ? talkId ?? null : null} onClose={() => setRecord(false)} />
       <Dialog open={history} onOpenChange={setHistory}>
         <DialogContent className="tbt-module max-w-2xl">
           <DialogHeader>

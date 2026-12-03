@@ -25,6 +25,7 @@ import { WriteWithClaudeDialog, type WritePrefill } from "@/components/tbt/Write
 import { StartSessionDialog, type SessionTalk } from "@/components/tbt/StartSessionDialog";
 import { lawSuggestion, thisWeeksTalk } from "@/lib/tbt/dashboard";
 import { londonDateTime } from "@/lib/tbt/data";
+import { TbtTalkHistorySection } from "@/components/tbt/TbtTalkHistorySection";
 
 export default function TbtDashboardPage() {
   const { can } = useTbtRoles();
@@ -361,51 +362,7 @@ export default function TbtDashboardPage() {
           </div>
         </TbtCard>
       )}
-      <section className="border-y border-tbt-line py-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <TbtCardTitle>Existing library</TbtCardTitle>
-            <p className="mt-1 text-sm text-tbt-mute">
-              {data.legacy.filter((t) => t.is_published).length} published talks
-              · {data.bank} banked drafts · original signatures retained
-            </p>
-          </div>
-          <TbtButton variant="secondary" asChild>
-            <Link to="/toolbox-talks/reconciliation">Check copied sign-offs</Link>
-          </TbtButton>
-          <TbtButton variant="secondary" asChild>
-            <Link to="/toolbox-talks?view=bank">
-              Open existing bank
-              <ArrowRight />
-            </Link>
-          </TbtButton>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.legacy
-            .filter((t) => t.is_published)
-            .slice(0, 6)
-            .map((t) => (
-              <TbtCard
-                key={t.id}
-                className="flex flex-col border-t-4 border-t-tbt-ok p-5"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <TbtTag variant="dark">{t.reference_code}</TbtTag>
-                  <TbtTag variant="ok">Published</TbtTag>
-                </div>
-                <h3 className="my-4 flex-1 font-tbt-heading text-[22px] font-semibold leading-7">
-                  {t.title}
-                </h3>
-                <TbtButton variant="secondary" asChild>
-                  <Link to={`/toolbox-talks/${t.id}`}>
-                    View talk
-                    <ArrowRight />
-                  </Link>
-                </TbtButton>
-              </TbtCard>
-            ))}
-        </div>
-      </section>
+      <TbtTalkHistorySection />
       <section>
         <TbtCardTitle>Recent studio activity</TbtCardTitle>
         <div className="mt-4 divide-y divide-tbt-line">

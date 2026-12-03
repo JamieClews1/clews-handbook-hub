@@ -14,9 +14,10 @@ import { GROUPS, GROUP_LABEL, downloadCsv, errorText, groupsLabel, languageLabel
 import { inGroups, loadSigners } from "@/lib/tbt/people";
 import { sessionPdf } from "@/lib/tbt/session-pdf";
 import { signatureSrc } from "@/lib/tbt/signature";
+import { sessionKindLabel, signatureMethodLabel } from "@/lib/tbt/talk-record";
+import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
 import { toast } from "sonner";
 
-const SOURCE_LABEL: Record<string, string> = { live: "Live session", remote: "Read and sign", legacy_paper: "Paper sheet" };
 
 export default function TbtSessionsPage() {
   const { can } = useTbtRoles();
@@ -34,6 +35,7 @@ export default function TbtSessionsPage() {
   const [paperSite, setPaperSite] = useState("");
   const [paperPeople, setPaperPeople] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [recordTalk, setRecordTalk] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ["tbt-sessions"],
@@ -65,7 +67,7 @@ export default function TbtSessionsPage() {
     ["Date", "Talk", "Title", "Group", "Where", "Delivered by", "Signed", "Not signed", "Languages", "Type", "Status", "Questions raised"],
     ...shown.map(r => [londonDateTime(r.session.date_time), `TBT-${r.talk?.number ?? ""}`, r.talk?.title ?? "", r.session.group_label ?? groupsLabel(r.session.audience_groups),
       r.session.site ?? "", r.session.delivered_by ? data!.names[r.session.delivered_by] ?? "" : "", r.signed.length, r.session.source === "live" ? r.missed.length : "",
-      r.session.languages_used.map(languageLabel).join(" / "), SOURCE_LABEL[r.session.source], r.session.status, r.session.questions_raised ?? ""]),
+      r.session.languages_used.map(languageLabel).join(" / "), sessionKindLabel(r.session), r.session.status, r.session.questions_raised ?? ""]),
   ]);
   const downloadPdf = async (session: TbtSession) => {
     try {
@@ -131,7 +133,7 @@ export default function TbtSessionsPage() {
               { key: "signed", header: "Signed", cell: r => <span className="tabular-nums">{r.signed.length}</span> },
               { key: "missed", header: "Not signed", cell: r => <span className="tabular-nums">{r.session.source === "live" ? r.missed.length : "—"}</span> },
               { key: "lang", header: "Languages", cell: r => r.session.languages_used.map(languageLabel).join(" / ") },
-              { key: "status", header: "Status", cell: r => <TbtTag variant={r.session.status === "open" ? "warn" : "ok"}>{r.session.status === "open" ? "Open" : "Closed"} · {SOURCE_LABEL[r.session.source]}</TbtTag> },
+              { key: "status", header: "Status", cell: r => <TbtTag variant={r.session.status === "open" ? "warn" : "ok"}>{r.session.status === "open" ? "Open" : "Closed"} · {sessionKindLabel(r.session)}</TbtTag> },
               { key: "questions", header: "Questions raised", cell: r => r.session.questions_raised?.trim() || "—" },
             ]}
           />
@@ -145,7 +147,7 @@ export default function TbtSessionsPage() {
               <DialogHeader>
                 <DialogTitle className="font-tbt-heading text-2xl">TBT-{detail.talk?.number} {detail.talk?.title}</DialogTitle>
                 <DialogDescription>
-                  {londonDateTime(detail.session.date_time)} · {detail.session.group_label ?? groupsLabel(detail.session.audience_groups)}{detail.session.site ? ` · ${detail.session.site}` : ""} · {SOURCE_LABEL[detail.session.source]} · {detail.session.status === "open" ? "Open" : "Closed and locked"}
+                  {londonDateTime(detail.session.date_time)} · {detail.session.group_label ?? groupsLabel(detail.session.audience_groups)}{detail.session.site ? ` · ${detail.session.site}` : ""} · {sessionKindLabel(detail.session)} · {detail.session.status === "open" ? "Open" : "Closed and locked"}
                 </DialogDescription>
               </DialogHeader>
               <SessionSignatures sessionId={detail.session.id} names={data?.names ?? {}} />
@@ -153,6 +155,7 @@ export default function TbtSessionsPage() {
               {detail.session.questions_raised?.trim() && <p className="text-[15px]"><strong>Questions raised:</strong> {detail.session.questions_raised}</p>}
               <div className="flex flex-wrap gap-2">
                 <TbtButton onClick={() => downloadPdf(detail.session)}><FileText />PDF with signatures</TbtButton>
+                <TbtButton variant="secondary" onClick={() => { setRecordTalk(detail.session.talk_id); set("session", ""); }}>All sign-offs for this talk</TbtButton>
                 {detail.session.status === "open" && detail.session.source === "live" && can("run_sessions") && (
                   <TbtButton variant="hivis" onClick={() => navigate(`/toolbox-talks/sessions/${detail.session.id}/run`)}>Carry on with this session</TbtButton>
                 )}
@@ -161,6 +164,8 @@ export default function TbtSessionsPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <TbtTalkRecordDialog talkId={recordTalk} onClose={() => setRecordTalk(null)} />
 
       <Dialog open={paper} onOpenChange={o => !busy && setPaper(o)}>
         <DialogContent className="tbt-module max-h-[90vh] max-w-2xl overflow-y-auto">
@@ -217,7 +222,7 @@ function SessionSignatures({ sessionId, names }: { sessionId: string; names: Rec
           <li key={s.id} className="flex items-center justify-between gap-3 p-3 text-[15px]">
             <div className="min-w-0">
               <strong>{s.user_id ? names[s.user_id] ?? "Staff member" : `${s.guest_name} (visitor${s.guest_company ? `, ${s.guest_company}` : ""})`}</strong>
-              <p className="text-[14px] text-tbt-mute">{londonDateTime(s.signed_at)} · {languageLabel(s.language)} · {s.method === "tablet" ? "On the tablet" : s.method === "remote_link" ? "Read and signed" : "Paper sheet"}</p>
+              <p className="text-[14px] text-tbt-mute">{londonDateTime(s.signed_at)} · {languageLabel(s.language)} · {signatureMethodLabel(s)}</p>
             </div>
             {src ? <img src={src} alt="Signature" className="h-10 w-28 object-contain" /> : <span className="text-[14px] text-tbt-mute">{s.method === "paper_entry" ? "On paper sheet" : "—"}</span>}
           </li>
