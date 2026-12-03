@@ -9,6 +9,7 @@ import {
   Plus,
   Sparkles,
   Lock,
+  LockOpen,
   ArrowLeft,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,6 +53,7 @@ import { StudioClaudePanel, type RewriteRequest } from "@/components/tbt/StudioC
 import { approvalBlockedByFacts, sourceList } from "@/lib/tbt/suggestions";
 import { closestTalks } from "@/lib/tbt/standard";
 import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
+import { UnlockTalkDialog } from "@/components/tbt/UnlockTalkDialog";
 
 type Draft = { talk: TbtTalk; version: TbtVersion };
 const emptyVersion: TbtVersion = {
@@ -153,6 +155,7 @@ export default function TbtStudioPage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [record, setRecord] = useState(false);
+  const [unlock, setUnlock] = useState(false);
   const [approval, setApproval] = useState(false);
   const [acceptNote, setAcceptNote] = useState("");
   const [rewrite, setRewrite] = useState<RewriteRequest | null>(null);
@@ -484,46 +487,6 @@ export default function TbtStudioPage() {
       setApproval(false);
       await loaded.refetch();
       toast.success("Version approved and locked — not published");
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const createVersion = async () => {
-    if (!draft) return;
-    setBusy(true);
-    try {
-      const max = Math.max(
-        draft.version.version_no,
-        ...(loaded.data?.versions ?? []).map((v) => v.version_no),
-      );
-      const { data, error } = await supabase
-        .from("tbt_talk_versions")
-        .insert({
-          talk_id: draft.talk.id,
-          version_no: max + 1,
-          why: draft.version.why,
-          key_hazards: draft.version.key_hazards,
-          expectations: draft.version.expectations,
-          key_messages: draft.version.key_messages,
-          discussion_questions: draft.version.discussion_questions,
-          sources: draft.version.sources,
-          author_type: draft.version.author_type,
-          change_note: "New draft from approved version",
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      const { error: te } = await supabase
-        .from("tbt_talks")
-        .update({ current_version_id: data.id, status: "drafting" })
-        .eq("id", draft.talk.id);
-      if (te) throw te;
-      await loaded.refetch();
-      toast.success(
-        "New draft version created; earlier signatures stay unchanged",
-      );
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -908,10 +871,11 @@ export default function TbtStudioPage() {
           {can("write_talks") && (
             <TbtButton
               variant="secondary"
-              onClick={createVersion}
+              onClick={() => setUnlock(true)}
               disabled={busy}
             >
-              Create new version
+              <LockOpen />
+              Unlock for editing
             </TbtButton>
           )}
         </div>
@@ -1058,7 +1022,7 @@ export default function TbtStudioPage() {
           enabled={!locked && can("write_talks") && language === "en"}
           disabledReason={
             locked
-              ? "This version is approved and locked. Create a new version to use Claude."
+              ? "This version is approved and locked. Unlock it to create a new draft and use Claude."
               : !can("write_talks")
                 ? "Only authors can use Claude."
                 : language !== "en"
@@ -1153,6 +1117,17 @@ export default function TbtStudioPage() {
         </DialogContent>
       </Dialog>
       <TbtTalkRecordDialog talkId={record && !isNew ? talkId ?? null : null} onClose={() => setRecord(false)} />
+      <UnlockTalkDialog
+        talk={unlock && !isNew ? talk : null}
+        onClose={() => setUnlock(false)}
+        onUnlocked={async () => {
+          setUnlock(false);
+          queryClient.invalidateQueries({ queryKey: ["tbt-studio-list"] });
+          queryClient.invalidateQueries({ queryKey: ["tbt-dashboard"] });
+          queryClient.invalidateQueries({ queryKey: ["tbt-talk-history-list"] });
+          await loaded.refetch();
+        }}
+      />
       <Dialog open={history} onOpenChange={setHistory}>
         <DialogContent className="tbt-module max-w-2xl">
           <DialogHeader>

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { ClipboardSignature, Pencil, Play } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardSignature, LockOpen, Pencil, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TbtButton } from "@/components/tbt/TbtButton";
 import { TbtCardTitle } from "@/components/tbt/TbtCard";
@@ -13,13 +13,17 @@ import { useTbtRoles } from "@/hooks/useTbtRoles";
 import { londonDate } from "@/lib/tbt/data";
 import { statusLabel } from "@/lib/tbt/studio";
 import { canPresentTalk, isLiveTalk } from "@/lib/tbt/talk-record";
+import { UnlockTalkDialog, type UnlockTalk } from "./UnlockTalkDialog";
 
 /** Dashboard list of live talks (approved onwards) and previously signed talks. Each row opens its sign-offs, the editor, or a session to present it. */
 export function TbtTalkHistorySection() {
   const { can } = useTbtRoles();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
   const [present, setPresent] = useState<SessionTalk | null>(null);
   const [massSign, setMassSign] = useState<SessionTalk | null>(null);
+  const [unlock, setUnlock] = useState<UnlockTalk | null>(null);
   const query = useQuery({
     queryKey: ["tbt-talk-history-list"],
     queryFn: async () => {
@@ -81,9 +85,11 @@ export function TbtTalkHistorySection() {
                   ? <TbtButton variant="secondary" asChild><Link to={`/mass-sign-off?type=toolbox&id=${t.massSignId}`}><ClipboardSignature />Mass sign-off</Link></TbtButton>
                   : t.current_version_id && <TbtButton variant="secondary" onClick={() => setMassSign(t)}><ClipboardSignature />Mass sign-off</TbtButton>
                 )}
-                {can("write_talks") && (
+                {can("write_talks") && (canPresentTalk(t.status) && t.current_version_id ? (
+                  <TbtButton variant="secondary" onClick={() => setUnlock(t)}><LockOpen />Unlock</TbtButton>
+                ) : (
                   <TbtButton variant="secondary" asChild><Link to={`/toolbox-talks/studio/${t.id}`}><Pencil />Edit</Link></TbtButton>
-                )}
+                ))}
                 <TbtButton variant="secondary" onClick={() => setOpen(t.id)}>Sign-offs and history</TbtButton>
               </div>
             </li>
@@ -94,6 +100,18 @@ export function TbtTalkHistorySection() {
       <TbtTalkRecordDialog talkId={open} onClose={() => setOpen(null)} />
       <StartSessionDialog talk={present} onClose={() => setPresent(null)} />
       <StartSessionDialog signOnly talk={massSign} onClose={() => setMassSign(null)} />
+      <UnlockTalkDialog
+        talk={unlock}
+        onClose={() => setUnlock(null)}
+        onUnlocked={({ talkId }) => {
+          setUnlock(null);
+          queryClient.invalidateQueries({ queryKey: ["tbt-studio", talkId] });
+          queryClient.invalidateQueries({ queryKey: ["tbt-studio-list"] });
+          queryClient.invalidateQueries({ queryKey: ["tbt-dashboard"] });
+          void query.refetch();
+          navigate(`/toolbox-talks/studio/${talkId}`);
+        }}
+      />
     </section>
   );
 }
