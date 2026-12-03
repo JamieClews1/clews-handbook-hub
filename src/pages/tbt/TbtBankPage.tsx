@@ -158,7 +158,7 @@ export default function TbtBankPage() {
             <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {shown.length === 0 && (
                 <p className="rounded-[10px] border border-tbt-line bg-tbt-surface p-6 text-[15px] text-tbt-mute sm:col-span-2 2xl:col-span-3">
-                  {cards.length ? "No banked talks match these filters." : "The bank is empty. Talks appear here once they are sent for approval or approved in the Talk studio."}
+                  {cards.length ? "No banked talks match these filters." : "The bank is empty. Talks appear here once they are sent for approval or approved in the Talk creator."}
                 </p>
               )}
               {shown.map(c => (

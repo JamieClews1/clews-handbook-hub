@@ -35,7 +35,7 @@ export default function TbtDashboardPage() {
   const query = useQuery({
     queryKey: ["tbt-dashboard"],
     queryFn: async () => {
-      const [talks, ideas, progress, gaps, sessions, slots, legacy, bank, law] =
+      const [talks, ideas, progress, sessions, slots, legacy, bank, law] =
         await Promise.all([
           supabase
             .from("tbt_talks")
@@ -44,7 +44,6 @@ export default function TbtDashboardPage() {
             .order("updated_at", { ascending: false }),
           supabase.from("tbt_ideas").select("id,code,topic,talk_id,audience,format"),
           supabase.from("tbt_signing_progress").select("*"),
-          supabase.from("tbt_gaps").select("*"),
           supabase
             .from("tbt_sessions")
             .select("id,date_time,group_label,site,status,talk_id")
@@ -70,7 +69,6 @@ export default function TbtDashboardPage() {
         talks,
         ideas,
         progress,
-        gaps,
         sessions,
         slots,
         legacy,
@@ -82,7 +80,6 @@ export default function TbtDashboardPage() {
         talks: talks.data ?? [],
         ideas: ideas.data ?? [],
         progress: progress.data ?? [],
-        gaps: gaps.data ?? [],
         sessions: sessions.data ?? [],
         slots: slots.data ?? [],
         legacy: legacy.data ?? [],
@@ -257,39 +254,7 @@ export default function TbtDashboardPage() {
             </Link>
           </TbtButton>
         </TbtCard>
-        <TbtCard className="p-6">
-          <TbtCardTitle>Gaps to close</TbtCardTitle>
-          <ul className="mt-4 space-y-4">
-            {data.gaps.length ? (
-              data.gaps.map((gap, i) => (
-                <li key={i}>
-                  <Link
-                    className="flex flex-wrap items-start gap-2"
-                    to={
-                      gap.talk_id
-                        ? `/toolbox-talks/studio/${gap.talk_id}`
-                        : "/toolbox-talks/ideas"
-                    }
-                  >
-                    <TbtTag variant={gap.severity === "bad" ? "bad" : "warn"}>
-                      {gap.gap_type === "mandatory_unsigned"
-                        ? "Sign-offs needed"
-                        : gap.gap_type === "plan_draft_needed"
-                          ? "Draft needed"
-                          : "High priority"}
-                    </TbtTag>
-                    <span>{gap.label}</span>
-                  </Link>
-                </li>
-              ))
-            ) : (
-              <li className="text-tbt-mute">
-                No recorded gaps in the new programme.
-              </li>
-            )}
-          </ul>
-        </TbtCard>
-        <TbtCard className="p-6">
+        <TbtCard className="p-6 lg:col-span-2">
           <TbtCardTitle>Signing progress</TbtCardTitle>
           <div className="mt-4 space-y-5">
             {data.progress
@@ -364,7 +329,7 @@ export default function TbtDashboardPage() {
       )}
       <TbtTalkHistorySection />
       <section>
-        <TbtCardTitle>Recent studio activity</TbtCardTitle>
+        <TbtCardTitle>Recent Talk creator activity</TbtCardTitle>
         <div className="mt-4 divide-y divide-tbt-line">
           {data.talks.slice(0, 6).map((t) => (
             <Link
@@ -387,7 +352,7 @@ export default function TbtDashboardPage() {
             </Link>
           ))}
           {!data.talks.length && (
-            <p className="py-4 text-tbt-mute">No studio drafts yet.</p>
+            <p className="py-4 text-tbt-mute">No drafts yet.</p>
           )}
         </div>
       </section>

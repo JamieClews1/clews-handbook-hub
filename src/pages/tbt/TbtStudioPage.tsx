@@ -536,7 +536,7 @@ export default function TbtStudioPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <TbtCardTitle className="text-[30px]">Talk studio</TbtCardTitle>
+            <TbtCardTitle className="text-[30px]">Talk creator</TbtCardTitle>
             <p className="mt-1 text-tbt-mute">
               Drafts, reviews and approved versions
             </p>
@@ -561,7 +561,7 @@ export default function TbtStudioPage() {
           <TbtDataTable
             rows={listing.data ?? []}
             rowKey={(t) => t.id}
-            caption="Talk studio drafts"
+            caption="Talk creator drafts"
             empty="No talks in the new studio yet."
             onRowClick={(t) => navigate(`/toolbox-talks/studio/${t.id}`)}
             columns={[
@@ -663,7 +663,7 @@ export default function TbtStudioPage() {
         }}
       >
         <ArrowLeft className="size-4" />
-        Talk studio / {statusLabel(talk.status)}
+        Talk creator / {statusLabel(talk.status)}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">

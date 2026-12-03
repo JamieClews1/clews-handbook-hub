@@ -1,23 +1,28 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Pencil, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TbtButton } from "@/components/tbt/TbtButton";
-import { TbtCard, TbtCardTitle } from "@/components/tbt/TbtCard";
+import { TbtCardTitle } from "@/components/tbt/TbtCard";
 import { TbtTag } from "@/components/tbt/TbtTag";
 import { TbtLoadState } from "@/components/tbt/TbtField";
 import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
+import { StartSessionDialog, type SessionTalk } from "@/components/tbt/StartSessionDialog";
+import { useTbtRoles } from "@/hooks/useTbtRoles";
 import { londonDate } from "@/lib/tbt/data";
 import { statusLabel } from "@/lib/tbt/studio";
 
-/** Dashboard list of published and previously signed talks, each opening its sign-offs and history in the new records. */
+/** Dashboard list of live (published) and previously signed talks. Each row opens its sign-offs, the editor, or a session to present it. */
 export function TbtTalkHistorySection() {
+  const { can } = useTbtRoles();
   const [open, setOpen] = useState<string | null>(null);
+  const [present, setPresent] = useState<SessionTalk | null>(null);
   const query = useQuery({
     queryKey: ["tbt-talk-history-list"],
     queryFn: async () => {
       const [talks, signatures] = await Promise.all([
-        supabase.from("tbt_talks").select("id,number,title,status").order("number", { ascending: false }),
+        supabase.from("tbt_talks").select("id,number,title,status,current_version_id,audience_groups").order("number", { ascending: false }),
         supabase.from("tbt_signatures").select("talk_id,signed_at").limit(10000),
       ]);
       if (talks.error) throw talks.error;
@@ -37,7 +42,7 @@ export function TbtTalkHistorySection() {
     <section className="border-y border-tbt-line py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <TbtCardTitle>Talk history and sign-offs</TbtCardTitle>
+          <TbtCardTitle>Live talks</TbtCardTitle>
           <p className="mt-1 text-sm text-tbt-mute">
             {data ? `${data.talks.length} talks · ${data.total} sign-offs on record, including those taken on the earlier Toolbox Talks page` : "Published talks and everyone who signed them"}
           </p>
@@ -47,28 +52,37 @@ export function TbtTalkHistorySection() {
           <TbtButton variant="ghost" asChild><Link to="/toolbox-talks/reconciliation">Check copied sign-offs</Link></TbtButton>
         </div>
       </div>
-      <TbtLoadState loading={query.isLoading} error={query.isError} retry={() => query.refetch()} what="the talk history" />
+      <TbtLoadState loading={query.isLoading} error={query.isError} retry={() => query.refetch()} what="the live talks" />
       {data && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="divide-y divide-tbt-line overflow-hidden rounded-[10px] border border-l-4 border-tbt-line border-l-tbt-ok bg-tbt-surface">
           {data.talks.map(t => (
-            <TbtCard key={t.id} className="flex flex-col border-t-4 border-t-tbt-ok p-5">
-              <div className="flex items-center justify-between gap-3">
-                <TbtTag variant="dark">TBT-{t.number}</TbtTag>
-                <TbtTag variant={t.status === "published" ? "ok" : "neutral"}>{statusLabel(t.status)}</TbtTag>
+            <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+              <TbtTag variant="dark">TBT-{t.number}</TbtTag>
+              <div className="min-w-[220px] flex-1">
+                <h3 className="font-tbt-heading text-[20px] font-semibold leading-6">{t.title}</h3>
+                <p className="mt-1 text-[14px] text-tbt-mute">
+                  {t.signed.length
+                    ? `${t.signed.length} ${t.signed.length === 1 ? "sign-off" : "sign-offs"} · last signed ${londonDate(t.signed[t.signed.length - 1])}`
+                    : "No sign-offs yet"}
+                </p>
               </div>
-              <h3 className="mt-3 font-tbt-heading text-[21px] font-semibold leading-7">{t.title}</h3>
-              <p className="mb-4 mt-1 flex-1 text-[14px] text-tbt-mute">
-                {t.signed.length
-                  ? `${t.signed.length} ${t.signed.length === 1 ? "sign-off" : "sign-offs"} · last signed ${londonDate(t.signed[t.signed.length - 1])}`
-                  : "No sign-offs yet"}
-              </p>
-              <TbtButton variant="secondary" onClick={() => setOpen(t.id)}>Sign-offs and history</TbtButton>
-            </TbtCard>
+              <TbtTag variant={t.status === "published" ? "ok" : "neutral"}>{statusLabel(t.status)}</TbtTag>
+              <div className="flex flex-wrap gap-2">
+                {can("run_sessions") && t.status === "published" && t.current_version_id && (
+                  <TbtButton onClick={() => setPresent(t)}><Play />Present</TbtButton>
+                )}
+                {can("write_talks") && (
+                  <TbtButton variant="secondary" asChild><Link to={`/toolbox-talks/studio/${t.id}`}><Pencil />Edit</Link></TbtButton>
+                )}
+                <TbtButton variant="secondary" onClick={() => setOpen(t.id)}>Sign-offs and history</TbtButton>
+              </div>
+            </li>
           ))}
-          {data.talks.length === 0 && <p className="text-[15px] text-tbt-mute">No talks have been published yet.</p>}
-        </div>
+          {data.talks.length === 0 && <li className="px-5 py-4 text-[15px] text-tbt-mute">No talks have been published yet.</li>}
+        </ul>
       )}
       <TbtTalkRecordDialog talkId={open} onClose={() => setOpen(null)} />
+      <StartSessionDialog talk={present} onClose={() => setPresent(null)} />
     </section>
   );
 }

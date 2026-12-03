@@ -12,7 +12,7 @@ import { TbtInput, TbtLoadState, TbtPageTitle, TbtTextarea } from "@/components/
 import { errorText, londonDate } from "@/lib/tbt/data";
 import { standardRows, validStandard, type StandardRule } from "@/lib/tbt/standard";
 
-/** The house writing standard. The Talk studio and Claude both read the active version; only the admin can change which is active. */
+/** The house writing standard. The Talk creator and Claude both read the active version; only the admin can change which is active. */
 export default function TbtStandardPage() {
   const { can } = useTbtRoles();
   const admin = can("manage_standard");
@@ -84,7 +84,7 @@ export default function TbtStandardPage() {
 
   return (
     <div className="space-y-6">
-      <TbtPageTitle title="Writing standard" note="The rules every talk is written and checked against. The Talk studio and Claude both read the active version.">
+      <TbtPageTitle title="Writing standard" note="The rules every talk is written and checked against. The Talk creator and Claude both read the active version.">
         {admin && !editing && shown && (
           <TbtButton onClick={() => setEditing({ sections: standardRows(shown.sections), rules: standardRows(shown.rules) })}>Edit as a new version</TbtButton>
         )}

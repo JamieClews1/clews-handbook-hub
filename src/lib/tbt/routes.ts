@@ -5,7 +5,7 @@ export const TBT_LEGACY_PATH = "/toolbox-talks";
 
 export const TBT_TABS = [
   { label: "Dashboard", path: TBT_DASHBOARD_PATH },
-  { label: "Talk studio", path: "/toolbox-talks/studio" },
+  { label: "Talk creator", path: "/toolbox-talks/studio" },
   { label: "Talk bank", path: "/toolbox-talks/bank" },
   { label: "Ideas & plan", path: "/toolbox-talks/ideas" },
   { label: "Sessions", path: "/toolbox-talks/sessions" },

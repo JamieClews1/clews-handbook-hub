@@ -10,7 +10,7 @@ import { FORMAT_LABEL, IDEA_AUDIENCE_LABEL } from "@/lib/tbt/data";
 
 export interface WritePrefill { ideaId?: string; topic?: string; audience?: string; format?: string; notes?: string }
 
-/** Ask Claude for a first draft. The result is always a draft in the Talk studio for a person to check. */
+/** Ask Claude for a first draft. The result is always a draft in the Talk creator for a person to check. */
 export function WriteWithClaudeDialog({ open, onOpenChange, prefill }: { open: boolean; onOpenChange: (open: boolean) => void; prefill?: WritePrefill }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -48,7 +48,7 @@ export function WriteWithClaudeDialog({ open, onOpenChange, prefill }: { open: b
       <DialogContent className="tbt-module max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-tbt-heading text-2xl text-tbt-claude"><Sparkles className="size-5" />Write a talk with Claude</DialogTitle>
-          <DialogDescription>Claude writes a first draft in the house sections. It opens in the Talk studio as a draft; nothing is published until a named person approves it.</DialogDescription>
+          <DialogDescription>Claude writes a first draft in the house sections. It opens in the Talk creator as a draft; nothing is published until a named person approves it.</DialogDescription>
         </DialogHeader>
         <TbtInput label="Topic" value={topic} disabled={!!prefill?.ideaId} placeholder="e.g. Reversing near pedestrians" onChange={e => setTopic(e.target.value)} />
         <div className="grid gap-3 sm:grid-cols-2">

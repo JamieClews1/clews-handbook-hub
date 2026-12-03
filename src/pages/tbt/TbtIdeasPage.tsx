@@ -53,13 +53,14 @@ export default function TbtIdeasPage() {
   const query = useQuery({
     queryKey: ["tbt-ideas"],
     queryFn: async () => {
-      const [ideas, slots, talks] = await Promise.all([
+      const [ideas, slots, talks, gaps] = await Promise.all([
         supabase.from("tbt_ideas").select("*").order("code"),
         supabase.from("tbt_plan_slots").select("*").order("month").order("week", { nullsFirst: false }).order("created_at"),
         supabase.from("tbt_talks").select("id,number,title,status"),
+        supabase.from("tbt_gaps").select("*"),
       ]);
-      for (const r of [ideas, slots, talks]) if (r.error) throw r.error;
-      return { ideas: ideas.data ?? [], slots: slots.data ?? [], talks: (talks.data ?? []) as TalkLite[] };
+      for (const r of [ideas, slots, talks, gaps]) if (r.error) throw r.error;
+      return { ideas: ideas.data ?? [], slots: slots.data ?? [], talks: (talks.data ?? []) as TalkLite[], gaps: gaps.data ?? [] };
     },
   });
   const ideas = query.data?.ideas ?? [];
@@ -169,6 +170,21 @@ export default function TbtIdeasPage() {
       <TbtLoadState loading={query.isLoading} error={query.isError} retry={() => query.refetch()} what="the ideas bank" />
       {query.data && (
         <>
+          <TbtCard className="p-6">
+            <h2 className="font-tbt-heading text-[24px] font-semibold">Gaps to close</h2>
+            <ul className="mt-4 grid gap-x-8 gap-y-3 md:grid-cols-2">
+              {query.data.gaps.length ? query.data.gaps.map((gap, i) => (
+                <li key={i}>
+                  <Link className="flex flex-wrap items-start gap-2" to={gap.talk_id ? `/toolbox-talks/studio/${gap.talk_id}` : "/toolbox-talks/ideas"}>
+                    <TbtTag variant={gap.severity === "bad" ? "bad" : "warn"}>
+                      {gap.gap_type === "mandatory_unsigned" ? "Sign-offs needed" : gap.gap_type === "plan_draft_needed" ? "Draft needed" : "High priority"}
+                    </TbtTag>
+                    <span>{gap.label}</span>
+                  </Link>
+                </li>
+              )) : <li className="text-tbt-mute">No recorded gaps in the programme.</li>}
+            </ul>
+          </TbtCard>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <TbtInput label="Search" placeholder="e.g. asbestos" value={q} onChange={e => set("q", e.target.value)} wrapperClassName="col-span-2 md:col-span-1" />
             <TbtSelect label="Audience" value={audience} onChange={v => set("audience", v)} options={opts(IDEA_AUDIENCE_LABEL)} />
