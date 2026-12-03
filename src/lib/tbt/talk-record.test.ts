@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./test-expect";
-import { EARLIER_PAGE_GROUP, sessionKindLabel, signatureMethodLabel, standingSignoffs, stillToSign, talkTimeline } from "./talk-record";
+import { EARLIER_PAGE_GROUP, canPresentTalk, isLiveTalk, sessionKindLabel, signatureMethodLabel, standingSignoffs, stillToSign, talkTimeline } from "./talk-record";
 
 describe("talk record: history brought over from the earlier page", () => {
   const copied = { id: "s1", source: "legacy_paper" as const, group_label: EARLIER_PAGE_GROUP, date_time: "2026-01-06T09:00:00Z", site: null };
@@ -37,5 +37,16 @@ describe("talk record: history brought over from the earlier page", () => {
     const people = [{ id: "d1", user_types: ["driver"] }, { id: "d2", user_types: ["driver"] }, { id: "o1", user_types: ["office"] }];
     const left = stillToSign(people, ["driver", "yard"], [{ user_id: "d1", version_id: "v1" }, { user_id: "d2", version_id: "v0" }], "v1");
     expect(left.map(p => p.id)).toEqual(["d2"]);
+  });
+});
+
+describe("live talks", () => {
+  it("adds a talk as soon as it is approved, and not before", () => {
+    expect(isLiveTalk("approved", 0)).toBe(true);
+    expect(isLiveTalk("published", 0)).toBe(true);
+    expect(isLiveTalk("in_review", 0)).toBe(false);
+    expect(isLiveTalk("drafting", 0)).toBe(false);
+    expect(isLiveTalk("retired", 3)).toBe(true);
+    expect(canPresentTalk("retired")).toBe(false);
   });
 });

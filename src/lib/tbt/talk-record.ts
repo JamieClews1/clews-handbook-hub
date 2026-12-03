@@ -64,3 +64,10 @@ export function talkTimeline(
   }
   return entries.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 }
+
+/** A talk can be presented once a named person has approved it; the session guard also requires an approved version. */
+const APPROVED_ONWARDS = ["approved", "banked", "scheduled", "published"];
+export const canPresentTalk = (status: string | null) => APPROVED_ONWARDS.includes(status ?? "");
+
+/** Live talks lists every approved talk, plus any talk that already holds sign-offs. */
+export const isLiveTalk = (status: string | null, signoffs: number) => canPresentTalk(status) || signoffs > 0;

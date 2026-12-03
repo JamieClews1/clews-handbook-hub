@@ -12,8 +12,9 @@ import { StartSessionDialog, type SessionTalk } from "@/components/tbt/StartSess
 import { useTbtRoles } from "@/hooks/useTbtRoles";
 import { londonDate } from "@/lib/tbt/data";
 import { statusLabel } from "@/lib/tbt/studio";
+import { canPresentTalk, isLiveTalk } from "@/lib/tbt/talk-record";
 
-/** Dashboard list of live (published) and previously signed talks. Each row opens its sign-offs, the editor, or a session to present it. */
+/** Dashboard list of live talks (approved onwards) and previously signed talks. Each row opens its sign-offs, the editor, or a session to present it. */
 export function TbtTalkHistorySection() {
   const { can } = useTbtRoles();
   const [open, setOpen] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function TbtTalkHistorySection() {
         total: signatures.data?.length ?? 0,
         talks: (talks.data ?? [])
           .map(t => ({ ...t, massSignId: earlierId.get(`TBT-${t.number}`) ?? null, signed: (byTalk.get(t.id) ?? []).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()) }))
-          .filter(t => t.status === "published" || t.signed.length > 0),
+          .filter(t => isLiveTalk(t.status, t.signed.length)),
       };
     },
   });
@@ -47,7 +48,7 @@ export function TbtTalkHistorySection() {
         <div>
           <TbtCardTitle>Live talks</TbtCardTitle>
           <p className="mt-1 text-sm text-tbt-mute">
-            {data ? `${data.talks.length} talks · ${data.total} sign-offs on record, including those taken on the earlier Toolbox Talks page` : "Published talks and everyone who signed them"}
+            {data ? `${data.talks.length} talks · ${data.total} sign-offs on record, including those taken on the earlier Toolbox Talks page` : "Approved talks and everyone who signed them"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -69,9 +70,9 @@ export function TbtTalkHistorySection() {
                     : "No sign-offs yet"}
                 </p>
               </div>
-              <TbtTag variant={t.status === "published" ? "ok" : "neutral"}>{statusLabel(t.status)}</TbtTag>
+              <TbtTag variant={canPresentTalk(t.status) ? "ok" : "neutral"}>{statusLabel(t.status)}</TbtTag>
               <div className="flex flex-wrap gap-2">
-                {can("run_sessions") && t.status === "published" && t.current_version_id && (
+                {can("run_sessions") && canPresentTalk(t.status) && t.current_version_id && (
                   <TbtButton onClick={() => setPresent(t)}><Play />Present</TbtButton>
                 )}
                 {can("run_sessions") && t.status === "published" && t.massSignId && (
@@ -84,7 +85,7 @@ export function TbtTalkHistorySection() {
               </div>
             </li>
           ))}
-          {data.talks.length === 0 && <li className="px-5 py-4 text-[15px] text-tbt-mute">No talks have been published yet.</li>}
+          {data.talks.length === 0 && <li className="px-5 py-4 text-[15px] text-tbt-mute">No talks have been approved yet.</li>}
         </ul>
       )}
       <TbtTalkRecordDialog talkId={open} onClose={() => setOpen(null)} />
