@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, Play } from "lucide-react";
+import { ClipboardSignature, Pencil, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TbtButton } from "@/components/tbt/TbtButton";
 import { TbtCardTitle } from "@/components/tbt/TbtCard";
@@ -21,10 +21,13 @@ export function TbtTalkHistorySection() {
   const query = useQuery({
     queryKey: ["tbt-talk-history-list"],
     queryFn: async () => {
-      const [talks, signatures] = await Promise.all([
+      const [talks, signatures, earlier] = await Promise.all([
         supabase.from("tbt_talks").select("id,number,title,status,current_version_id,audience_groups").order("number", { ascending: false }),
         supabase.from("tbt_signatures").select("talk_id,signed_at").limit(10000),
+        supabase.from("toolbox_talks").select("id,reference_code").eq("is_published", true),
       ]);
+      // Mass sign-off still records on the earlier page, so each live talk links to its earlier copy by TBT number.
+      const earlierId = new Map((earlier.data ?? []).map(e => [e.reference_code, e.id]));
       if (talks.error) throw talks.error;
       if (signatures.error) throw signatures.error;
       const byTalk = new Map<string, string[]>();
@@ -32,7 +35,7 @@ export function TbtTalkHistorySection() {
       return {
         total: signatures.data?.length ?? 0,
         talks: (talks.data ?? [])
-          .map(t => ({ ...t, signed: (byTalk.get(t.id) ?? []).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()) }))
+          .map(t => ({ ...t, massSignId: earlierId.get(`TBT-${t.number}`) ?? null, signed: (byTalk.get(t.id) ?? []).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()) }))
           .filter(t => t.status === "published" || t.signed.length > 0),
       };
     },
@@ -70,6 +73,9 @@ export function TbtTalkHistorySection() {
               <div className="flex flex-wrap gap-2">
                 {can("run_sessions") && t.status === "published" && t.current_version_id && (
                   <TbtButton onClick={() => setPresent(t)}><Play />Present</TbtButton>
+                )}
+                {can("run_sessions") && t.status === "published" && t.massSignId && (
+                  <TbtButton variant="secondary" asChild><Link to={`/mass-sign-off?type=toolbox&id=${t.massSignId}`}><ClipboardSignature />Mass sign-off</Link></TbtButton>
                 )}
                 {can("write_talks") && (
                   <TbtButton variant="secondary" asChild><Link to={`/toolbox-talks/studio/${t.id}`}><Pencil />Edit</Link></TbtButton>
