@@ -3,6 +3,11 @@
 export const TBT_DASHBOARD_PATH = "/toolbox-talks/dashboard";
 export const TBT_LEGACY_PATH = "/toolbox-talks";
 
+/** Shared sign-off also serves RAMS and inductions; only Toolbox Talks return here. */
+export function massSignOffBackPath(documentType: string) {
+  return documentType === "toolbox" ? TBT_DASHBOARD_PATH : "/portal";
+}
+
 export const TBT_TABS = [
   { label: "Dashboard", path: TBT_DASHBOARD_PATH },
   { label: "Talk creator", path: "/toolbox-talks/studio" },

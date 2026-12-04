@@ -10,6 +10,7 @@ import { TbtSignaturePad } from "@/components/tbt/TbtSignaturePad";
 import { DECLARATIONS, LANGUAGES, errorText, londonDateTime, talkContent, type TbtLanguage } from "@/lib/tbt/data";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { TBT_DASHBOARD_PATH } from "@/lib/tbt/routes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Context = {
@@ -130,7 +131,7 @@ export default function TbtSignPage() {
           </>
         )}
       </TbtCard>
-      <TbtButton variant="ghost" asChild><Link to="/toolbox-talks/my">Back to my talks</Link></TbtButton>
+      <TbtButton variant="ghost" asChild><Link to={TBT_DASHBOARD_PATH}>Back to Toolbox Talk Dashboard</Link></TbtButton>
     </>,
   );
 }

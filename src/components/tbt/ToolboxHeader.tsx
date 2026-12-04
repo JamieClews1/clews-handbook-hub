@@ -1,12 +1,20 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { TbtButton } from "@/components/tbt/TbtButton";
 import { cn } from "@/lib/utils";
-import { TBT_TABS } from "@/lib/tbt/routes";
+import { TBT_DASHBOARD_PATH, TBT_TABS } from "@/lib/tbt/routes";
 
 /** Hi-vis header strip and tab row shared by every Toolbox Talks page. */
 export function ToolboxHeader() {
+  const { pathname } = useLocation();
   return (
     <header className="bg-tbt-surface">
       <div className="tbt-stripes px-4 py-5 sm:px-8 sm:py-6">
+        {pathname !== TBT_DASHBOARD_PATH && !pathname.startsWith("/toolbox-talks/studio/") && (
+          <TbtButton asChild variant="ghost" className="mb-2">
+            <Link to={TBT_DASHBOARD_PATH}><ArrowLeft className="size-4" />Back to Toolbox Talk Dashboard</Link>
+          </TbtButton>
+        )}
         <h1 className="font-tbt-heading text-[40px] font-bold leading-[44px] text-tbt-ink">Toolbox Talks</h1>
         <p className="mt-1 font-tbt-sub text-base font-medium text-tbt-ink">
           Clews Recycling · Drivers and yard · Responsible person: Jamie Clews

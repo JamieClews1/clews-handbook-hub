@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, CheckCircle, ClipboardList, Users, MessageSquare, ClipboardCheck } from "lucide-react";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useToast } from "@/hooks/use-toast";
+import { massSignOffBackPath } from "@/lib/tbt/routes";
 
 interface UserProfile {
   id: string;
@@ -371,8 +372,8 @@ const MassSignOffPage = () => {
           <p className="text-muted-foreground mb-4">
             This page is only accessible to management users.
           </p>
-          <Link to="/portal">
-            <Button>Back to Portal</Button>
+          <Link to={massSignOffBackPath(searchParams.get("type") ?? activeTab)}>
+            <Button>{searchParams.get("type") === "toolbox" ? "Back to Toolbox Talk Dashboard" : "Back to Portal"}</Button>
           </Link>
         </Card>
       </div>
@@ -383,10 +384,10 @@ const MassSignOffPage = () => {
     <div className="min-h-screen bg-background">
       <header className="bg-card border-b px-4 py-3 sticky top-0 z-10">
         <div className="flex items-center justify-between">
-          <Link to="/portal">
+          <Link to={massSignOffBackPath(activeTab)}>
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-4 w-4 mr-1" />
-              Back
+              {activeTab === "toolbox" ? "Back to Toolbox Talk Dashboard" : "Back"}
             </Button>
           </Link>
         </div>

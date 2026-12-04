@@ -54,6 +54,7 @@ import { approvalBlockedByFacts, sourceList } from "@/lib/tbt/suggestions";
 import { closestTalks } from "@/lib/tbt/standard";
 import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
 import { UnlockTalkDialog } from "@/components/tbt/UnlockTalkDialog";
+import { TBT_DASHBOARD_PATH } from "@/lib/tbt/routes";
 
 type Draft = { talk: TbtTalk; version: TbtVersion };
 const emptyVersion: TbtVersion = {
@@ -617,7 +618,7 @@ export default function TbtStudioPage() {
     <div className="space-y-5">
       <Link
         className="inline-flex min-h-11 items-center gap-2 text-tbt-mute"
-        to="/toolbox-talks/studio"
+        to={TBT_DASHBOARD_PATH}
         onClick={(event) => {
           if (dirty) {
             event.preventDefault();
@@ -626,7 +627,7 @@ export default function TbtStudioPage() {
         }}
       >
         <ArrowLeft className="size-4" />
-        Talk creator / {statusLabel(talk.status)}
+        Back to Toolbox Talk Dashboard
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
