@@ -45,5 +45,5 @@ Waste products are reference-only; never rewrite tickets. WeighOne ticket deleti
 - Walk Around Checks: template lives in walk-around-checks.ts; drafts autosave and the submit RPC creates dated jobs. Staff can explicitly edit submitted reports without changing submission time or existing jobs.
 - The Office App (/office) is a launcher whose tiles reuse staff-navigation entries and gates; office-app-auth only checks hashed PINs (starting PIN forced to change, lockout, admin reset) and never mints sessions, so each person signs in once per device with their portal password and the PIN unlocks the remembered session.
 - Third-party (visitor/haulier) inductions use hs_documents category visitor_induction, signed only via public share links into hs_document_guest_signatures; signatures store the typed company plus a customer link (from a company-specific link, or a unique server-side name match), staff may only change that link, and validity is computed from signed_at in visitor-induction.ts.
-- Talk studio uses tbt guards and measured PDF pages. Legacy talks, copied once by tbt_import_programme, stay read-only until switch-over.
-- Live talk locking is optional (tbt_talks.edit_locked); tbt_guard_version/canEditLiveInPlace allow in-place edits only on an unlocked, unsigned current version, protecting signed wording.
+- Talk studio uses tbt guards and measured PDF pages; copied legacy talks stay read-only until switch-over.
+- tbt_talks.edit_locked is optional; only an unlocked, unsigned current version is editable in place.
