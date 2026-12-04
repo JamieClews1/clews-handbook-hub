@@ -12186,6 +12186,7 @@ export type Database = {
           created_by: string | null
           current_version_id: string | null
           duration_minutes: number
+          edit_locked: boolean
           id: string
           last_run_at: string | null
           mandatory: boolean
@@ -12210,6 +12211,7 @@ export type Database = {
           created_by?: string | null
           current_version_id?: string | null
           duration_minutes?: number
+          edit_locked?: boolean
           id?: string
           last_run_at?: string | null
           mandatory?: boolean
@@ -12233,6 +12235,7 @@ export type Database = {
           created_by?: string | null
           current_version_id?: string | null
           duration_minutes?: number
+          edit_locked?: boolean
           id?: string
           last_run_at?: string | null
           mandatory?: boolean

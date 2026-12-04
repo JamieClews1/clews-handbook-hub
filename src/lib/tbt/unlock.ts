@@ -20,6 +20,18 @@ export function canUnlockLiveTalk(
   );
 }
 
+/**
+ * Locking a live talk is optional. An unlocked live talk can be corrected in place,
+ * but only until someone has signed that version: signed wording always stays as signed.
+ */
+export function canEditLiveInPlace(
+  talk: UnlockableTalk & { edit_locked: boolean },
+  version: ApprovedVersion | null | undefined,
+  signOffs: number,
+) {
+  return canUnlockLiveTalk(talk, version) && !talk.edit_locked && signOffs === 0;
+}
+
 export function nextVersionNumber(versions: readonly Pick<TbtVersion, "version_no">[]) {
   return Math.max(0, ...versions.map((version) => version.version_no)) + 1;
 }

@@ -49,6 +49,8 @@ export function talkTimeline(
     if (h.event === "legacy_created") entries.push({ at: h.created_at, title: "Added on the earlier Toolbox Talks page" });
     else if (h.event === "created") entries.push({ at: h.created_at, title: "Talk started in the new section" });
     else if (h.event === "version_created") entries.push({ at: h.created_at, title: copied ? "Copied into the new section" : "New version saved", detail: h.note ?? undefined });
+    else if (h.event === "edit_locked" || h.event === "edit_unlocked") entries.push({ at: h.created_at, title: h.note ?? "Editing lock changed" });
+    else if (h.event === "live_wording_edited") entries.push({ at: h.created_at, title: "Wording edited while live", detail: h.note ?? undefined });
     else if (h.event === "version_approved") entries.push({ at: h.created_at, title: "Version approved", detail: h.note ?? undefined });
     else if (h.event === "status_changed") entries.push({ at: h.created_at, title: "Status changed", detail: `${words(h.from_status)} → ${words(h.to_status)}` });
     else entries.push({ at: h.created_at, title: words(h.event), detail: h.note ?? undefined });

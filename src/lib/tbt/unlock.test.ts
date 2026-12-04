@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  canEditLiveInPlace,
   canUnlockLiveTalk,
   draftFromApprovedVersion,
   nextVersionNumber,
@@ -65,6 +66,14 @@ describe("Unlocking a live Toolbox Talk", () => {
       ),
       false,
     );
+  });
+
+  it("lets an unlocked live talk be edited directly only while it is unlocked and unsigned", () => {
+    const live = { status: "published" as const, current_version_id: "version-1" };
+    assert.equal(canEditLiveInPlace({ ...live, edit_locked: false }, approvedVersion, 0), true);
+    assert.equal(canEditLiveInPlace({ ...live, edit_locked: true }, approvedVersion, 0), false);
+    assert.equal(canEditLiveInPlace({ ...live, edit_locked: false }, approvedVersion, 3), false);
+    assert.equal(canEditLiveInPlace({ ...live, status: "drafting", edit_locked: false }, approvedVersion, 0), false);
   });
 
   it("creates the next draft version without changing the approved version", () => {

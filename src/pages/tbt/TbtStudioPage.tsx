@@ -54,6 +54,7 @@ import { approvalBlockedByFacts, sourceList } from "@/lib/tbt/suggestions";
 import { closestTalks } from "@/lib/tbt/standard";
 import { TbtTalkRecordDialog } from "@/components/tbt/TbtTalkRecordDialog";
 import { UnlockTalkDialog } from "@/components/tbt/UnlockTalkDialog";
+import { canEditLiveInPlace } from "@/lib/tbt/unlock";
 import { TBT_DASHBOARD_PATH } from "@/lib/tbt/routes";
 
 type Draft = { talk: TbtTalk; version: TbtVersion };
@@ -87,6 +88,7 @@ const newTalk = (userId: string | null): TbtTalk => ({
   audience_groups: ["driver", "yard"],
   mandatory: false,
   status: "drafting",
+  edit_locked: false,
   owner_id: userId,
   approver_id: null,
   current_version_id: null,
@@ -192,7 +194,12 @@ export default function TbtStudioPage() {
         .eq("talk_id", talk.id)
         .order("version_no", { ascending: false });
       if (ve) throw ve;
-      return { talk, versions: versions ?? [] };
+      const { count, error: se } = await supabase
+        .from("tbt_signatures")
+        .select("id", { count: "exact", head: true })
+        .eq("version_id", talk.current_version_id ?? "00000000-0000-0000-0000-000000000000");
+      if (se) throw se;
+      return { talk, versions: versions ?? [], signOffs: count ?? 0 };
     },
   });
   const supporting = useQuery({
@@ -363,7 +370,8 @@ export default function TbtStudioPage() {
                 }
               : current,
           );
-        } else if (!version.approved_at) {
+        } else if (!version.approved_at || canEditLiveInPlace(talk, version, loaded.data?.signOffs ?? 0)) {
+          // An unlocked, unsigned live version is corrected in place; its approval record is never sent.
           const { error } = await supabase
             .from("tbt_talk_versions")
             .update(content)
@@ -389,6 +397,11 @@ export default function TbtStudioPage() {
         }
         queryClient.invalidateQueries({ queryKey: ["tbt-studio-list"] });
         queryClient.invalidateQueries({ queryKey: ["tbt-dashboard"] });
+        if (version.approved_at) {
+          // Live wording changed: its saved translations were cleared with it.
+          queryClient.invalidateQueries({ queryKey: ["tbt-translations", version.id] });
+          queryClient.invalidateQueries({ queryKey: ["tbt-print-copies", talk.id] });
+        }
         if (isNew)
           navigate(`/toolbox-talks/studio/${talk.id}`, { replace: true });
         return saved;
@@ -487,7 +500,7 @@ export default function TbtStudioPage() {
       if (te) throw te;
       setApproval(false);
       await loaded.refetch();
-      toast.success("Version approved and locked — not published");
+      toast.success("Version approved — not published");
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -565,7 +578,20 @@ export default function TbtStudioPage() {
     );
   if (!draft) return <p role="status">Loading talk…</p>;
   const { talk, version } = draft;
-  const locked = !!version.approved_at;
+  const approved = !!version.approved_at;
+  const signOffs = loaded.data?.signOffs ?? 0;
+  const editLive = approved && canEditLiveInPlace(talk, version, signOffs);
+  // "locked" means the wording cannot be edited here: approved and either locked, already signed, or no longer the live version.
+  const locked = approved && !editLive;
+  const toggleLock = async (value: boolean) => {
+    if (dirty) return void toast.error("Save your changes first.");
+    setBusy(true);
+    const { error } = await supabase.from("tbt_talks").update({ edit_locked: value }).eq("id", talk.id);
+    setBusy(false);
+    if (error) return void toast.error(errorMessage(error));
+    toast.success(value ? "Talk locked." : "Talk unlocked for editing.");
+    await loaded.refetch();
+  };
   const readonly = locked || !can("write_talks") || language !== "en" || busy;
   const checks = studioChecks(version);
   const e = expectations(version.expectations);
@@ -635,7 +661,7 @@ export default function TbtStudioPage() {
             <TbtTag variant="dark">
               {talk.number ? `TBT-${talk.number}` : "New talk"}
             </TbtTag>
-            <TbtTag variant={locked ? "ok" : "warn"}>
+            <TbtTag variant={approved ? "ok" : "warn"}>
               {statusLabel(talk.status)} · v{version.version_no}
             </TbtTag>
             {version.author_type !== "human" && (
@@ -863,21 +889,37 @@ export default function TbtStudioPage() {
           {saveState} · {checks.filter((c) => c.pass).length} of 5 checks pass
         </span>
       </div>
-      {locked && (
+      {approved && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-tbt-ok bg-tbt-ok-bg p-4">
           <span className="flex items-center gap-2">
-            <Lock className="size-4" />
-            Approved version · wording locked
+            {editLive ? <LockOpen className="size-4 shrink-0" /> : <Lock className="size-4 shrink-0" />}
+            {editLive
+              ? "Live talk · unlocked. Changes apply as soon as you press Save, with no re-approval. Saving new wording clears this version's translations, so run DeepL Translate again afterwards."
+              : talk.edit_locked
+                ? "Approved version · locked for editing"
+                : signOffs > 0
+                  ? `Approved version · already signed by ${signOffs}, so the signed wording is kept. Start a new version to change it.`
+                  : "Approved version · read only"}
           </span>
           {can("write_talks") && (
-            <TbtButton
-              variant="secondary"
-              onClick={() => setUnlock(true)}
-              disabled={busy}
-            >
-              <LockOpen />
-              Unlock for editing
-            </TbtButton>
+            <span className="flex flex-wrap gap-2">
+              {talk.current_version_id === version.id && (
+                <TbtButton
+                  variant="secondary"
+                  onClick={() => void toggleLock(!talk.edit_locked)}
+                  disabled={busy}
+                >
+                  {talk.edit_locked ? <><LockOpen />Unlock for editing</> : <><Lock />Lock</>}
+                </TbtButton>
+              )}
+              <TbtButton
+                variant="secondary"
+                onClick={() => setUnlock(true)}
+                disabled={busy || dirty}
+              >
+                Start new version
+              </TbtButton>
+            </span>
           )}
         </div>
       )}
@@ -1025,7 +1067,7 @@ export default function TbtStudioPage() {
           versionId={version.id ?? null}
           disabledReason={
             locked
-              ? "This version is approved and locked. Unlock it to create a new draft and use Claude. DeepL translation is still available below."
+              ? "This approved version can't be edited here. Unlock it, or start a new version, to use Claude. DeepL translation is still available below."
               : !can("write_talks")
                 ? "Only authors can use Claude."
                 : language !== "en"
@@ -1070,11 +1112,13 @@ export default function TbtStudioPage() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tbt-line pt-5">
         <span className="text-sm text-tbt-mute">
-          {locked
+          {editLive
+            ? "Live talk · unlocked for editing"
+            : locked
             ? "Approved wording is protected."
             : "Draft · not live · no signatures requested"}
         </span>
-        {!locked &&
+        {!approved &&
           can("write_talks") &&
           (talk.status === "in_review" && can("approve") ? (
             <TbtButton
@@ -1142,7 +1186,7 @@ export default function TbtStudioPage() {
                 <div className="flex justify-between">
                   <strong>Version {v.version_no}</strong>
                   <TbtTag variant={v.approved_at ? "ok" : "warn"}>
-                    {v.approved_at ? "Approved · locked" : "Draft"}
+                    {v.approved_at ? "Approved" : "Draft"}
                   </TbtTag>
                 </div>
                 <p className="mt-1 text-sm text-tbt-mute">

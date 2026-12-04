@@ -47,7 +47,7 @@ export function UnlockTalkDialog({ talk, onClose, onUnlocked }: Props) {
       if (versionsError) throw versionsError;
       const currentVersion = (versions ?? []).find((version) => version.id === currentTalk.current_version_id);
       if (!canUnlockLiveTalk(currentTalk, currentVersion)) {
-        throw new Error("This talk has already been unlocked or its current version is not approved. Reload the talk and try again.");
+        throw new Error("This talk already has a draft version or its current version is not approved. Reload the talk and try again.");
       }
 
       const versionNo = nextVersionNumber(versions ?? []);
@@ -85,7 +85,7 @@ export function UnlockTalkDialog({ talk, onClose, onUnlocked }: Props) {
     <Dialog open={!!talk} onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="tbt-module max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-tbt-heading text-2xl">Unlock TBT-{talk?.number} for editing?</DialogTitle>
+          <DialogTitle className="font-tbt-heading text-2xl">Start a new version of TBT-{talk?.number}?</DialogTitle>
           <DialogDescription>{talk?.title}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-[15px] leading-6">
@@ -100,7 +100,7 @@ export function UnlockTalkDialog({ talk, onClose, onUnlocked }: Props) {
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <TbtButton variant="secondary" onClick={onClose} disabled={busy}>Cancel</TbtButton>
           <TbtButton onClick={() => void unlock()} disabled={busy || !talk?.current_version_id}>
-            <LockOpen />{busy ? "Unlocking…" : "Unlock and edit"}
+            <LockOpen />{busy ? "Creating…" : "Start new version"}
           </TbtButton>
         </div>
       </DialogContent>
