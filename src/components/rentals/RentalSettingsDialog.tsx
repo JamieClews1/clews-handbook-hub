@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { SlidersHorizontal, Save, CalendarClock, PoundSterling, Mail } from "lucide-react";
 import { DEFAULT_CHASE_EMAIL_TEMPLATE, type LiveJobsSettings } from "@/hooks/useLiveJobsSettings";
+import { RENTAL_CHASE_EMAIL_CC } from "../../../supabase/functions/_shared/rental-email-recipients";
 
 type Props = {
   settings: LiveJobsSettings;
@@ -124,6 +125,23 @@ export default function RentalSettingsDialog({ settings, updateSetting }: Props)
         </div>
 
         <Separator />
+
+        <div className="rounded-lg border p-4 space-y-3">
+          <Label className="text-sm font-medium flex items-center gap-2">
+            <Mail className="h-4 w-4" /> Rental email recipients
+          </Label>
+          <p className="text-sm text-muted-foreground">
+            The customer is the main recipient. Every rental chase email is also copied to:
+          </p>
+          <ul className="space-y-2 text-sm">
+            {RENTAL_CHASE_EMAIL_CC.map((email) => (
+              <li key={email} className="flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2">
+                <span>{email}</span>
+                <Badge variant="secondary">Copied</Badge>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         {/* Chase email template */}
         <div className="rounded-lg border p-4 space-y-3">

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { RENTAL_CHASE_EMAIL_CC } from "../_shared/rental-email-recipients.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -55,7 +56,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "Clews Recycling <noreply@noreply.clewsrecycling.co.uk>",
         to: [to],
-        cc: ["orders@clewsrecycling.co.uk"],
+        cc: [...RENTAL_CHASE_EMAIL_CC],
         subject,
         html: htmlBody,
       }),
