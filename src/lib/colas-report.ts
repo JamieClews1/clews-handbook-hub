@@ -200,7 +200,7 @@ export interface ColasLine {
   stream: ColasStreamKey;
   hazardous: boolean;
   weight_t: number | null;
-  weightSource: "skiptrak" | "midweigh" | "manual" | "assumed" | null;
+  weightSource: "skiptrak" | "midweigh" | "manual" | "assumed" | "confirmed_empty" | null;
   charge: number | null;
   consignmentRef: string | null;
   /** Staff could not read the consignment number off the scanned paperwork (only set while no number is saved). */
@@ -303,8 +303,9 @@ export function buildColasMonth(input: BuildMonthInput): ColasMonth {
     const hazardous = isHazardousEwc(j.ewc, hazardousCodes);
     const stream = classifyStream(j.ewc, j.waste_description, hazardous);
     const removal = isRemovalMovement(j.movement);
-    let weight: number | null = j.weight_t && j.weight_t > 0 ? j.weight_t : null;
-    let weightSource: ColasLine["weightSource"] = weight != null ? "skiptrak" : null;
+    // Null means unknown; an explicit zero is a confirmed empty collection and is a real 0.000 t.
+    let weight: number | null = j.weight_t != null && j.weight_t >= 0 ? j.weight_t : null;
+    let weightSource: ColasLine["weightSource"] = j.weight_t === 0 ? "confirmed_empty" : weight != null ? "skiptrak" : null;
     if (weight == null && removal) {
       const kg = midByJob.get(String(j.job_number).trim());
       if (kg) { weight = kg / 1000; weightSource = "midweigh"; }
@@ -647,6 +648,7 @@ export function lineSource(l: Pick<ColasLine, "provider" | "reference" | "weight
   if (l.provider === "midweigh") return { source: `Clews weighbridge ticket ${l.reference}`, tickets, weightFrom: l.weight_t == null ? "No weight on the ticket" : "Clews weighbridge (Midweigh)" };
   const source = `${l.provider === "robert_hopkins" ? "Robert Hopkins" : "Skiptrak"} job ${l.reference}`;
   if (l.weight_t == null) return { source, tickets, weightFrom: l.needsWeight ? "No weight yet – not in the totals" : `${l.movement || "Delivery"} – no waste removed` };
+  if (l.weightSource === "confirmed_empty") return { source, tickets, weightFrom: "Confirmed empty collection – 0.000 t" };
   if (l.weightSource === "assumed") return { source, tickets, weightFrom: `Assumed ${l.weight_t.toFixed(3)} t – wheelie bin with no weight recorded` };
   return { source, tickets, weightFrom: l.weightSource === "midweigh" ? "Clews weighbridge ticket linked to the job (Midweigh)" : l.provider === "robert_hopkins" ? "Robert Hopkins weighbridge, recorded in Skiptrak" : "Recorded in Skiptrak" };
 }

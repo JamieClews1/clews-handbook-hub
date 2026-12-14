@@ -35,6 +35,15 @@ it("a missing weight is flagged, never counted as zero-complete", () => {
   assert.equal(month.complete, false);
 });
 
+it("a confirmed empty skip is zero tonnes, not a missing weight", () => {
+  const month = buildColasMonth(base({ jobs: [job({ job_number: "46311", container_type: "12 Yard Enc", weight_t: 0 })] }));
+  assert.equal(month.lines[0].weight_t, 0);
+  assert.equal(month.lines[0].weightSource, "confirmed_empty");
+  assert.equal(month.lines[0].needsWeight, false);
+  assert.equal(month.missingWeights, 0);
+  assert.match(lineSource(month.lines[0]).weightFrom, /Confirmed empty/);
+});
+
 it("a missing Skiptrak weight is filled from the linked Midweigh ticket in kg", () => {
   const month = buildColasMonth(base({ jobs: [job({ job_number: "49138", weight_t: null })], midweigh: [{ job_number: "83033", job_date: "2026-07-10", ewc: "15 01 01", waste_description: "Paper", weight_kg: 140, linked_skip_job: "49138" }] }));
   assert.equal(month.non_hazardous_t, 0.14);
