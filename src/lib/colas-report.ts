@@ -220,6 +220,14 @@ export const CONSIGNMENT_ISSUE_LABELS: Record<ConsignmentIssue, string> = {
   page_missing: "Consignment page missing from scan",
   not_required: "No consignment note required",
 };
+
+/** Waste-only downloads omit the accounting source and its outstanding items, not operational checks. */
+export function colasReportSources<T extends { key: SourceKey }>(sources: T[], wasteOnly: boolean): T[] {
+  return wasteOnly ? sources.filter(s => s.key !== "sage") : sources;
+}
+export function colasReportOutstanding(outstanding: string[], wasteOnly: boolean): string[] {
+  return wasteOnly ? outstanding.filter(o => !o.startsWith(`${SOURCE_LABELS.sage}:`)) : outstanding;
+}
 export interface ColasStreamTotal { key: ColasStreamKey; label: string; hazardous: boolean; tonnes: number; lines: number; missingWeights: number; charges: number }
 export interface ColasCosts {
   source: "sage" | "skiptrak" | "none";

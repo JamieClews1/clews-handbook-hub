@@ -74,12 +74,13 @@ function ColasMonthDetail({ data, index, onBack }: { data: ColasYearData; index:
   const ytdRow = data.ytd[index];
   const changed = snapshotPayload && (Math.abs(snapshotPayload.month.total_t - m.total_t) > 0.0005 || Math.abs(snapshotPayload.month.costs.total - m.costs.total) > 0.005);
 
-  const download = async (kind: "pdf" | "xlsx", useLive = false) => {
-    setBusy(kind);
+  const download = async (kind: "pdf" | "xlsx", useLive = false, wasteOnly = false) => {
+    const busyKey = wasteOnly ? `waste-${kind}` : kind;
+    setBusy(busyKey);
     try {
       const payload: ColasReportPayload = (!useLive && snapshotPayload) || buildPayload(data, index);
-      const blob = kind === "pdf" ? await buildColasPdf(payload) : await buildColasExcel(payload);
-      downloadBlob(blob, colasReportFileName(payload.month, kind));
+      const blob = kind === "pdf" ? await buildColasPdf(payload, { wasteOnly }) : await buildColasExcel(payload);
+      downloadBlob(blob, colasReportFileName(payload.month, kind, wasteOnly));
       const p = await ensurePeriod(m.year, m.month);
       await supabase.from("colas_report_periods").update({ last_generated_at: new Date().toISOString(), last_generated_by: user?.id ?? null }).eq("id", p.id);
       invalidate();
@@ -140,6 +141,7 @@ function ColasMonthDetail({ data, index, onBack }: { data: ColasYearData; index:
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => download("pdf")} disabled={!!busy}>{busy === "pdf" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />}PDF report</Button>
+          <Button variant="outline" onClick={() => download("pdf", false, true)} disabled={!!busy}>{busy === "waste-pdf" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />}Waste-only PDF</Button>
           <Button variant="outline" onClick={() => download("xlsx")} disabled={!!busy}>{busy === "xlsx" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-1 h-4 w-4" />}Excel workbook</Button>
           {authorised && (approved
             ? <Button variant="outline" onClick={reopen} disabled={!!busy}><RotateCcw className="mr-1 h-4 w-4" />Reopen month</Button>

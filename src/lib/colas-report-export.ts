@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import ExcelJS from "exceljs";
 import clewsLogo from "@/assets/clews-logo.png";
 import { loadBrandLogo, toDataUrl } from "@/lib/brand-logo";
-import { COLAS_STREAMS, MONTH_NAMES, PROVIDER_LABELS, SOURCE_STATUS_LABELS, CONSIGNMENT_ISSUE_LABELS, type ColasMonth, type ColasYtd, type ColasOpening, type ColasArisings } from "@/lib/colas-report";
+import { COLAS_STREAMS, MONTH_NAMES, PROVIDER_LABELS, SOURCE_STATUS_LABELS, CONSIGNMENT_ISSUE_LABELS, colasReportOutstanding, colasReportSources, type ColasMonth, type ColasYtd, type ColasOpening, type ColasArisings } from "@/lib/colas-report";
 
 export interface ColasReportPayload {
   month: ColasMonth;
@@ -28,7 +28,7 @@ const gbp = (n: number | null | undefined) => n == null ? "—" : n.toLocaleStri
 const ukDate = (d: string) => { const [y, m, dd] = d.split("-"); return `${dd}/${m}/${y}`; };
 const stamp = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export const colasReportFileName = (m: ColasMonth, ext: "pdf" | "xlsx") => `Colas_Rail_Waste_Report_${m.year}-${String(m.month).padStart(2, "0")}_${MONTH_NAMES[m.month - 1]}.${ext}`;
+export const colasReportFileName = (m: ColasMonth, ext: "pdf" | "xlsx", wasteOnly = false) => `Colas_Rail_Waste_Report_${m.year}-${String(m.month).padStart(2, "0")}_${MONTH_NAMES[m.month - 1]}${wasteOnly ? "_Waste_Only" : ""}.${ext}`;
 
 async function logoData(): Promise<string | null> {
   const isImage = (d: string | null) => (d && /^data:image\/(png|jpe?g)/i.test(d) ? d : null);
@@ -38,7 +38,8 @@ async function logoData(): Promise<string | null> {
 
 type Col = { header: string; width: number; align?: "left" | "right" };
 
-export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
+export async function buildColasPdf(p: ColasReportPayload, options: { wasteOnly?: boolean } = {}): Promise<Blob> {
+  const wasteOnly = options.wasteOnly ?? false;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 16;
   const logo = await logoData();
@@ -104,11 +105,12 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
     heading(title);
     const rows: any[] = []; const totals: number[] = []; const bands: number[] = [];
     const fig = (f: ColasArisings["total"], charges: number, empty = false) => [
-      empty ? "–" : t3(f.removed), empty ? "–" : tz(f.recycled), empty ? "–" : tz(f.rdf), empty ? "–" : tz(f.landfill), pctTxt(f.pctLandfill), pctTxt(f.pctRecycled), charges ? gbp(charges) : "–",
+      empty ? "–" : t3(f.removed), empty ? "–" : tz(f.recycled), empty ? "–" : tz(f.rdf), empty ? "–" : tz(f.landfill), pctTxt(f.pctLandfill), pctTxt(f.pctRecycled),
+      ...(wasteOnly ? [] : [charges ? gbp(charges) : "–"]),
     ];
     for (const g of a.groups) {
       bands.push(rows.length);
-      rows.push([{ text: g.label, bold: true, color: GREEN }, "", "", "", "", "", "", ""]);
+      rows.push([{ text: g.label, bold: true, color: GREEN }, ...Array(wasteOnly ? 6 : 7).fill("")]);
       for (const r of g.rows) {
         const empty = r.collections === 0;
         rows.push([empty ? { text: r.label, color: MUTED } : (r.missingWeights ? { text: `${r.label} (${r.missingWeights} without weight)`, color: RED } : r.label), ...fig(r, r.charges, empty)]);
@@ -119,9 +121,10 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
     totals.push(rows.length);
     rows.push(["Total waste", ...fig(a.total, hazCost + nonHazCost)]);
     table([{ header: "Waste stream", width: 52 }, { header: "Tonnes removed", width: 18, align: "right" }, { header: "Recycled (t)", width: 18, align: "right" }, { header: "RDF / energy recovery (t)", width: 20, align: "right" },
-      { header: "Landfill (t)", width: 17, align: "right" }, { header: "% to landfill", width: 15, align: "right" }, { header: "% recycled", width: 15, align: "right" }, { header: "Charges £", width: 22, align: "right" }], rows, { totalRows: totals, bandRows: bands });
+      { header: "Landfill (t)", width: 17, align: "right" }, { header: "% to landfill", width: 15, align: "right" }, { header: "% recycled", width: 15, align: "right" },
+      ...(wasteOnly ? [] : [{ header: "Charges £", width: 22, align: "right" as const }])], rows, { totalRows: totals, bandRows: bands });
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-    const note = `Energy recovery (RDF) counts as recycled; only landfill lowers the % recycled. Consignment notes: ${a.consignmentNotes}. Stream charges are recorded job charges; group totals ${provisional ? "are provisional (Sage not yet imported)" : "come from Sage"}, all ex VAT.`;
+    const note = `Energy recovery (RDF) counts as recycled; only landfill lowers the % recycled. Consignment notes: ${a.consignmentNotes}.${wasteOnly ? "" : ` Stream charges are recorded job charges; group totals ${provisional ? "are provisional (Sage not yet imported)" : "come from Sage"}, all ex VAT.`}`;
     const wr = doc.splitTextToSize(note, W - 2 * M); ensure(wr.length * 3.8); doc.text(wr, M, y); y += wr.length * 3.8 + 5;
   };
 
@@ -137,7 +140,7 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
   doc.setFont("helvetica", "bold"); doc.setFontSize(30); doc.setTextColor(...DARK);
   doc.text("Colas Rail", M, 90);
   doc.setFontSize(18); doc.setTextColor(...GREEN);
-  doc.text("Monthly waste & cost report", M, 102);
+  doc.text(wasteOnly ? "Monthly waste report" : "Monthly waste & cost report", M, 102);
   doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(...DARK);
   const fp: [string, string][] = [
     ["Reporting month", MONTH_NAMES[m.month - 1]],
@@ -161,9 +164,10 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
     doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(...DARK); doc.text(v, bx + 4, 201);
     doc.setFont("helvetica", "normal");
   });
-  if (m.outstanding.length) {
+  const outstanding = colasReportOutstanding(m.outstanding, wasteOnly);
+  if (outstanding.length) {
     doc.setFontSize(10); doc.setTextColor(...RED);
-    doc.text(doc.splitTextToSize(`Outstanding information: ${m.outstanding.length} item${m.outstanding.length === 1 ? "" : "s"} – see "Data completeness".`, W - 2 * M), M, 222);
+    doc.text(doc.splitTextToSize(`Outstanding information: ${outstanding.length} item${outstanding.length === 1 ? "" : "s"} – see "Data completeness".`, W - 2 * M), M, 222);
   }
 
   // ---------- Monthly summary ----------
@@ -181,31 +185,38 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
 
   arisingsTable(`Breakdown of waste arisings – ${m.label}`, p.arisings, m.costs.hazardous, m.costs.non_hazardous, m.costs.provisional);
 
-  heading("Financial summary (excluding VAT)");
-  table([{ header: "Category", width: 70 }, { header: "This month", width: 40, align: "right" }, { header: "Year to date", width: 40, align: "right" }], [
-    ["Hazardous waste costs", gbp(m.costs.hazardous), gbp(p.ytd.hazardous_cost)],
-    ["Non-hazardous waste costs", gbp(m.costs.non_hazardous), gbp(p.ytd.non_hazardous_cost)],
-    ["Total waste costs", gbp(m.costs.total), gbp(p.ytd.total_cost)],
-  ], { totalRows: [2] });
-  doc.setFontSize(8.5); doc.setTextColor(...MUTED);
-  const costNote = m.costs.source === "sage"
-    ? `Costs from Sage (ex VAT)${m.costs.adjustmentsHazardous || m.costs.adjustmentsNonHazardous ? `, including authorised adjustments of ${gbp(m.costs.adjustmentsHazardous + m.costs.adjustmentsNonHazardous)}` : ""}.`
-    : "Provisional: Sage figures not yet imported – costs shown are the charges recorded on Skiptrak jobs (ex VAT).";
-  doc.text(doc.splitTextToSize(costNote, W - 2 * M), M, y); y += 9;
+  if (!wasteOnly) {
+    heading("Financial summary (excluding VAT)");
+    table([{ header: "Category", width: 70 }, { header: "This month", width: 40, align: "right" }, { header: "Year to date", width: 40, align: "right" }], [
+      ["Hazardous waste costs", gbp(m.costs.hazardous), gbp(p.ytd.hazardous_cost)],
+      ["Non-hazardous waste costs", gbp(m.costs.non_hazardous), gbp(p.ytd.non_hazardous_cost)],
+      ["Total waste costs", gbp(m.costs.total), gbp(p.ytd.total_cost)],
+    ], { totalRows: [2] });
+    doc.setFontSize(8.5); doc.setTextColor(...MUTED);
+    const costNote = m.costs.source === "sage"
+      ? `Costs from Sage (ex VAT)${m.costs.adjustmentsHazardous || m.costs.adjustmentsNonHazardous ? `, including authorised adjustments of ${gbp(m.costs.adjustmentsHazardous + m.costs.adjustmentsNonHazardous)}` : ""}.`
+      : "Provisional: Sage figures not yet imported – costs shown are the charges recorded on Skiptrak jobs (ex VAT).";
+    doc.text(doc.splitTextToSize(costNote, W - 2 * M), M, y); y += 9;
+  }
 
   // ---------- YTD ----------
   heading(`Year-to-date summary – ${p.reportingYearLabel}`);
-  table([{ header: "Measure", width: 80 }, { header: "Year to date", width: 50, align: "right" }], [
+  const ytdRows = [
     ["Cumulative hazardous waste (t)", t3(p.ytd.hazardous_t)],
     ["Cumulative non-hazardous waste (t)", t3(p.ytd.non_hazardous_t)],
     ["Cumulative total waste (t)", t3(p.ytd.total_t)],
-    ["Cumulative hazardous costs", gbp(p.ytd.hazardous_cost)],
-    ["Cumulative non-hazardous costs", gbp(p.ytd.non_hazardous_cost)],
-    ["Cumulative total costs", gbp(p.ytd.total_cost)],
-  ], { totalRows: [2, 5] });
-  if (p.opening && (p.opening.hazardous_t || p.opening.non_hazardous_t || p.opening.hazardous_cost || p.opening.non_hazardous_cost)) {
+    ...(wasteOnly ? [] : [
+      ["Cumulative hazardous costs", gbp(p.ytd.hazardous_cost)],
+      ["Cumulative non-hazardous costs", gbp(p.ytd.non_hazardous_cost)],
+      ["Cumulative total costs", gbp(p.ytd.total_cost)],
+    ]),
+  ];
+  table([{ header: "Measure", width: 80 }, { header: "Year to date", width: 50, align: "right" }], ytdRows, { totalRows: wasteOnly ? [2] : [2, 5] });
+  if (p.opening && (p.opening.hazardous_t || p.opening.non_hazardous_t || (!wasteOnly && (p.opening.hazardous_cost || p.opening.non_hazardous_cost)))) {
     doc.setFontSize(8.5); doc.setTextColor(...MUTED);
-    doc.text(`Includes opening balance: ${t3(p.opening.hazardous_t + p.opening.non_hazardous_t)} t, ${gbp(p.opening.hazardous_cost + p.opening.non_hazardous_cost)}.`, M, y); y += 7;
+    doc.text(wasteOnly
+      ? `Includes opening balance: ${t3(p.opening.hazardous_t + p.opening.non_hazardous_t)} t.`
+      : `Includes opening balance: ${t3(p.opening.hazardous_t + p.opening.non_hazardous_t)} t, ${gbp(p.opening.hazardous_cost + p.opening.non_hazardous_cost)}.`, M, y); y += 7;
   }
 
   if (p.ytdArisings) arisingsTable(`Breakdown of waste arisings – year to date ${p.reportingYearLabel}`, p.ytdArisings, p.ytd.hazardous_cost, p.ytd.non_hazardous_cost, m.costs.provisional);
@@ -236,13 +247,13 @@ export async function buildColasPdf(p: ColasReportPayload): Promise<Blob> {
 
   // ---------- Completeness ----------
   heading("Data completeness");
-  table([{ header: "Source", width: 52 }, { header: "Status", width: 34 }, { header: "Detail", width: 94 }], m.sources.map(s => [
+  table([{ header: "Source", width: 52 }, { header: "Status", width: 34 }, { header: "Detail", width: 94 }], colasReportSources(m.sources, wasteOnly).map(s => [
     s.label, { text: SOURCE_STATUS_LABELS[s.status], color: s.status === "awaiting" || s.status === "requires_verification" ? RED : GREEN, bold: true }, [s.detail, s.note ? `Note: ${s.note}` : ""].filter(Boolean).join(" — "),
   ]).concat((Object.keys(CONSIGNMENT_ISSUE_LABELS) as (keyof typeof CONSIGNMENT_ISSUE_LABELS)[]).flatMap(issue => {
     const jobs = m.lines.filter(l => l.consignmentIssue === issue).map(l => l.reference);
     return jobs.length ? [[CONSIGNMENT_ISSUE_LABELS[issue], { text: "Issue", color: RED, bold: true }, `Job${jobs.length === 1 ? "" : "s"} ${jobs.join(", ")}`] as any] : [];
   })));
-  if (p.approval.outstandingReason || p.approval.comments) {
+  if (!wasteOnly && (p.approval.outstandingReason || p.approval.comments)) {
     doc.setFontSize(9); doc.setTextColor(...DARK);
     const txt = [p.approval.outstandingReason ? `Approved with outstanding information: ${p.approval.outstandingReason}` : "", p.approval.comments ? `Comments: ${p.approval.comments}` : ""].filter(Boolean).join("\n");
     const wr = doc.splitTextToSize(txt, W - 2 * M); ensure(wr.length * 4.5); doc.text(wr, M, y); y += wr.length * 4.5 + 4;

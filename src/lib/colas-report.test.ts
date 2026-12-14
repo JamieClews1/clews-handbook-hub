@@ -71,6 +71,16 @@ it("providers with no entries are awaiting information until staff approve the s
   assert.equal(m2.sources.find(s => s.key === "enva")?.status, "approved");
 });
 
+it("a waste-only report removes Sage finances but keeps operational checks", async () => {
+  const { colasReportOutstanding, colasReportSources } = await import("./colas-report");
+  const m = buildColasMonth(base({ jobs: [job({ weight_t: null })] }));
+  assert.ok(m.sources.some(s => s.key === "sage"));
+  assert.ok(!colasReportSources(m.sources, true).some(s => s.key === "sage"));
+  assert.ok(colasReportSources(m.sources, true).some(s => s.key === "skiptrak"));
+  assert.ok(!colasReportOutstanding(m.outstanding, true).some(o => o.startsWith("Sage costs:")));
+  assert.ok(colasReportOutstanding(m.outstanding, true).some(o => o.includes("without a weight")));
+});
+
 it("deliveries and uncompleted jobs carry no weight expectation", () => {
   const m = buildColasMonth(base({ jobs: [job({ movement: "Deliver", weight_t: null }), job({ job_number: "2", status: "N", weight_t: null })] }));
   assert.equal(m.missingWeights, 0);
