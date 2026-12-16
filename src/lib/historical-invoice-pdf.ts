@@ -177,7 +177,7 @@ export function buildHistoricalInvoicePdf(
   });
   y = Math.max(y, orderY) + 6;
 
-  const col = { date: M, job: 32, desc: 62, haulage: 136, waste: 156, added: 174, net: pageW - M };
+  const col = { date: M, job: 32, desc: 54, order: 96, haulage: 136, waste: 156, added: 174, net: pageW - M };
   const header = () => {
     doc.setFillColor(accent[0], accent[1], accent[2]);
     doc.rect(M - 2, y - 4.5, pageW - 2 * M + 4, 7, "F");
@@ -186,7 +186,8 @@ export function buildHistoricalInvoicePdf(
     doc.setFontSize(7.2);
     doc.text("Date", col.date, y);
     doc.text("Job", col.job, y);
-    doc.text("Description / order / weight", col.desc, y);
+    doc.text("Description / weight", col.desc, y);
+    doc.text("PO/Order", col.order, y);
     doc.text("Haulage", col.haulage, y, { align: "right" });
     doc.text("Cost of waste", col.waste, y, { align: "right" });
     doc.text("Added items", col.added, y, { align: "right" });
@@ -200,16 +201,16 @@ export function buildHistoricalInvoicePdf(
 
   jobs.forEach((j, i) => {
     const tonnes = historicalJobTonnes(j);
-    const jobLines = doc.splitTextToSize(`JOB ${j.job_number}`, 26) as string[];
-    const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 46) as string[];
-    const orderLines = j.order_no ? doc.splitTextToSize(`Order: ${j.order_no}`, 46) as string[] : [];
+    const jobLines = doc.splitTextToSize(`JOB ${j.job_number}`, 20) as string[];
+    const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 38) as string[];
+    const orderLines = j.order_no ? doc.splitTextToSize(j.order_no, 24) as string[] : [];
     const weightTicket = [
       tonnes == null ? "" : `${tonnes.toFixed(3)} t`,
       j.weighbridge_tickets.length ? j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", ") : "",
     ].filter(Boolean).join(" · ");
-    const weightTicketLines = weightTicket ? doc.splitTextToSize(weightTicket, 46) as string[] : [];
-    const detailLineCount = desc.length + orderLines.length + weightTicketLines.length;
-    const rowH = Math.max(6.5, Math.max(detailLineCount, jobLines.length) * 3.8 + 2);
+    const weightTicketLines = weightTicket ? doc.splitTextToSize(weightTicket, 38) as string[] : [];
+    const detailLineCount = desc.length + weightTicketLines.length;
+    const rowH = Math.max(6.5, Math.max(detailLineCount, jobLines.length, orderLines.length) * 3.8 + 2);
     if (y + rowH > pageH - 22) {
       doc.addPage();
       y = 20;
@@ -222,11 +223,8 @@ export function buildHistoricalInvoicePdf(
     doc.text(fmtDate(j.job_date), col.date, y);
     doc.text(jobLines, col.job, y);
     doc.text(desc, col.desc, y);
-    let detailY = y + desc.length * 3.8;
-    if (orderLines.length) {
-      doc.text(orderLines, col.desc, detailY);
-      detailY += orderLines.length * 3.8;
-    }
+    if (orderLines.length) doc.text(orderLines, col.order, y);
+    const detailY = y + desc.length * 3.8;
     if (weightTicketLines.length) {
       doc.setFont("helvetica", "bold");
       doc.setTextColor(accent[0], accent[1], accent[2]);
