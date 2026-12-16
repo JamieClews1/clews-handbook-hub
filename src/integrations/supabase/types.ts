@@ -3688,6 +3688,8 @@ export type Database = {
           gross_weight: number | null
           haulier: string | null
           id: string
+          invoice_number: string | null
+          invoice_ref: string | null
           job_date: string | null
           job_number: string
           job_type: string | null
@@ -3723,6 +3725,8 @@ export type Database = {
           gross_weight?: number | null
           haulier?: string | null
           id?: string
+          invoice_number?: string | null
+          invoice_ref?: string | null
           job_date?: string | null
           job_number: string
           job_type?: string | null
@@ -3757,6 +3761,8 @@ export type Database = {
           gross_weight?: number | null
           haulier?: string | null
           id?: string
+          invoice_number?: string | null
+          invoice_ref?: string | null
           job_date?: string | null
           job_number?: string
           job_type?: string | null
@@ -13829,6 +13835,10 @@ export type Database = {
       }
     }
     Functions: {
+      apply_job_invoice_numbers: {
+        Args: { _rows: Json; _source: string }
+        Returns: Json
+      }
       can_access_payroll: { Args: { _user_id: string }; Returns: boolean }
       can_manage_company_pl_access: {
         Args: { _user_id?: string }
@@ -13859,6 +13869,7 @@ export type Database = {
       }
       create_toolbox_talk_version: { Args: { _talk_id: string }; Returns: Json }
       crm_match_customer_by_email: { Args: { _email: string }; Returns: string }
+      data_hub_job_net: { Args: { _raw: Json }; Returns: number }
       dispatch_monthly_ceo_report: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -13901,6 +13912,28 @@ export type Database = {
         }[]
       }
       get_dashboard_summary: { Args: { _day?: string }; Returns: Json }
+      get_historical_invoice_jobs: {
+        Args: { _invoice_number: string }
+        Returns: {
+          account_code: string
+          container_type: string
+          customer: string
+          ewc: string
+          id: string
+          invoice_ref: string
+          job_date: string
+          job_number: string
+          job_type: string
+          movement_type: string
+          net: number
+          order_no: string
+          postcode: string
+          site: string
+          source: string
+          waste_description: string
+          weight_t: number
+        }[]
+      }
       get_midweigh_container_types: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -14020,6 +14053,27 @@ export type Database = {
           p_source: string
         }
         Returns: undefined
+      }
+      search_historical_invoices: {
+        Args: {
+          _from?: string
+          _limit?: number
+          _offset?: number
+          _q?: string
+          _source?: string
+          _to?: string
+        }
+        Returns: {
+          customers: string[]
+          first_date: string
+          invoice_number: string
+          invoice_refs: string[]
+          job_count: number
+          last_date: string
+          net_total: number
+          sources: string[]
+          total_count: number
+        }[]
       }
       search_recent_booking_sites: {
         Args: { p_customer?: string; p_limit?: number; p_query?: string }
@@ -14143,6 +14197,7 @@ export type Database = {
         Args: { _user_id: string; _version_id: string }
         Returns: boolean
       }
+      text_to_numeric_or_null: { Args: { _v: string }; Returns: number }
       user_has_reconomy_membership: {
         Args: { _user_id: string }
         Returns: boolean

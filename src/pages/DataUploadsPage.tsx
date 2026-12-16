@@ -29,6 +29,8 @@ import { LiveUploadsPanel } from "@/components/data-uploads/LiveUploadsPanel";
 import { PodsPanel } from "@/components/data-uploads/PodsPanel";
 import { JobWtnDocuments } from "@/components/wtn";
 import { keepCorrectedWaste, rowNeedsWrite } from "@/lib/upload-diff";
+import { invoiceFromUploadRow, realignShiftedMidweighRow } from "@/lib/historical-invoices";
+import { InvoiceNumberUpload } from "@/components/data-hub/InvoiceNumberUpload";
 import { formatEwc, standardWasteName } from "@/lib/waste-streams";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -57,6 +59,8 @@ type DataHubJobRow = {
   gross_weight?: number | null;
   tare_weight?: number | null;
   linked_skip_job?: string | null;
+  invoice_number?: string | null;
+  invoice_ref?: string | null;
   raw: Record<string, unknown>;
 };
 
@@ -541,7 +545,13 @@ const DataUploadsPage = () => {
     const rows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: null });
 
     const mapped: DataHubJobRow[] = [];
-    for (const r of rows) {
+    for (const uploaded of rows) {
+      // Midweigh rows with no EWC description export one column out of line; put them back.
+      const aligned = source === "midweigh" ? realignShiftedMidweighRow(uploaded) : uploaded;
+      // The invoice number is kept in its own fields, not in the stored copy of the row,
+      // so adding the INV column to an export does not rewrite every unchanged job.
+      const invoice = invoiceFromUploadRow(aligned);
+      const { INV: _inv, ...r } = aligned as Record<string, any>;
       // For Skiptrak uploads, skip rows where Status = 'V' (voided)
       if (source === "skiptrak") {
         const statusVal = getFirstMatchingValue(r, ["Status", "status"]);
@@ -679,6 +689,8 @@ const DataUploadsPage = () => {
         linked_skip_job: toCleanString(
           getFirstMatchingValue(r, ["Skip job", "Skip Job", "Skip job no", "linked_skip_job"]),
         ),
+        invoice_number: invoice?.invoice_number ?? null,
+        invoice_ref: invoice?.invoice_ref ?? null,
         raw: r,
       });
     }
@@ -772,7 +784,7 @@ const DataUploadsPage = () => {
         const existingByJob = new Map<string, ExistingJobFields>();
         const { data: existing, error: fetchError } = await supabase
           .from("data_hub_jobs")
-          .select("job_number,customer,site,ewc,waste_description,category,movement_type,container_type,job_type,weight_t,vehicle_registration,job_date,driver,tipping_location,account_code,haulier,carrier_number,gross_weight,tare_weight,linked_skip_job,raw,waste_corrected_at")
+          .select("job_number,customer,site,ewc,waste_description,category,movement_type,container_type,job_type,weight_t,vehicle_registration,job_date,driver,tipping_location,account_code,haulier,carrier_number,gross_weight,tare_weight,linked_skip_job,invoice_number,invoice_ref,raw,waste_corrected_at")
           .in("job_number", jobNumbers)
           .eq("source", source);
         
@@ -802,6 +814,8 @@ const DataUploadsPage = () => {
             gross_weight: j.gross_weight ?? (existingRow as any)?.gross_weight ?? null,
             tare_weight: j.tare_weight ?? (existingRow as any)?.tare_weight ?? null,
             linked_skip_job: j.linked_skip_job ?? (existingRow as any)?.linked_skip_job ?? null,
+            invoice_number: j.invoice_number ?? (existingRow as any)?.invoice_number ?? null,
+            invoice_ref: j.invoice_ref ?? (existingRow as any)?.invoice_ref ?? null,
           } satisfies DataHubJobRow, existingRow);
         });
 
@@ -1120,6 +1134,8 @@ const DataUploadsPage = () => {
               </CardContent>
             </Card>
           </div>
+
+          <InvoiceNumberUpload canUpload={canUpload} onDone={() => { loadJobs(); }} />
 
           <div className="grid lg:grid-cols-2 gap-6">
             <ArchivedJobsPanel

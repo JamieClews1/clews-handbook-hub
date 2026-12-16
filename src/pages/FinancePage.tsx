@@ -6,12 +6,16 @@ import FinanceDashboard from "@/components/finance/FinanceDashboard";
 import InvoicesTab from "@/components/finance/InvoicesTab";
 import FinanceSettingsTab from "@/components/finance/FinanceSettingsTab";
 import ReadyToInvoiceTab from "@/components/finance/ReadyToInvoiceTab";
+import HistoricalInvoicesTab from "@/components/finance/HistoricalInvoicesTab";
+import { useSearchParams } from "react-router-dom";
 
 
 
 
 export default function FinancePage() {
   const { canAccess, loading } = useFinanceAccess();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") ?? "dashboard";
 
 
   if (loading) {
@@ -33,11 +37,22 @@ export default function FinancePage() {
     <div className="mx-auto max-w-screen-2xl space-y-6 p-6">
       <PageHeading title="Finance" description="Invoicing, payments and accounts package sync" />
 
-      <Tabs defaultValue="dashboard">
+      <Tabs
+        value={tab}
+        onValueChange={(v) =>
+          setParams((prev) => {
+            const next = new URLSearchParams();
+            if (v !== "dashboard") next.set("tab", v);
+            void prev;
+            return next;
+          })
+        }
+      >
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="ready">Ready to invoice</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          <TabsTrigger value="historical">Historical invoices</TabsTrigger>
           <TabsTrigger value="settings">Settings &amp; Sage</TabsTrigger>
         </TabsList>
         <TabsContent value="dashboard" className="mt-4">
@@ -48,6 +63,9 @@ export default function FinancePage() {
         </TabsContent>
         <TabsContent value="invoices" className="mt-4">
           <InvoicesTab />
+        </TabsContent>
+        <TabsContent value="historical" className="mt-4">
+          <HistoricalInvoicesTab />
         </TabsContent>
         <TabsContent value="settings" className="mt-4">
           <FinanceSettingsTab />
