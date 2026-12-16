@@ -3,6 +3,7 @@ import { fmtDate, money } from "./finance";
 import { hexToRgb, resolveTemplate, type InvoiceTemplate } from "./invoice-template";
 import type { CompanyBranding } from "./invoice-pdf";
 import {
+  historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
   historicalJobDescription,
   historicalJobTonnes,
@@ -69,6 +70,7 @@ export function buildHistoricalInvoicePdf(
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const totals = historicalInvoiceTotals(jobs);
+  const chargeBreakdown = historicalInvoiceChargeBreakdown(jobs);
 
   let y = 18;
   let logoBottom = 0;
@@ -175,30 +177,39 @@ export function buildHistoricalInvoicePdf(
   });
   y = Math.max(y, orderY) + 6;
 
-  const col = { date: M, job: 33, desc: 58, po: 132, wt: 174, net: pageW - M };
+  const col = { date: M, job: 32, desc: 62, haulage: 136, waste: 156, added: 174, net: pageW - M };
   const header = () => {
     doc.setFillColor(accent[0], accent[1], accent[2]);
     doc.rect(M - 2, y - 4.5, pageW - 2 * M + 4, 7, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
+    doc.setFontSize(7.2);
     doc.text("Date", col.date, y);
     doc.text("Job / ticket", col.job, y);
-    doc.text("Description", col.desc, y);
-    doc.text("Order no.", col.po, y);
-    doc.text("Tonnes", col.wt, y, { align: "right" });
+    doc.text("Description / order / weight", col.desc, y);
+    doc.text("Haulage", col.haulage, y, { align: "right" });
+    doc.text("Cost of waste", col.waste, y, { align: "right" });
+    doc.text("Added items", col.added, y, { align: "right" });
     doc.text("Net", col.net, y, { align: "right" });
     doc.setTextColor(0, 0, 0);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    doc.setFontSize(7.4);
     y += 7;
   };
   header();
 
   jobs.forEach((j, i) => {
-    const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 70) as string[];
-    const po = doc.splitTextToSize(j.order_no || "", 24) as string[];
-    const rowH = Math.max(5.5, Math.max(desc.length, po.length) * 4 + 1.5);
+    const tonnes = historicalJobTonnes(j);
+    const jobLines = [
+      `${j.source === "midweigh" ? "MW" : "ST"} ${j.job_number}`,
+      ...j.weighbridge_tickets.map((ticket) => `Weighbridge ${ticket}`),
+    ].flatMap((line) => doc.splitTextToSize(line, 26) as string[]);
+    const detail = [
+      historicalJobDescription(j) || "—",
+      [j.order_no ? `Order: ${j.order_no}` : "", tonnes == null ? "" : `Weight: ${tonnes.toFixed(3)} t`].filter(Boolean).join(" · "),
+    ].filter(Boolean).join("\n");
+    const desc = doc.splitTextToSize(detail, 46) as string[];
+    const rowH = Math.max(6.5, Math.max(desc.length, jobLines.length) * 3.8 + 2);
     if (y + rowH > pageH - 22) {
       doc.addPage();
       y = 20;
@@ -209,16 +220,16 @@ export function buildHistoricalInvoicePdf(
       doc.rect(M - 2, y - 4, pageW - 2 * M + 4, rowH, "F");
     }
     doc.text(fmtDate(j.job_date), col.date, y);
-    doc.text(`${j.source === "midweigh" ? "MW" : "ST"} ${j.job_number}`, col.job, y);
+    doc.text(jobLines, col.job, y);
     doc.text(desc, col.desc, y);
-    doc.text(po, col.po, y);
-    const tonnes = historicalJobTonnes(j);
-    doc.text(tonnes == null ? "" : tonnes.toFixed(3), col.wt, y, { align: "right" });
+    doc.text(j.haulage == null ? "—" : money(j.haulage), col.haulage, y, { align: "right" });
+    doc.text(j.waste == null ? "—" : money(j.waste), col.waste, y, { align: "right" });
+    doc.text(j.added == null ? "—" : money(j.added), col.added, y, { align: "right" });
     doc.text(j.net == null ? "—" : money(j.net), col.net, y, { align: "right" });
     y += rowH;
   });
 
-  if (y > pageH - 60) {
+  if (y > pageH - 85) {
     doc.addPage();
     y = 20;
   }
@@ -235,6 +246,10 @@ export function buildHistoricalInvoicePdf(
     doc.setTextColor(0, 0, 0);
     y += bold ? 7 : 5.5;
   };
+  totalRow("Haulage", money(chargeBreakdown.haulage));
+  totalRow("Cost of waste", money(chargeBreakdown.waste));
+  totalRow("Added items", money(chargeBreakdown.added));
+  if (Math.abs(chargeBreakdown.unsplit) >= 0.01) totalRow("Charges without split", money(chargeBreakdown.unsplit));
   totalRow("Subtotal (net)", money(totals.net));
   totalRow(`VAT @ ${totals.vatRate}%`, money(totals.vat));
   totalRow("Total", money(totals.gross), true);

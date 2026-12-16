@@ -116,6 +116,10 @@ export interface HistoricalInvoiceJob {
   weight_t: number | null;
   order_no: string | null;
   net: number | null;
+  haulage: number | null;
+  waste: number | null;
+  added: number | null;
+  weighbridge_tickets: string[];
   invoice_ref: string | null;
 }
 
@@ -126,6 +130,34 @@ export function historicalInvoiceTotals(jobs: Pick<HistoricalInvoiceJob, "net">[
   const net = round2(jobs.reduce((s, j) => s + Number(j.net ?? 0), 0));
   const vat = round2((net * vatRate) / 100);
   return { net, vat, gross: round2(net + vat), vatRate, unpriced: jobs.filter((j) => j.net == null).length };
+}
+
+/** Invoice charge split; older rows without an added-cost column remain explicitly unsplit. */
+export function historicalInvoiceChargeBreakdown(
+  jobs: Pick<HistoricalInvoiceJob, "net" | "haulage" | "waste" | "added">[],
+) {
+  const sum = (key: "haulage" | "waste" | "added") => round2(jobs.reduce((s, j) => s + Number(j[key] ?? 0), 0));
+  const haulage = sum("haulage");
+  const waste = sum("waste");
+  const added = sum("added");
+  const net = round2(jobs.reduce((s, j) => s + Number(j.net ?? 0), 0));
+  return { haulage, waste, added, unsplit: round2(net - haulage - waste - added) };
+}
+
+/** Recorded weighbridge ticket(s): a Midweigh line is itself the ticket; Skiptrak carries its ticket reference. */
+export function historicalJobWeighbridgeTickets(
+  job: Pick<HistoricalInvoiceJob, "source" | "job_number">,
+  raw?: unknown,
+  linkedTickets: string[] = [],
+): string[] {
+  const recorded = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? String((raw as Record<string, unknown>)["Weighbridge"] ?? "").trim().replace(/\.0+$/, "")
+    : "";
+  return Array.from(new Set([
+    ...(job.source === "midweigh" ? [job.job_number] : []),
+    ...(job.source === "skiptrak" && recorded && recorded !== "0" && !/^n\/?a$/i.test(recorded) ? [recorded] : []),
+    ...linkedTickets.map((t) => String(t).trim()),
+  ].filter(Boolean)));
 }
 
 /** Weight in tonnes: Skiptrak records tonnes, Midweigh records kilograms. */

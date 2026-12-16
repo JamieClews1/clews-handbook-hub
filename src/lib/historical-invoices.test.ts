@@ -2,8 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   detectInvoiceFileSource,
+  historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
   historicalJobTonnes,
+  historicalJobWeighbridgeTickets,
   invoicePairsFromRows,
   jobBelongsToPortalSites,
   parseInvoiceRef,
@@ -70,6 +72,30 @@ describe("historical invoice reprint", () => {
   it("shows Midweigh kilograms as tonnes and leaves Skiptrak tonnes alone", () => {
     assert.equal(historicalJobTonnes({ source: "midweigh", weight_t: 3980 }), 3.98);
     assert.equal(historicalJobTonnes({ source: "skiptrak", weight_t: 10.06 }), 10.06);
+  });
+
+  it("breaks invoice 1540508 into £350 haulage, £1,536.60 waste and £14.85 added items", () => {
+    const split = historicalInvoiceChargeBreakdown([
+      { net: 1129.45, haulage: 130, waste: 994.5, added: 4.95 },
+      { net: 462.05, haulage: 110, waste: 347.1, added: 4.95 },
+      { net: 309.95, haulage: 110, waste: 195, added: 4.95 },
+    ]);
+    assert.deepEqual(split, { haulage: 350, waste: 1536.6, added: 14.85, unsplit: 0 });
+  });
+
+  it("keeps a charge without an added-cost column in the unsplit value", () => {
+    assert.deepEqual(
+      historicalInvoiceChargeBreakdown([{ net: 305, haulage: 110, waste: null, added: null }]),
+      { haulage: 110, waste: 0, added: 0, unsplit: 195 },
+    );
+  });
+
+  it("uses the Skiptrak weighbridge reference and a Midweigh ticket's own number", () => {
+    assert.deepEqual(
+      historicalJobWeighbridgeTickets({ source: "skiptrak", job_number: "52642" }, { Weighbridge: "87517" }),
+      ["87517"],
+    );
+    assert.deepEqual(historicalJobWeighbridgeTickets({ source: "midweigh", job_number: "87553" }), ["87553"]);
   });
 });
 

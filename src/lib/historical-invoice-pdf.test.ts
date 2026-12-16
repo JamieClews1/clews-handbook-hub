@@ -13,7 +13,21 @@ const company = {
   bank_account_number: "12345678",
 };
 const job = (job_number: string, order_no: string | null, site = "Evri limited") =>
-  ({ id: job_number, source: "skiptrak", job_number, job_date: "2026-11-16", customer: "SUEZ RECYCLING", account_code: "SUE01", site, order_no, net: 100 }) as any;
+  ({
+    id: job_number,
+    source: "skiptrak",
+    job_number,
+    job_date: "2026-11-16",
+    customer: "SUEZ RECYCLING",
+    account_code: "SUE01",
+    site,
+    order_no,
+    net: 100,
+    haulage: 20,
+    waste: 75,
+    added: 5,
+    weighbridge_tickets: [job_number === "52642" ? "87517" : "87521"],
+  }) as any;
 
 describe("invoice company and customer details", () => {
   it("prints the company's usual details and never its bank details", () => {
@@ -42,6 +56,14 @@ describe("invoice company and customer details", () => {
     const doc = buildHistoricalInvoicePdf("1540508", [job("52642", "COV392220"), job("52643", "COV392417")], company, null, "customer", "Suez UK");
     const text = JSON.stringify((doc as any).internal.pages);
     for (const expected of ["Customer order numbers", "COV392220, COV392417", "Suez UK", "Site: Evri limited", "Registered office"]) {
+      assert.ok(text.includes(expected), expected);
+    }
+  });
+
+  it("prints each weighbridge ticket and the haulage, waste and added-item values", () => {
+    const doc = buildHistoricalInvoicePdf("1540508", [job("52642", "COV392220")], company, null, "customer", "Suez UK");
+    const text = JSON.stringify((doc as any).internal.pages);
+    for (const expected of ["Weighbridge 87517", "Haulage", "Cost of waste", "Added items", "£20.00", "£75.00", "£5.00"]) {
       assert.ok(text.includes(expected), expected);
     }
   });

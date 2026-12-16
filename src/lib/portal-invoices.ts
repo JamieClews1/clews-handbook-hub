@@ -1,14 +1,16 @@
 // Customer portal invoices: invoiced jobs for the customer's own sites, grouped by invoice number.
 import { jobCharges } from "@/lib/portal-job-charges";
-import { historicalInvoiceTotals, type HistoricalInvoiceJob } from "@/lib/historical-invoices";
+import { historicalInvoiceTotals, historicalJobWeighbridgeTickets, type HistoricalInvoiceJob } from "@/lib/historical-invoices";
 
 export const PORTAL_INVOICE_JOB_COLUMNS =
   "id, source, job_number, job_date, customer, account_code, site, postcode, movement_type, job_type, container_type, waste_description, ewc, weight_t, order_number_override, invoice_number, invoice_ref, raw";
 
 /** A stored job row as the customer-facing invoice line (charges and order number from the uploaded row). */
-export function portalInvoiceJob(j: any): HistoricalInvoiceJob {
+export function portalInvoiceJob(j: any, linkedWeighbridgeTickets: string[] = []): HistoricalInvoiceJob {
   const charges = jobCharges(j.raw);
   const rawOrder = j.raw && typeof j.raw === "object" ? String(j.raw["Order No"] ?? "").trim() : "";
+  const midweigh = j.source === "midweigh";
+  const net = charges.total ?? j.net ?? (charges.haulage != null ? charges.haulage + (charges.added ?? 0) : null);
   return {
     id: j.id,
     source: j.source,
@@ -24,8 +26,12 @@ export function portalInvoiceJob(j: any): HistoricalInvoiceJob {
     waste_description: j.waste_description,
     ewc: j.ewc,
     weight_t: j.weight_t,
-    order_no: (j.order_number_override ?? "").trim() || rawOrder || null,
-    net: charges.total ?? (charges.haulage != null ? charges.haulage + (charges.added ?? 0) : null),
+    order_no: (j.order_number_override ?? j.order_no ?? "").trim() || rawOrder || null,
+    net,
+    haulage: midweigh ? 0 : charges.haulage ?? (charges.added != null ? 0 : null),
+    waste: midweigh ? charges.total : charges.waste,
+    added: midweigh ? 0 : charges.added,
+    weighbridge_tickets: historicalJobWeighbridgeTickets(j, j.raw, linkedWeighbridgeTickets),
     invoice_ref: j.invoice_ref,
   };
 }

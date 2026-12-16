@@ -10,10 +10,13 @@ import { useToast } from "@/hooks/use-toast";
 import { fmtDate, money } from "@/lib/finance";
 import { PORTAL_INVOICE_JOB_COLUMNS, portalInvoiceJob } from "@/lib/portal-invoices";
 import { portalInvoicePdf } from "@/lib/portal-invoice-document";
+import { fetchLinkedWeighbridgeTickets } from "@/lib/invoice-weighbridge-tickets";
 import {
+  historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
   historicalJobDescription,
   historicalJobTonnes,
+  historicalJobWeighbridgeTickets,
   jobBelongsToPortalSites,
   parseInvoiceRef,
   type HistoricalInvoiceJob,
@@ -52,9 +55,11 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
         .order("job_number", { ascending: true })
         .limit(1000);
       if (error) throw error;
-      const jobs: HistoricalInvoiceJob[] = ((data ?? []) as any[])
-        .filter((j) => jobBelongsToPortalSites(j, sites))
-        .map(portalInvoiceJob);
+      const visible = ((data ?? []) as any[]).filter((j) => jobBelongsToPortalSites(j, sites));
+      const linkedTickets = await fetchLinkedWeighbridgeTickets(
+        visible.filter((j) => j.source === "skiptrak" && historicalJobWeighbridgeTickets(j, j.raw).length === 0).map((j) => j.job_number),
+      );
+      const jobs: HistoricalInvoiceJob[] = visible.map((j) => portalInvoiceJob(j, linkedTickets.get(j.job_number) ?? []));
       setResult({ invoice, jobs });
     } catch (e: any) {
       toast({ title: "Invoice search failed", description: e?.message ?? "Please try again.", variant: "destructive" });
@@ -73,6 +78,7 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
 
   const jobs = result?.jobs ?? [];
   const totals = historicalInvoiceTotals(jobs);
+  const chargeBreakdown = historicalInvoiceChargeBreakdown(jobs);
 
   const downloadPdf = async () => {
     if (!result) return;
@@ -95,25 +101,33 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
       ["Customer", customerName],
       ["Invoice No.", result.invoice],
       [],
-      ["Date", "Job No.", "Type", "Site", "Description", "Order No.", "EWC", "Weight (t)", "Net (£)"],
+      ["Date", "Job No.", "Weighbridge ticket", "Type", "Site", "Description", "Order No.", "EWC", "Weight (t)", "Haulage (£)", "Cost of waste (£)", "Added items (£)", "Net (£)"],
       ...jobs.map((j) => [
         fmtDate(j.job_date),
         j.job_number,
+        j.weighbridge_tickets.join(", "),
         j.source === "midweigh" ? "Weighbridge" : "Skip",
         j.site ?? "",
         historicalJobDescription({ ...j, site: null }),
         j.order_no ?? "",
         j.ewc ?? "",
         historicalJobTonnes(j) ?? "",
+        j.haulage ?? "",
+        j.waste ?? "",
+        j.added ?? "",
         j.net ?? "",
       ]),
       [],
-      ["", "", "", "", "", "", "", "Net", totals.net],
-      ["", "", "", "", "", "", "", `VAT at ${totals.vatRate}%`, totals.vat],
-      ["", "", "", "", "", "", "", "Total", totals.gross],
+      ["Haulage", chargeBreakdown.haulage],
+      ["Cost of waste", chargeBreakdown.waste],
+      ["Added items", chargeBreakdown.added],
+      ...(Math.abs(chargeBreakdown.unsplit) >= 0.01 ? [["Charges without split", chargeBreakdown.unsplit]] : []),
+      ["Net", totals.net],
+      [`VAT at ${totals.vatRate}%`, totals.vat],
+      ["Total", totals.gross],
     ];
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{ wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 28 }, { wch: 40 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 12 }];
+    ws["!cols"] = [{ wch: 12 }, { wch: 12 }, { wch: 20 }, { wch: 13 }, { wch: 28 }, { wch: 40 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 12 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Invoice report");
     XLSX.writeFile(wb, `Invoice_Report_${fileSafe(result.invoice)}.xlsx`);
@@ -184,10 +198,14 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>Job No.</TableHead>
+                  <TableHead>Weighbridge ticket</TableHead>
                   <TableHead>Site</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Order No.</TableHead>
                   <TableHead className="text-right">Weight (t)</TableHead>
+                  <TableHead className="text-right">Haulage (£)</TableHead>
+                  <TableHead className="text-right">Cost of waste (£)</TableHead>
+                  <TableHead className="text-right">Added items (£)</TableHead>
                   <TableHead className="text-right">Net (£)</TableHead>
                 </TableRow>
               </TableHeader>
@@ -198,10 +216,14 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
                     <TableRow key={j.id}>
                       <TableCell className="whitespace-nowrap">{fmtDate(j.job_date)}</TableCell>
                       <TableCell className="font-mono text-sm">{j.job_number}</TableCell>
+                      <TableCell className="font-mono text-sm">{j.weighbridge_tickets.join(", ") || "-"}</TableCell>
                       <TableCell>{j.site ?? "-"}</TableCell>
                       <TableCell>{historicalJobDescription({ ...j, site: null }) || "-"}</TableCell>
                       <TableCell className="font-mono text-sm">{j.order_no ?? "-"}</TableCell>
                       <TableCell className="text-right tabular-nums">{tonnes == null ? "-" : tonnes.toFixed(3)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{j.haulage == null ? "-" : money(j.haulage)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{j.waste == null ? "-" : money(j.waste)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{j.added == null ? "-" : money(j.added)}</TableCell>
                       <TableCell className="text-right tabular-nums">{j.net == null ? "-" : money(j.net)}</TableCell>
                     </TableRow>
                   );
@@ -209,7 +231,19 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
               </TableBody>
             </Table>
           </div>
-          <dl className="ml-auto grid w-64 grid-cols-2 gap-y-1 text-sm">
+          <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Haulage</dt>
+            <dd className="text-right tabular-nums">{money(chargeBreakdown.haulage)}</dd>
+            <dt className="text-muted-foreground">Cost of waste</dt>
+            <dd className="text-right tabular-nums">{money(chargeBreakdown.waste)}</dd>
+            <dt className="text-muted-foreground">Added items</dt>
+            <dd className="text-right tabular-nums">{money(chargeBreakdown.added)}</dd>
+            {Math.abs(chargeBreakdown.unsplit) >= 0.01 && (
+              <>
+                <dt className="text-muted-foreground">Charges without split</dt>
+                <dd className="text-right tabular-nums">{money(chargeBreakdown.unsplit)}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Net</dt>
             <dd className="text-right tabular-nums">{money(totals.net)}</dd>
             <dt className="text-muted-foreground">VAT at {totals.vatRate}%</dt>

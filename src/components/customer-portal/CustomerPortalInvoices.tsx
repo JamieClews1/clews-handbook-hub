@@ -14,7 +14,8 @@ import { OrderFileViewer, type OrderFileToView } from "@/components/orders/Order
 import { printFile } from "@/lib/print-file";
 import { portalInvoicePdf } from "@/lib/portal-invoice-document";
 import { groupPortalInvoices, PORTAL_INVOICE_JOB_COLUMNS, portalInvoiceJob, type PortalInvoice } from "@/lib/portal-invoices";
-import { historicalJobDescription, jobBelongsToPortalSites, type PortalSiteMapping } from "@/lib/historical-invoices";
+import { historicalInvoiceChargeBreakdown, historicalJobDescription, historicalJobWeighbridgeTickets, jobBelongsToPortalSites, type PortalSiteMapping } from "@/lib/historical-invoices";
+import { fetchLinkedWeighbridgeTickets } from "@/lib/invoice-weighbridge-tickets";
 
 interface Props {
   customerId: string;
@@ -70,8 +71,14 @@ async function fetchInvoicedJobs(sites: PortalSiteMapping[], since: string | nul
   if (customersOnly.length > 0) await read((q) => q.in("customer", customersOnly).is("site", null));
   const seen = new Set<string>();
   const mine = rows.filter((j) => !seen.has(j.id) && seen.add(j.id) && jobBelongsToPortalSites(j, sites));
+  const linkedTickets = await fetchLinkedWeighbridgeTickets(
+    mine.filter((j) => j.source === "skiptrak" && historicalJobWeighbridgeTickets(j, j.raw).length === 0).map((j) => j.job_number),
+  );
   return {
-    invoices: groupPortalInvoices(mine.map((j) => ({ invoice_number: j.invoice_number as string, job: portalInvoiceJob(j) }))),
+    invoices: groupPortalInvoices(mine.map((j) => ({
+      invoice_number: j.invoice_number as string,
+      job: portalInvoiceJob(j, linkedTickets.get(j.job_number) ?? []),
+    }))),
     truncated,
   };
 }
@@ -248,6 +255,7 @@ export function CustomerPortalInvoices({ customerId, customerName, accessibleSit
           const papers = paperwork[inv.invoice];
           const isOpen = open === inv.invoice;
           const printKey = `invoice-${inv.invoice}`;
+          const charges = historicalInvoiceChargeBreakdown(inv.jobs);
           return (
             <li key={inv.invoice} className="rounded-lg border bg-card" data-testid={`invoice-card-${inv.invoice}`}>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
@@ -270,6 +278,18 @@ export function CustomerPortalInvoices({ customerId, customerName, accessibleSit
                   <p className="text-sm text-muted-foreground">{inv.sites.slice(0, 3).join(", ")}{inv.sites.length > 3 ? ` +${inv.sites.length - 3} more` : ""}</p>
                 </div>
                 <dl className="grid grid-cols-[auto_auto] gap-x-4 text-sm tabular-nums">
+                  <dt className="text-muted-foreground">Haulage</dt>
+                  <dd className="text-right">{money(charges.haulage)}</dd>
+                  <dt className="text-muted-foreground">Cost of waste</dt>
+                  <dd className="text-right">{money(charges.waste)}</dd>
+                  <dt className="text-muted-foreground">Added items</dt>
+                  <dd className="text-right">{money(charges.added)}</dd>
+                  {Math.abs(charges.unsplit) >= 0.01 && (
+                    <>
+                      <dt className="text-muted-foreground">Charges without split</dt>
+                      <dd className="text-right">{money(charges.unsplit)}</dd>
+                    </>
+                  )}
                   <dt className="text-muted-foreground">Net</dt>
                   <dd className="text-right">{money(inv.totals.net)}</dd>
                   <dt className="text-muted-foreground">VAT {inv.totals.vatRate}%</dt>

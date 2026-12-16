@@ -14,10 +14,14 @@ import { useToast } from "@/hooks/use-toast";
 import { fmtDate, money } from "@/lib/finance";
 import { fetchCompanyBranding, fetchFinanceSettings } from "@/lib/invoice-service";
 import { buildHistoricalInvoicePdf } from "@/lib/historical-invoice-pdf";
+import { portalInvoiceJob } from "@/lib/portal-invoices";
+import { fetchLinkedWeighbridgeTickets } from "@/lib/invoice-weighbridge-tickets";
 import {
+  historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
   historicalJobDescription,
   historicalJobTonnes,
+  historicalJobWeighbridgeTickets,
   sourceLabel,
   type HistoricalInvoiceJob,
 } from "@/lib/historical-invoices";
@@ -54,9 +58,18 @@ function SourceBadges({ sources }: { sources: string[] | null }) {
 }
 
 async function fetchInvoiceJobs(invoiceNumber: string): Promise<HistoricalInvoiceJob[]> {
-  const { data, error } = await (supabase as any).rpc("get_historical_invoice_jobs", { _invoice_number: invoiceNumber });
-  if (error) throw error;
-  return (data ?? []) as HistoricalInvoiceJob[];
+  const [result, rawResult] = await Promise.all([
+    (supabase as any).rpc("get_historical_invoice_jobs", { _invoice_number: invoiceNumber }),
+    supabase.from("data_hub_jobs").select("id, raw").eq("invoice_number", invoiceNumber),
+  ]);
+  if (result.error) throw result.error;
+  if (rawResult.error) throw rawResult.error;
+  const rawById = new Map((rawResult.data ?? []).map((r) => [r.id, r.raw]));
+  const rows = ((result.data ?? []) as any[]).map((j) => ({ ...j, raw: rawById.get(j.id) }));
+  const linkedTickets = await fetchLinkedWeighbridgeTickets(
+    rows.filter((j) => j.source === "skiptrak" && historicalJobWeighbridgeTickets(j, j.raw).length === 0).map((j) => j.job_number),
+  );
+  return rows.map((j) => portalInvoiceJob(j, linkedTickets.get(j.job_number) ?? []));
 }
 
 export async function reprintHistoricalInvoice(invoiceNumber: string, jobs?: HistoricalInvoiceJob[]) {
@@ -123,6 +136,7 @@ export function HistoricalInvoicesTab() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const jobs = detail.data ?? [];
   const totals = historicalInvoiceTotals(jobs);
+  const chargeBreakdown = historicalInvoiceChargeBreakdown(jobs);
   const detailSources = Array.from(new Set(jobs.map((j) => j.source)));
   const detailCustomers = Array.from(new Set(jobs.map((j) => j.customer).filter(Boolean))) as string[];
   const detailRefs = Array.from(new Set(jobs.map((j) => j.invoice_ref).filter(Boolean))) as string[];
@@ -305,7 +319,7 @@ export function HistoricalInvoicesTab() {
       </Card>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && update({ invoice: null }, false)}>
-        <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] w-[96vw] max-w-7xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invoice {open}</DialogTitle>
             <DialogDescription>
@@ -341,9 +355,13 @@ export function HistoricalInvoicesTab() {
                     <TableHead>Date</TableHead>
                     <TableHead>Source</TableHead>
                     <TableHead>Job / ticket</TableHead>
+                    <TableHead>Weighbridge ticket</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>PO</TableHead>
                     <TableHead className="text-right">Tonnes</TableHead>
+                    <TableHead className="text-right">Haulage</TableHead>
+                    <TableHead className="text-right">Cost of waste</TableHead>
+                    <TableHead className="text-right">Added items</TableHead>
                     <TableHead className="text-right">Net</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -355,16 +373,32 @@ export function HistoricalInvoicesTab() {
                         <TableCell className="whitespace-nowrap">{fmtDate(j.job_date)}</TableCell>
                         <TableCell>{sourceLabel(j.source)}</TableCell>
                         <TableCell className="tabular-nums">{j.job_number}</TableCell>
+                        <TableCell className="tabular-nums">{j.weighbridge_tickets.join(", ") || "—"}</TableCell>
                         <TableCell>{historicalJobDescription(j) || "—"}</TableCell>
                         <TableCell>{j.order_no ?? "—"}</TableCell>
                         <TableCell className="text-right tabular-nums">{tonnes == null ? "—" : tonnes.toFixed(3)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{j.haulage == null ? "—" : money(j.haulage)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{j.waste == null ? "—" : money(j.waste)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{j.added == null ? "—" : money(j.added)}</TableCell>
                         <TableCell className="text-right tabular-nums">{j.net == null ? "—" : money(j.net)}</TableCell>
                       </TableRow>
                     );
                   })}
                 </TableBody>
               </Table>
-              <dl className="ml-auto grid w-64 grid-cols-2 gap-y-1 text-sm">
+              <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">Haulage</dt>
+                <dd className="text-right tabular-nums">{money(chargeBreakdown.haulage)}</dd>
+                <dt className="text-muted-foreground">Cost of waste</dt>
+                <dd className="text-right tabular-nums">{money(chargeBreakdown.waste)}</dd>
+                <dt className="text-muted-foreground">Added items</dt>
+                <dd className="text-right tabular-nums">{money(chargeBreakdown.added)}</dd>
+                {Math.abs(chargeBreakdown.unsplit) >= 0.01 && (
+                  <>
+                    <dt className="text-muted-foreground">Charges without split</dt>
+                    <dd className="text-right tabular-nums">{money(chargeBreakdown.unsplit)}</dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">Net</dt>
                 <dd className="text-right tabular-nums">{money(totals.net)}</dd>
                 <dt className="text-muted-foreground">VAT at {totals.vatRate}%</dt>

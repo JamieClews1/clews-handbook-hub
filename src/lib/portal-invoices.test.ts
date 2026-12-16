@@ -23,6 +23,28 @@ describe("customer portal invoices", () => {
     assert.deepEqual(inv.orderNos, ["PO1"]);
   });
 
+  it("shows job 52642's weighbridge ticket and exact charge split", () => {
+    const job = portalInvoiceJob({
+      id: "52642",
+      source: "skiptrak",
+      job_number: "52642",
+      raw: { Cost: 462.05, "Haulage Cost": 110, "Added cost": 4.95, Weighbridge: "87517" },
+    });
+    assert.equal(job.net, 462.05);
+    assert.equal(job.haulage, 110);
+    assert.equal(job.waste, 347.1);
+    assert.equal(job.added, 4.95);
+    assert.deepEqual(job.weighbridge_tickets, ["87517"]);
+  });
+
+  it("treats a Midweigh charge as waste and uses its own ticket number", () => {
+    const job = portalInvoiceJob({ id: "87553", source: "midweigh", job_number: "87553", raw: { Cost: 100 } });
+    assert.equal(job.haulage, 0);
+    assert.equal(job.waste, 100);
+    assert.equal(job.added, 0);
+    assert.deepEqual(job.weighbridge_tickets, ["87553"]);
+  });
+
   it("puts skip jobs and weighbridge tickets with the same number on one invoice", () => {
     const invoices = groupPortalInvoices([row("1600000", "53000", "2026-12-01", 100), row("1600000", "88000", "2026-12-02", 50, "midweigh")]);
     assert.equal(invoices.length, 1);
