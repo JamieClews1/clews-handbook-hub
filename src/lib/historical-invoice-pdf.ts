@@ -200,16 +200,16 @@ export function buildHistoricalInvoicePdf(
 
   jobs.forEach((j, i) => {
     const tonnes = historicalJobTonnes(j);
-    const jobLines = [
-      `${j.source === "midweigh" ? "MW" : "ST"} ${j.job_number}`,
-      ...j.weighbridge_tickets.map((ticket) => `Weighbridge ${ticket}`),
-    ].flatMap((line) => doc.splitTextToSize(line, 26) as string[]);
-    const detail = [
-      historicalJobDescription(j) || "—",
-      [j.order_no ? `Order: ${j.order_no}` : "", tonnes == null ? "" : `Weight: ${tonnes.toFixed(3)} t`].filter(Boolean).join(" · "),
-    ].filter(Boolean).join("\n");
-    const desc = doc.splitTextToSize(detail, 46) as string[];
-    const rowH = Math.max(6.5, Math.max(desc.length, jobLines.length) * 3.8 + 2);
+    const jobLines = doc.splitTextToSize(`${j.source === "midweigh" ? "MW" : "ST"} ${j.job_number}`, 26) as string[];
+    const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 46) as string[];
+    const orderLines = j.order_no ? doc.splitTextToSize(`Order: ${j.order_no}`, 46) as string[] : [];
+    const weightTicket = [
+      tonnes == null ? "" : `${tonnes.toFixed(3)} t`,
+      j.weighbridge_tickets.length ? `Weighbridge ticket ${j.weighbridge_tickets.join(", ")}` : "",
+    ].filter(Boolean).join(" · ");
+    const weightTicketLines = weightTicket ? doc.splitTextToSize(weightTicket, 46) as string[] : [];
+    const detailLineCount = desc.length + orderLines.length + weightTicketLines.length;
+    const rowH = Math.max(6.5, Math.max(detailLineCount, jobLines.length) * 3.8 + 2);
     if (y + rowH > pageH - 22) {
       doc.addPage();
       y = 20;
@@ -222,6 +222,18 @@ export function buildHistoricalInvoicePdf(
     doc.text(fmtDate(j.job_date), col.date, y);
     doc.text(jobLines, col.job, y);
     doc.text(desc, col.desc, y);
+    let detailY = y + desc.length * 3.8;
+    if (orderLines.length) {
+      doc.text(orderLines, col.desc, detailY);
+      detailY += orderLines.length * 3.8;
+    }
+    if (weightTicketLines.length) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(accent[0], accent[1], accent[2]);
+      doc.text(weightTicketLines, col.desc, detailY);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(0, 0, 0);
+    }
     doc.text(j.haulage == null ? "—" : money(j.haulage), col.haulage, y, { align: "right" });
     doc.text(j.waste == null ? "—" : money(j.waste), col.waste, y, { align: "right" });
     doc.text(j.added == null ? "—" : money(j.added), col.added, y, { align: "right" });

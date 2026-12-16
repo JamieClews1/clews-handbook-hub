@@ -23,6 +23,7 @@ const job = (job_number: string, order_no: string | null, site = "Evri limited")
     site,
     order_no,
     net: 100,
+    weight_t: 1.78,
     haulage: 20,
     waste: 75,
     added: 5,
@@ -60,10 +61,10 @@ describe("invoice company and customer details", () => {
     }
   });
 
-  it("prints each weighbridge ticket and the haulage, waste and added-item values", () => {
+  it("highlights the weighbridge ticket on the weight line and prints each charge value", () => {
     const doc = buildHistoricalInvoicePdf("1540508", [job("52642", "COV392220")], company, null, "customer", "Suez UK");
     const text = JSON.stringify((doc as any).internal.pages);
-    for (const expected of ["Weighbridge 87517", "Haulage", "Cost of waste", "Added items", "£20.00", "£75.00", "£5.00"]) {
+    for (const expected of ["1.780 t · Weighbridge ticket 87517", "Haulage", "Cost of waste", "Added items", "£20.00", "£75.00", "£5.00"]) {
       assert.ok(text.includes(expected), expected);
     }
   });
