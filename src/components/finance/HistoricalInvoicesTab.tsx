@@ -354,8 +354,8 @@ export function HistoricalInvoicesTab() {
                   <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>Source</TableHead>
-                    <TableHead>Job / ticket</TableHead>
-                    <TableHead>Weighbridge ticket</TableHead>
+                    <TableHead>Job</TableHead>
+                    <TableHead>WB</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>PO</TableHead>
                     <TableHead className="text-right">Tonnes</TableHead>
@@ -372,8 +372,8 @@ export function HistoricalInvoicesTab() {
                       <TableRow key={j.id}>
                         <TableCell className="whitespace-nowrap">{fmtDate(j.job_date)}</TableCell>
                         <TableCell>{sourceLabel(j.source)}</TableCell>
-                        <TableCell className="tabular-nums">{j.job_number}</TableCell>
-                        <TableCell className="tabular-nums">{j.weighbridge_tickets.join(", ") || "—"}</TableCell>
+                        <TableCell className="tabular-nums">JOB {j.job_number}</TableCell>
+                        <TableCell className="tabular-nums">{j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", ") || "—"}</TableCell>
                         <TableCell>{historicalJobDescription(j) || "—"}</TableCell>
                         <TableCell>{j.order_no ?? "—"}</TableCell>
                         <TableCell className="text-right tabular-nums">{tonnes == null ? "—" : tonnes.toFixed(3)}</TableCell>

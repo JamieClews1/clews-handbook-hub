@@ -61,11 +61,13 @@ describe("invoice company and customer details", () => {
     }
   });
 
-  it("highlights the weighbridge ticket on the weight line and prints each charge value", () => {
+  it("uses JOB and WB references and prints each charge value", () => {
     const doc = buildHistoricalInvoicePdf("1540508", [job("52642", "COV392220")], company, null, "customer", "Suez UK");
     const text = JSON.stringify((doc as any).internal.pages);
-    for (const expected of ["1.780 t · Weighbridge ticket 87517", "Haulage", "Cost of waste", "Added items", "£20.00", "£75.00", "£5.00"]) {
+    for (const expected of ["JOB 52642", "1.780 t · WB 87517", "Haulage", "Cost of waste", "Added items", "£20.00", "£75.00", "£5.00"]) {
       assert.ok(text.includes(expected), expected);
     }
+    assert.ok(!text.includes("ST 52642"));
+    assert.ok(!text.includes("Weighbridge ticket 87517"));
   });
 });

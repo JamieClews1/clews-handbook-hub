@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 import { fmtDate, money } from "./finance";
 import { hexToRgb, resolveTemplate, type InvoiceTemplate } from "./invoice-template";
 import type { CompanyBranding } from "./invoice-pdf";
@@ -185,7 +185,7 @@ export function buildHistoricalInvoicePdf(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.2);
     doc.text("Date", col.date, y);
-    doc.text("Job / ticket", col.job, y);
+    doc.text("Job", col.job, y);
     doc.text("Description / order / weight", col.desc, y);
     doc.text("Haulage", col.haulage, y, { align: "right" });
     doc.text("Cost of waste", col.waste, y, { align: "right" });
@@ -200,12 +200,12 @@ export function buildHistoricalInvoicePdf(
 
   jobs.forEach((j, i) => {
     const tonnes = historicalJobTonnes(j);
-    const jobLines = doc.splitTextToSize(`${j.source === "midweigh" ? "MW" : "ST"} ${j.job_number}`, 26) as string[];
+    const jobLines = doc.splitTextToSize(`JOB ${j.job_number}`, 26) as string[];
     const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 46) as string[];
     const orderLines = j.order_no ? doc.splitTextToSize(`Order: ${j.order_no}`, 46) as string[] : [];
     const weightTicket = [
       tonnes == null ? "" : `${tonnes.toFixed(3)} t`,
-      j.weighbridge_tickets.length ? `Weighbridge ticket ${j.weighbridge_tickets.join(", ")}` : "",
+      j.weighbridge_tickets.length ? j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", ") : "",
     ].filter(Boolean).join(" · ");
     const weightTicketLines = weightTicket ? doc.splitTextToSize(weightTicket, 46) as string[] : [];
     const detailLineCount = desc.length + orderLines.length + weightTicketLines.length;
@@ -272,8 +272,8 @@ export function buildHistoricalInvoicePdf(
   doc.setTextColor(90);
   const notes = [
     kind !== "copy"
-      ? `${report ? "Report" : "Copy"} produced on ${new Date().toLocaleDateString("en-GB")} listing the skip (ST) and weighbridge (MW) jobs on invoice ${invoiceNumber} for your sites.`
-      : `Copy invoice produced on ${new Date().toLocaleDateString("en-GB")} from the Skiptrak (ST) and Midweigh (MW) job records carrying invoice number ${invoiceNumber}.`,
+      ? `${report ? "Report" : "Copy"} produced on ${new Date().toLocaleDateString("en-GB")} listing the jobs on invoice ${invoiceNumber} for your sites.`
+      : `Copy invoice produced on ${new Date().toLocaleDateString("en-GB")} from the job records carrying invoice number ${invoiceNumber}.`,
     `Net amounts are the charges recorded on each job; VAT is calculated at ${totals.vatRate}%. The original invoice remains the definitive record.`,
     totals.unpriced ? `${totals.unpriced} job${totals.unpriced === 1 ? " has" : "s have"} no recorded charge and ${totals.unpriced === 1 ? "is" : "are"} not included in the totals.` : "",
   ].filter(Boolean);

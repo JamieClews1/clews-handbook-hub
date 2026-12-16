@@ -101,11 +101,11 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
       ["Customer", customerName],
       ["Invoice No.", result.invoice],
       [],
-      ["Date", "Job No.", "Weighbridge ticket", "Type", "Site", "Description", "Order No.", "EWC", "Weight (t)", "Haulage (£)", "Cost of waste (£)", "Added items (£)", "Net (£)"],
+      ["Date", "Job", "WB", "Type", "Site", "Description", "Order No.", "EWC", "Weight (t)", "Haulage (£)", "Cost of waste (£)", "Added items (£)", "Net (£)"],
       ...jobs.map((j) => [
         fmtDate(j.job_date),
-        j.job_number,
-        j.weighbridge_tickets.join(", "),
+        `JOB ${j.job_number}`,
+        j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", "),
         j.source === "midweigh" ? "Weighbridge" : "Skip",
         j.site ?? "",
         historicalJobDescription({ ...j, site: null }),
@@ -197,8 +197,8 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Job No.</TableHead>
-                  <TableHead>Weighbridge ticket</TableHead>
+                  <TableHead>Job</TableHead>
+                  <TableHead>WB</TableHead>
                   <TableHead>Site</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Order No.</TableHead>
@@ -215,8 +215,8 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
                   return (
                     <TableRow key={j.id}>
                       <TableCell className="whitespace-nowrap">{fmtDate(j.job_date)}</TableCell>
-                      <TableCell className="font-mono text-sm">{j.job_number}</TableCell>
-                      <TableCell className="font-mono text-sm">{j.weighbridge_tickets.join(", ") || "-"}</TableCell>
+                      <TableCell className="font-mono text-sm">JOB {j.job_number}</TableCell>
+                      <TableCell className="font-mono text-sm">{j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", ") || "-"}</TableCell>
                       <TableCell>{j.site ?? "-"}</TableCell>
                       <TableCell>{historicalJobDescription({ ...j, site: null }) || "-"}</TableCell>
                       <TableCell className="font-mono text-sm">{j.order_no ?? "-"}</TableCell>
