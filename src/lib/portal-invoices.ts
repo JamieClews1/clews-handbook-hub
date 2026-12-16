@@ -35,6 +35,7 @@ export interface PortalInvoice {
   jobs: HistoricalInvoiceJob[];
   from: string | null;
   to: string | null;
+  customers: string[];
   sites: string[];
   orderNos: string[];
   totals: ReturnType<typeof historicalInvoiceTotals>;
@@ -60,6 +61,7 @@ export function groupPortalInvoices(rows: { invoice_number: string; job: Histori
       jobs,
       from: dates[0] ?? null,
       to: dates[dates.length - 1] ?? null,
+      customers: uniq(jobs.map((j) => j.customer)),
       sites: uniq(jobs.map((j) => j.site)),
       orderNos: uniq(jobs.map((j) => j.order_no)),
       totals: historicalInvoiceTotals(jobs),

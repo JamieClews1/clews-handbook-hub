@@ -78,7 +78,7 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
     if (!result) return;
     setDownloading(true);
     try {
-      (await portalInvoicePdf(result.invoice, jobs, "report")).save(
+      (await portalInvoicePdf(result.invoice, jobs, "report", customerName)).save(
         `Invoice_Report_${fileSafe(result.invoice)}.pdf`,
       );
     } catch (e: any) {

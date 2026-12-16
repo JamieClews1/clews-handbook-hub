@@ -13934,6 +13934,10 @@ export type Database = {
           weight_t: number
         }[]
       }
+      get_invoice_letterhead: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_midweigh_container_types: {
         Args: Record<PropertyKey, never>
         Returns: {

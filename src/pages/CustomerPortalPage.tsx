@@ -549,6 +549,7 @@ const CustomerPortalPage = () => {
                   {currentCustomerId && currentCustomer && (
                     <CustomerPortalInvoices
                       customerId={currentCustomerId}
+                      customerName={currentCustomer.customer_name}
                       accessibleSiteIds={effectiveAccessibleSiteIds}
                     />
                   )}

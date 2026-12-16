@@ -11,12 +11,41 @@ import {
 
 const M = 14;
 
+const unique = (values: (string | null | undefined)[]) =>
+  Array.from(new Set(values.filter((v): v is string => !!v && !!v.trim())));
+
+/** The company's usual details for the top of an invoice: name, addresses, contact, VAT and company number. */
+export function companyLetterheadLines(company: CompanyBranding, withName: boolean): string[] {
+  const oneLine = (v?: string | null) => (v || "").split("\n").map((s) => s.trim()).filter(Boolean);
+  const trading = oneLine(company.operational_address);
+  const registered = oneLine(company.registered_address);
+  const same = trading.join(" ").toLowerCase() === registered.join(" ").toLowerCase();
+  return [
+    withName ? company.company_name || "" : "",
+    ...(trading.length ? trading : registered),
+    trading.length && registered.length && !same ? `Registered office: ${registered.join(", ")}` : "",
+    company.telephone ? `Tel: ${company.telephone}` : "",
+    company.email || "",
+    company.website || "",
+    company.vat_number ? `VAT No: ${company.vat_number}` : "",
+    company.company_registration_number ? `Company No: ${company.company_registration_number}` : "",
+  ].filter(Boolean);
+}
+
+/** Who the invoice is for: account name first, then the names, accounts and sites recorded on its jobs. */
+export function invoiceCustomerDetails(jobs: HistoricalInvoiceJob[], customerName?: string | null) {
+  const name = (customerName ?? "").trim();
+  const recorded = unique(jobs.map((j) => j.customer?.trim())).filter((c) => c.toLowerCase() !== name.toLowerCase());
+  return {
+    customers: name ? [name, ...recorded] : recorded,
+    accounts: unique(jobs.map((j) => j.account_code?.trim())),
+    sites: unique(jobs.map((j) => j.site?.trim())),
+  };
+}
+
 function imageFormat(src: string): "PNG" | "JPEG" {
   return /^data:image\/jpe?g|\.jpe?g($|\?)/i.test(src) ? "JPEG" : "PNG";
 }
-
-const unique = (values: (string | null | undefined)[]) =>
-  Array.from(new Set(values.filter((v): v is string => !!v && !!v.trim())));
 
 /**
  * Copy of an invoice raised outside the portal, rebuilt from the Skiptrak and
@@ -30,6 +59,8 @@ export function buildHistoricalInvoicePdf(
   template?: InvoiceTemplate | null,
   /** "copy" is the staff reprint; "report" and "customer" are for the customer portal (a report, or an invoice copy). */
   kind: "copy" | "report" | "customer" = "copy",
+  /** Account name to print above the names recorded on the jobs (customer portal). */
+  customerName?: string | null,
 ): jsPDF {
   const report = kind === "report";
   const t = resolveTemplate(template);
@@ -73,15 +104,8 @@ export function buildHistoricalInvoicePdf(
   y = Math.max(24, logoBottom + 6);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
-  [
-    logo ? company.company_name || "" : "",
-    ...(company.registered_address || "").split("\n").filter(Boolean),
-    company.telephone ? `Tel: ${company.telephone}` : "",
-    company.email || "",
-    company.vat_number ? `VAT No: ${company.vat_number}` : "",
-    company.company_registration_number ? `Company No: ${company.company_registration_number}` : "",
-  ]
-    .filter(Boolean)
+  companyLetterheadLines(company, !!logo)
+    .flatMap((l) => doc.splitTextToSize(l, 105) as string[])
     .forEach((l) => {
       doc.text(String(l), M, y);
       y += 4;
@@ -98,7 +122,6 @@ export function buildHistoricalInvoicePdf(
       dates[0] === dates[dates.length - 1] ? fmtDate(dates[0]) : `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])}`,
     ]);
   }
-  if (orders.length === 1) meta.push(["PO number", orders[0]]);
   if (refs.length) meta.push(["Recorded as", refs.slice(0, 3).join(", ") + (refs.length > 3 ? "…" : "")]);
   doc.setFontSize(9);
   meta.forEach(([k, v]) => {
@@ -121,13 +144,36 @@ export function buildHistoricalInvoicePdf(
   doc.text(report ? "Customer" : "Invoice to", M, y);
   y += 5;
   doc.setFont("helvetica", "normal");
-  const customers = unique(jobs.map((j) => j.customer));
-  const accounts = unique(jobs.map((j) => j.account_code));
-  [...customers, accounts.length ? `Account: ${accounts.join(", ")}` : ""].filter(Boolean).forEach((l) => {
-    doc.text(String(l), M, y);
-    y += 4.5;
+  const blockTop = y;
+  const { customers, accounts, sites } = invoiceCustomerDetails(jobs, customerName);
+  [
+    ...customers,
+    accounts.length ? `Account: ${accounts.join(", ")}` : "",
+    ...sites.slice(0, 4).map((s) => `Site: ${s}`),
+    sites.length > 4 ? `+ ${sites.length - 4} more sites (see lines below)` : "",
+  ]
+    .filter(Boolean)
+    .flatMap((l) => doc.splitTextToSize(l, 95) as string[])
+    .forEach((l) => {
+      doc.text(String(l), M, y);
+      y += 4.5;
+    });
+
+  // Customer order numbers sit beside the customer, however many the invoice covers.
+  const orderX = 120;
+  let orderY = blockTop - 5;
+  doc.setFont("helvetica", "bold");
+  doc.text(orders.length > 1 ? "Customer order numbers" : "Customer order number", orderX, orderY);
+  orderY += 5;
+  doc.setFont("helvetica", "normal");
+  const orderLines = doc.splitTextToSize(orders.length ? orders.join(", ") : "None recorded", pageW - M - orderX) as string[];
+  const shownOrders = orderLines.slice(0, 6);
+  if (orderLines.length > 6) shownOrders.push("… each line below shows its order number");
+  shownOrders.forEach((l) => {
+    doc.text(l, orderX, orderY);
+    orderY += 4.5;
   });
-  y += 6;
+  y = Math.max(y, orderY) + 6;
 
   const col = { date: M, job: 33, desc: 58, po: 132, wt: 174, net: pageW - M };
   const header = () => {
@@ -139,7 +185,7 @@ export function buildHistoricalInvoicePdf(
     doc.text("Date", col.date, y);
     doc.text("Job / ticket", col.job, y);
     doc.text("Description", col.desc, y);
-    doc.text("PO", col.po, y);
+    doc.text("Order no.", col.po, y);
     doc.text("Tonnes", col.wt, y, { align: "right" });
     doc.text("Net", col.net, y, { align: "right" });
     doc.setTextColor(0, 0, 0);

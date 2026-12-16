@@ -18,6 +18,8 @@ import { historicalJobDescription, jobBelongsToPortalSites, type PortalSiteMappi
 
 interface Props {
   customerId: string;
+  /** Account name as the portal shows it; printed on the invoice. */
+  customerName?: string | null;
   /** Sites this portal user may see; undefined means every site of the customer (staff view). */
   accessibleSiteIds?: string[];
 }
@@ -75,7 +77,7 @@ async function fetchInvoicedJobs(sites: PortalSiteMapping[], since: string | nul
 }
 
 /** Every invoice the customer has received for their sites, one card each, with the invoice and its paperwork. */
-export function CustomerPortalInvoices({ customerId, accessibleSiteIds }: Props) {
+export function CustomerPortalInvoices({ customerId, customerName, accessibleSiteIds }: Props) {
   const { toast } = useToast();
   const [period, setPeriod] = useState("12");
   const [search, setSearch] = useState("");
@@ -113,13 +115,14 @@ export function CustomerPortalInvoices({ customerId, accessibleSiteIds }: Props)
         inv.invoice.toLowerCase().includes(term) ||
         inv.orderNos.some((p) => p.toLowerCase().includes(term)) ||
         inv.sites.some((s) => s.toLowerCase().includes(term)) ||
+        inv.customers.some((c) => c.toLowerCase().includes(term)) ||
         inv.jobs.some((j) => j.job_number.toLowerCase().includes(term)),
     );
   }, [data, search]);
 
   const invoiceFile = (inv: PortalInvoice): OrderFileToView => ({
     name: `Invoice ${inv.invoice}.pdf`,
-    load: async () => (await portalInvoicePdf(inv.invoice, inv.jobs)).output("blob"),
+    load: async () => (await portalInvoicePdf(inv.invoice, inv.jobs, "customer", customerName)).output("blob"),
   });
 
   const paperFile = (kind: "POD" | "WTN", jobNumber: string): OrderFileToView => ({
@@ -254,12 +257,17 @@ export function CustomerPortalInvoices({ customerId, accessibleSiteIds }: Props)
                     {inv.from === inv.to ? fmtDate(inv.from) : `${fmtDate(inv.from)} – ${fmtDate(inv.to)}`} · {inv.jobs.length} job
                     {inv.jobs.length === 1 ? "" : "s"}
                   </p>
-                  <p className="text-sm">{inv.sites.slice(0, 3).join(", ")}{inv.sites.length > 3 ? ` +${inv.sites.length - 3} more` : ""}</p>
-                  {inv.orderNos.length > 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      Order {inv.orderNos.slice(0, 3).join(", ")}{inv.orderNos.length > 3 ? ` +${inv.orderNos.length - 3} more` : ""}
-                    </p>
-                  )}
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">Customer </span>
+                    <span className="font-medium">{[customerName, ...inv.customers.filter((c) => c.toLowerCase() !== (customerName ?? "").trim().toLowerCase())].filter(Boolean).join(" · ") || "-"}</span>
+                  </p>
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">Customer order no. </span>
+                    <span className="font-medium">
+                      {inv.orderNos.length ? `${inv.orderNos.slice(0, 3).join(", ")}${inv.orderNos.length > 3 ? ` +${inv.orderNos.length - 3} more` : ""}` : "None recorded"}
+                    </span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">{inv.sites.slice(0, 3).join(", ")}{inv.sites.length > 3 ? ` +${inv.sites.length - 3} more` : ""}</p>
                 </div>
                 <dl className="grid grid-cols-[auto_auto] gap-x-4 text-sm tabular-nums">
                   <dt className="text-muted-foreground">Net</dt>
