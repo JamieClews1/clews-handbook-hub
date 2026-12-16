@@ -168,6 +168,14 @@ export function historicalJobTonnes(job: Pick<HistoricalInvoiceJob, "source" | "
   return job.source === "midweigh" ? w / 1000 : w;
 }
 
+/** Effective waste cost per tonne, excluding haulage and extras; never invent a missing split or weight. */
+export function historicalJobWasteCostPerTonne(job: Pick<HistoricalInvoiceJob, "source" | "weight_t" | "waste">): number | null {
+  const tonnes = historicalJobTonnes(job);
+  if (tonnes == null || tonnes <= 0 || job.waste == null || !Number.isFinite(job.waste)) return null;
+  const cost = job.waste / tonnes;
+  return Number.isFinite(cost) ? round2(cost) : null;
+}
+
 export const sourceLabel = (source: string) => (source === "midweigh" ? "Midweigh" : source === "skiptrak" ? "Skiptrak" : source);
 
 export function historicalJobDescription(job: HistoricalInvoiceJob): string {

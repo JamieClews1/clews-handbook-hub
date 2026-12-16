@@ -7,6 +7,7 @@ import {
   historicalInvoiceTotals,
   historicalJobDescription,
   historicalJobTonnes,
+  historicalJobWasteCostPerTonne,
   type HistoricalInvoiceJob,
 } from "./historical-invoices";
 
@@ -204,11 +205,18 @@ export function buildHistoricalInvoicePdf(
     const jobLines = doc.splitTextToSize(`JOB ${j.job_number}`, 20) as string[];
     const desc = doc.splitTextToSize(historicalJobDescription(j) || "—", 38) as string[];
     const orderLines = j.order_no ? doc.splitTextToSize(j.order_no, 24) as string[] : [];
-    const weightTicket = [
-      tonnes == null ? "" : `${tonnes.toFixed(3)} t`,
+    const costPerTonne = historicalJobWasteCostPerTonne(j);
+    const ticketCost = [
       j.weighbridge_tickets.length ? j.weighbridge_tickets.map((ticket) => `WB ${ticket}`).join(", ") : "",
+      costPerTonne == null ? "" : `${money(costPerTonne)}/t`,
     ].filter(Boolean).join(" · ");
-    const weightTicketLines = weightTicket ? doc.splitTextToSize(weightTicket, 38) as string[] : [];
+    // Keep the ticket and cost adjacent, with weight above, within the description column.
+    doc.setFont("helvetica", "bold");
+    const weightTicketLines = [
+      ...(tonnes == null ? [] : [`${tonnes.toFixed(3)} t`]),
+      ...(ticketCost ? doc.splitTextToSize(ticketCost, 38) as string[] : []),
+    ];
+    doc.setFont("helvetica", "normal");
     const detailLineCount = desc.length + weightTicketLines.length;
     const rowH = Math.max(6.5, Math.max(detailLineCount, jobLines.length, orderLines.length) * 3.8 + 2);
     if (y + rowH > pageH - 22) {

@@ -5,6 +5,7 @@ import {
   historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
   historicalJobTonnes,
+  historicalJobWasteCostPerTonne,
   historicalJobWeighbridgeTickets,
   invoicePairsFromRows,
   jobBelongsToPortalSites,
@@ -72,6 +73,22 @@ describe("historical invoice reprint", () => {
   it("shows Midweigh kilograms as tonnes and leaves Skiptrak tonnes alone", () => {
     assert.equal(historicalJobTonnes({ source: "midweigh", weight_t: 3980 }), 3.98);
     assert.equal(historicalJobTonnes({ source: "skiptrak", weight_t: 10.06 }), 10.06);
+  });
+
+  it("shows waste cost per tonne without haulage or added items, normalising Midweigh kilograms", () => {
+    assert.equal(historicalJobWasteCostPerTonne({ source: "skiptrak", weight_t: 5.16, waste: 1161 }), 225);
+    assert.equal(historicalJobWasteCostPerTonne({ source: "midweigh", weight_t: 5160, waste: 1161 }), 225);
+    assert.equal(historicalJobWasteCostPerTonne({ source: "skiptrak", weight_t: 1.78, waste: 75 }), 42.13);
+    assert.equal(historicalJobWasteCostPerTonne({ source: "skiptrak", weight_t: 2, waste: 0 }), 0);
+  });
+
+  it("leaves the per-tonne cost unknown for missing waste charges or unusable weights", () => {
+    for (const weight_t of [null, 0, -1, NaN, Infinity]) {
+      assert.equal(historicalJobWasteCostPerTonne({ source: "skiptrak", weight_t, waste: 1161 }), null);
+    }
+    for (const waste of [null, NaN, Infinity]) {
+      assert.equal(historicalJobWasteCostPerTonne({ source: "skiptrak", weight_t: 5.16, waste }), null);
+    }
   });
 
   it("breaks invoice 1540508 into £350 haulage, £1,536.60 waste and £14.85 added items", () => {
