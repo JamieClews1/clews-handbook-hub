@@ -18,6 +18,7 @@ import { DateRange } from "react-day-picker";
 import * as XLSX from "xlsx";
 import { useToast } from "@/hooks/use-toast";
 import { ReportingPeriodSelector } from "./ReportingPeriodSelector";
+import { CustomerPortalInvoiceSearch } from "./CustomerPortalInvoiceSearch";
 
 type Site = {
   id: string;
@@ -44,6 +45,7 @@ type JobRecord = {
   site: string | null;
   raw: unknown;
   order_number_override: string | null;
+  invoice_number?: string | null;
 };
 
 interface CustomerPortalSiteReportProps {
@@ -102,6 +104,7 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
 
   const [selectedWasteTypes, setSelectedWasteTypes] = useState<string[]>([]);
   const [autoLoaded, setAutoLoaded] = useState(false);
+  const [invoiceLookup, setInvoiceLookup] = useState<{ number: string; at: number } | null>(null);
   
   // PO editing state
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
@@ -440,7 +443,7 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
 
       let query = supabase
         .from("data_hub_jobs")
-        .select("id, job_date, job_number, container_type, ewc, waste_description, weight_t, vehicle_registration, category, movement_type, site, raw, order_number_override, source, linked_skip_job")
+        .select("id, job_date, job_number, container_type, ewc, waste_description, weight_t, vehicle_registration, category, movement_type, site, raw, order_number_override, source, linked_skip_job, invoice_number")
         .gte("job_date", startDate)
         .lte("job_date", endDate)
         .order("job_date", { ascending: true });
@@ -732,11 +735,12 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
 
     const hasPallet = Object.keys(palletData).length > 0;
     const hasTotalPallets = Object.keys(totalPalletsData).length > 0;
-    const detailHeaders = ["Date", "Order No.", "Job No.", "Movement", "Container", "EWC", "Waste Type", "Vehicle", "Weight (t)", "Total (£)", "Waste (£)", "Haulage (£)", "Added Cost (£)", ...(hasTotalPallets ? ["Pallets"] : []), ...(hasPallet ? ["PET Pallets", "Can Pallets"] : [])];
+    const detailHeaders = ["Date", "Order No.", "Job No.", "Invoice No.", "Movement", "Container", "EWC", "Waste Type", "Vehicle", "Weight (t)", "Total (£)", "Waste (£)", "Haulage (£)", "Added Cost (£)", ...(hasTotalPallets ? ["Pallets"] : []), ...(hasPallet ? ["PET Pallets", "Can Pallets"] : [])];
     const detailData = filteredJobRecords.map((job) => [
       job.job_date ? format(new Date(job.job_date), "dd/MM/yyyy") : "",
       getOrderNumber(job) || "",
       job.job_number || "",
+      job.invoice_number || "",
       job.movement_type || "",
       job.container_type || "",
       job.ewc || "",
@@ -755,7 +759,7 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
     const ws = XLSX.utils.aoa_to_sheet(wsData);
 
     ws["!cols"] = [
-      { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 25 }, { wch: 12 },
+      { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 12 }, { wch: 25 }, { wch: 12 },
       { wch: 30 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 },
       ...(hasTotalPallets ? [{ wch: 10 }] : []),
       ...(hasPallet ? [{ wch: 12 }, { wch: 12 }] : []),
@@ -783,6 +787,7 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
 
   return (
     <div className="space-y-6">
+      <CustomerPortalInvoiceSearch sites={sites} customerName={customerName} lookup={invoiceLookup} />
       <div className="grid md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Site</Label>
@@ -973,6 +978,7 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
                       <TableHead>Order No.</TableHead>
                       <TableHead className="w-10"></TableHead>
                       <TableHead>Job No.</TableHead>
+                      <TableHead className="whitespace-nowrap">Invoice No.</TableHead>
                       <TableHead>Movement</TableHead>
                       <TableHead>Container</TableHead>
                       <TableHead>EWC</TableHead>
@@ -1056,6 +1062,20 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
                             )}
                           </TableCell>
                           <TableCell className="font-mono text-sm">{job.job_number || "-"}</TableCell>
+                          <TableCell className="font-mono text-sm">
+                            {job.invoice_number ? (
+                              <Button
+                                variant="link"
+                                className="h-auto p-0 font-mono text-sm"
+                                title="Show every job on this invoice"
+                                onClick={() => setInvoiceLookup({ number: job.invoice_number as string, at: Date.now() })}
+                              >
+                                {job.invoice_number}
+                              </Button>
+                            ) : (
+                              "-"
+                            )}
+                          </TableCell>
                           <TableCell>{job.movement_type || "-"}</TableCell>
                           <TableCell>{job.container_type || "-"}</TableCell>
                           <TableCell className="font-mono text-sm">{job.ewc || "-"}</TableCell>

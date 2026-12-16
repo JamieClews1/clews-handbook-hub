@@ -146,3 +146,34 @@ export function historicalJobDescription(job: HistoricalInvoiceJob): string {
   const parts = what.filter((v): v is string => !!v && !/\d{1,2}:\d{2}/.test(v));
   return [job.site, Array.from(new Set(parts)).join(" · ")].filter(Boolean).join(" — ");
 }
+
+// ---------- Customer portal ----------
+
+export interface PortalSiteMapping {
+  data_hub_customer: string | null;
+  data_hub_site: string | null;
+  data_hub_site_2: string | null;
+  data_hub_site_3: string | null;
+  data_hub_site_4: string | null;
+  data_hub_site_5: string | null;
+}
+
+/**
+ * True when a job belongs to one of the portal user's sites, using the same
+ * matching as the site report: the job's site is one of the site's mapped
+ * names (and its customer matches where the site names one); a job with no
+ * site matches on the mapped customer alone.
+ */
+export function jobBelongsToPortalSites(
+  job: { customer: string | null; site: string | null },
+  sites: PortalSiteMapping[],
+): boolean {
+  const jobSite = (job.site ?? "").trim();
+  return sites.some((s) => {
+    const names = [s.data_hub_site, s.data_hub_site_2, s.data_hub_site_3, s.data_hub_site_4, s.data_hub_site_5].filter(Boolean);
+    if (jobSite) {
+      return names.includes(job.site as string) && (!s.data_hub_customer || s.data_hub_customer === job.customer);
+    }
+    return !!s.data_hub_customer && s.data_hub_customer === job.customer;
+  });
+}

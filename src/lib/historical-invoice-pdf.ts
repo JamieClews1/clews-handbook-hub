@@ -28,7 +28,10 @@ export function buildHistoricalInvoicePdf(
   jobs: HistoricalInvoiceJob[],
   company: CompanyBranding,
   template?: InvoiceTemplate | null,
+  /** "report" is the customer-facing invoice report; "copy" is the staff reprint. */
+  kind: "copy" | "report" = "copy",
 ): jsPDF {
+  const report = kind === "report";
   const t = resolveTemplate(template);
   const accent = hexToRgb(t.invoice_accent_color);
   const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -60,9 +63,11 @@ export function buildHistoricalInvoicePdf(
   }
   doc.setFontSize(20);
   doc.setTextColor(accent[0], accent[1], accent[2]);
-  doc.text("INVOICE", pageW - M, y, { align: "right" });
-  doc.setFontSize(9);
-  doc.text("COPY", pageW - M, y + 5, { align: "right" });
+  doc.text(report ? "INVOICE REPORT" : "INVOICE", pageW - M, y, { align: "right" });
+  if (!report) {
+    doc.setFontSize(9);
+    doc.text("COPY", pageW - M, y + 5, { align: "right" });
+  }
   doc.setTextColor(0, 0, 0);
 
   y = Math.max(24, logoBottom + 6);
@@ -113,7 +118,7 @@ export function buildHistoricalInvoicePdf(
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
-  doc.text("Invoice to", M, y);
+  doc.text(report ? "Customer" : "Invoice to", M, y);
   y += 5;
   doc.setFont("helvetica", "normal");
   const customers = unique(jobs.map((j) => j.customer));
@@ -193,7 +198,9 @@ export function buildHistoricalInvoicePdf(
   doc.setFontSize(8);
   doc.setTextColor(90);
   const notes = [
-    `Copy invoice produced on ${new Date().toLocaleDateString("en-GB")} from the Skiptrak (ST) and Midweigh (MW) job records carrying invoice number ${invoiceNumber}.`,
+    report
+      ? `Report produced on ${new Date().toLocaleDateString("en-GB")} listing the skip (ST) and weighbridge (MW) jobs on invoice ${invoiceNumber} for your sites.`
+      : `Copy invoice produced on ${new Date().toLocaleDateString("en-GB")} from the Skiptrak (ST) and Midweigh (MW) job records carrying invoice number ${invoiceNumber}.`,
     `Net amounts are the charges recorded on each job; VAT is calculated at ${totals.vatRate}%. The original invoice remains the definitive record.`,
     totals.unpriced ? `${totals.unpriced} job${totals.unpriced === 1 ? " has" : "s have"} no recorded charge and ${totals.unpriced === 1 ? "is" : "are"} not included in the totals.` : "",
   ].filter(Boolean);
@@ -209,7 +216,7 @@ export function buildHistoricalInvoicePdf(
     doc.setPage(p);
     doc.setFontSize(7.5);
     doc.setTextColor(130);
-    doc.text(`Invoice ${invoiceNumber} — copy — page ${p} of ${pages}`, pageW - M, pageH - 10, { align: "right" });
+    doc.text(`Invoice ${invoiceNumber} — ${report ? "report" : "copy"} — page ${p} of ${pages}`, pageW - M, pageH - 10, { align: "right" });
     doc.setTextColor(0, 0, 0);
   }
   return doc;

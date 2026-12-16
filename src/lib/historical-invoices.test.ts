@@ -5,6 +5,7 @@ import {
   historicalInvoiceTotals,
   historicalJobTonnes,
   invoicePairsFromRows,
+  jobBelongsToPortalSites,
   parseInvoiceRef,
   realignShiftedMidweighRow,
 } from "./historical-invoices";
@@ -69,5 +70,18 @@ describe("historical invoice reprint", () => {
   it("shows Midweigh kilograms as tonnes and leaves Skiptrak tonnes alone", () => {
     assert.equal(historicalJobTonnes({ source: "midweigh", weight_t: 3980 }), 3.98);
     assert.equal(historicalJobTonnes({ source: "skiptrak", weight_t: 10.06 }), 10.06);
+  });
+});
+
+describe("customer portal invoice search", () => {
+  const site = { data_hub_customer: "Acme Ltd", data_hub_site: "Yard A", data_hub_site_2: null, data_hub_site_3: null, data_hub_site_4: null, data_hub_site_5: null };
+
+  it("only shows invoice jobs for the customer's own sites", () => {
+    assert.equal(jobBelongsToPortalSites({ customer: "Acme Ltd", site: "Yard A" }, [site]), true);
+    assert.equal(jobBelongsToPortalSites({ customer: "Acme Ltd", site: "Yard B" }, [site]), false);
+    assert.equal(jobBelongsToPortalSites({ customer: "Other Ltd", site: "Yard A" }, [site]), false);
+    assert.equal(jobBelongsToPortalSites({ customer: "Acme Ltd", site: null }, [site]), true);
+    assert.equal(jobBelongsToPortalSites({ customer: "Other Ltd", site: null }, [site]), false);
+    assert.equal(jobBelongsToPortalSites({ customer: "Acme Ltd", site: "Yard A" }, []), false);
   });
 });
