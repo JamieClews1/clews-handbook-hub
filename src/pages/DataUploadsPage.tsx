@@ -28,7 +28,7 @@ import { ArchivedJobsPanel } from "@/components/data-uploads/ArchivedJobsPanel";
 import { LiveUploadsPanel } from "@/components/data-uploads/LiveUploadsPanel";
 import { PodsPanel } from "@/components/data-uploads/PodsPanel";
 import { JobWtnDocuments } from "@/components/wtn";
-import { keepCorrectedWaste, rowNeedsWrite } from "@/lib/upload-diff";
+import { keepCorrectedWaste, rowNeedsWrite, mergeUploadedRaw } from "@/lib/upload-diff";
 import { invoiceFromUploadRow, realignShiftedMidweighRow } from "@/lib/historical-invoices";
 import { InvoiceNumberUpload } from "@/components/data-hub/InvoiceNumberUpload";
 import { formatEwc, standardWasteName } from "@/lib/waste-streams";
@@ -816,6 +816,8 @@ const DataUploadsPage = () => {
             linked_skip_job: j.linked_skip_job ?? (existingRow as any)?.linked_skip_job ?? null,
             invoice_number: j.invoice_number ?? (existingRow as any)?.invoice_number ?? null,
             invoice_ref: j.invoice_ref ?? (existingRow as any)?.invoice_ref ?? null,
+            // Columns missing from this file keep their stored values.
+            raw: mergeUploadedRaw((existingRow as any)?.raw, j.raw as any),
           } satisfies DataHubJobRow, existingRow);
         });
 

@@ -49,3 +49,17 @@ export function keepCorrectedWaste<T extends { ewc?: string | null; waste_descri
   if (!existing?.waste_corrected_at) return incoming;
   return { ...incoming, ewc: existing.ewc ?? null, waste_description: existing.waste_description ?? null };
 }
+
+/**
+ * The stored spreadsheet row after an upload: columns the new file carries take
+ * the file's value (blank included), and columns the file does not have at all
+ * keep what was stored. An export saved with a reduced column layout therefore
+ * cannot wipe charges, order numbers or other details it never contained.
+ */
+export function mergeUploadedRaw(
+  existing: Record<string, unknown> | null | undefined,
+  incoming: Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  const stored = existing && typeof existing === "object" && !Array.isArray(existing) ? existing : {};
+  return { ...stored, ...(incoming ?? {}) };
+}

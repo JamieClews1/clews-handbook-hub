@@ -1,6 +1,6 @@
 import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
-import { keepCorrectedWaste, rowNeedsWrite } from "./upload-diff";
+import { keepCorrectedWaste, mergeUploadedRaw, rowNeedsWrite } from "./upload-diff";
 
 describe("rowNeedsWrite", () => {
   const stored = {
@@ -49,4 +49,23 @@ test("a portal-corrected EWC survives re-uploading the old export", () => {
 test("uncorrected jobs still take the export's EWC", () => {
   const merged = keepCorrectedWaste({ ewc: "20 03 01", waste_description: "Mixed Municipal Waste" }, { ewc: "17 09 04", waste_description: "x", waste_corrected_at: null });
   assert.equal(merged.ewc, "20 03 01");
+});
+
+describe("mergeUploadedRaw", () => {
+  const stored = { Ticket: 52642, Cost: 462.05, "Order No": "COV392220", "Haulage Cost": 110 };
+
+  it("keeps charges and order numbers when the uploaded file has no such columns", () => {
+    const merged = mergeUploadedRaw(stored, { Ticket: 52642, "Haulage Cost": 110, Area: "RUG" });
+    assert.equal(merged.Cost, 462.05);
+    assert.equal(merged["Order No"], "COV392220");
+    assert.equal(merged.Area, "RUG");
+  });
+  it("takes the file's value, blank included, for columns the file carries", () => {
+    const merged = mergeUploadedRaw(stored, { Ticket: 52642, Cost: 500, "Order No": null });
+    assert.equal(merged.Cost, 500);
+    assert.equal(merged["Order No"], null);
+  });
+  it("uses the uploaded row for a new job", () => {
+    assert.deepEqual(mergeUploadedRaw(undefined, { Ticket: 1 }), { Ticket: 1 });
+  });
 });

@@ -10,7 +10,9 @@ export interface JobCharges {
 }
 
 function num(raw: Record<string, unknown> | null | undefined, key: string): number | null {
-  const v = raw?.[key];
+  // Exports spell some headings differently ("Added Cost" / "Added cost").
+  const match = raw && !(key in raw) ? Object.keys(raw).find((k) => k.toLowerCase() === key.toLowerCase()) : key;
+  const v = match ? raw?.[match] : undefined;
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   if (typeof v === "string" && v.trim() !== "") {
     const n = Number(v.replace(/[£,\s]/g, ""));

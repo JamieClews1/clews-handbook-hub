@@ -12,4 +12,7 @@ describe("customer portal waste charge", () => {
   it("is not worked out when the job has no Added Cost yet", () => {
     assert.equal(jobCharges({ Cost: 305, "Haulage Cost": 110 }).waste, null);
   });
+  it("reads the added cost whichever way the export spells the heading (job 52642)", () => {
+    assert.equal(jobCharges({ Cost: 462.05, "Haulage Cost": 110, "Added cost": 4.95 }).waste, 347.1);
+  });
 });
