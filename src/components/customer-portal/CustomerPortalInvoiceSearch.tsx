@@ -8,9 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FileDown, FileSpreadsheet, Loader2, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { fmtDate, money } from "@/lib/finance";
-import { jobCharges } from "@/lib/portal-job-charges";
-import { fetchCompanyBranding, fetchFinanceSettings } from "@/lib/invoice-service";
-import { buildHistoricalInvoicePdf } from "@/lib/historical-invoice-pdf";
+import { PORTAL_INVOICE_JOB_COLUMNS, portalInvoiceJob } from "@/lib/portal-invoices";
+import { portalInvoicePdf } from "@/lib/portal-invoice-document";
 import {
   historicalInvoiceTotals,
   historicalJobDescription,
@@ -47,7 +46,7 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
     try {
       const { data, error } = await (supabase as any)
         .from("data_hub_jobs")
-        .select("id, source, job_number, job_date, customer, account_code, site, postcode, movement_type, job_type, container_type, waste_description, ewc, weight_t, order_number_override, invoice_ref, raw")
+        .select(PORTAL_INVOICE_JOB_COLUMNS)
         .eq("invoice_number", invoice)
         .order("job_date", { ascending: true })
         .order("job_number", { ascending: true })
@@ -55,29 +54,7 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
       if (error) throw error;
       const jobs: HistoricalInvoiceJob[] = ((data ?? []) as any[])
         .filter((j) => jobBelongsToPortalSites(j, sites))
-        .map((j) => {
-          const charges = jobCharges(j.raw);
-          const rawOrder = j.raw && typeof j.raw === "object" ? String(j.raw["Order No"] ?? "").trim() : "";
-          return {
-            id: j.id,
-            source: j.source,
-            job_number: j.job_number,
-            job_date: j.job_date,
-            customer: j.customer,
-            account_code: j.account_code,
-            site: j.site,
-            postcode: j.postcode,
-            movement_type: j.movement_type,
-            job_type: j.job_type,
-            container_type: j.container_type,
-            waste_description: j.waste_description,
-            ewc: j.ewc,
-            weight_t: j.weight_t,
-            order_no: (j.order_number_override ?? "").trim() || rawOrder || null,
-            net: charges.total ?? (charges.haulage != null ? charges.haulage + (charges.added ?? 0) : null),
-            invoice_ref: j.invoice_ref,
-          };
-        });
+        .map(portalInvoiceJob);
       setResult({ invoice, jobs });
     } catch (e: any) {
       toast({ title: "Invoice search failed", description: e?.message ?? "Please try again.", variant: "destructive" });
@@ -101,13 +78,7 @@ export function CustomerPortalInvoiceSearch({ sites, customerName, lookup }: Pro
     if (!result) return;
     setDownloading(true);
     try {
-      // Customers cannot read the company profile or invoice design; fall back to the plain company name.
-      const [company, settings] = await Promise.all([
-        fetchCompanyBranding().catch(() => ({})),
-        fetchFinanceSettings().catch(() => ({})),
-      ]);
-      const branding = (company as any).company_name ? company : { ...company, company_name: "Clews Recycling Ltd" };
-      buildHistoricalInvoicePdf(result.invoice, jobs, branding, settings, "report").save(
+      (await portalInvoicePdf(result.invoice, jobs, "report")).save(
         `Invoice_Report_${fileSafe(result.invoice)}.pdf`,
       );
     } catch (e: any) {

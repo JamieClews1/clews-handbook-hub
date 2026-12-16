@@ -28,8 +28,8 @@ export function buildHistoricalInvoicePdf(
   jobs: HistoricalInvoiceJob[],
   company: CompanyBranding,
   template?: InvoiceTemplate | null,
-  /** "report" is the customer-facing invoice report; "copy" is the staff reprint. */
-  kind: "copy" | "report" = "copy",
+  /** "copy" is the staff reprint; "report" and "customer" are for the customer portal (a report, or an invoice copy). */
+  kind: "copy" | "report" | "customer" = "copy",
 ): jsPDF {
   const report = kind === "report";
   const t = resolveTemplate(template);
@@ -198,8 +198,8 @@ export function buildHistoricalInvoicePdf(
   doc.setFontSize(8);
   doc.setTextColor(90);
   const notes = [
-    report
-      ? `Report produced on ${new Date().toLocaleDateString("en-GB")} listing the skip (ST) and weighbridge (MW) jobs on invoice ${invoiceNumber} for your sites.`
+    kind !== "copy"
+      ? `${report ? "Report" : "Copy"} produced on ${new Date().toLocaleDateString("en-GB")} listing the skip (ST) and weighbridge (MW) jobs on invoice ${invoiceNumber} for your sites.`
       : `Copy invoice produced on ${new Date().toLocaleDateString("en-GB")} from the Skiptrak (ST) and Midweigh (MW) job records carrying invoice number ${invoiceNumber}.`,
     `Net amounts are the charges recorded on each job; VAT is calculated at ${totals.vatRate}%. The original invoice remains the definitive record.`,
     totals.unpriced ? `${totals.unpriced} job${totals.unpriced === 1 ? " has" : "s have"} no recorded charge and ${totals.unpriced === 1 ? "is" : "are"} not included in the totals.` : "",

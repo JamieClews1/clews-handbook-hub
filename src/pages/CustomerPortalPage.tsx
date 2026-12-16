@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, FileText, DollarSign, Mail, Building2, LogOut, Shield, Package, CalendarCheck, Fuel, ClipboardList, FileCheck, Eye } from "lucide-react";
+import { ArrowLeft, FileText, DollarSign, Mail, Building2, LogOut, Shield, Package, CalendarCheck, Fuel, ClipboardList, FileCheck, Eye, Receipt } from "lucide-react";
 import w1Logo from "@/assets/w1-logo.png";
 import { CustomerPortalSiteReport } from "@/components/customer-portal/CustomerPortalSiteReport";
 import { CustomerPortalRebateReport } from "@/components/customer-portal/CustomerPortalRebateReport";
@@ -18,6 +18,7 @@ import { CustomerPortalServices } from "@/components/customer-portal/CustomerPor
 import { CustomerPortalFuelSurcharges } from "@/components/customer-portal/CustomerPortalFuelSurcharges";
 import { CustomerPortalPORequests } from "@/components/customer-portal/CustomerPortalPORequests";
 import { CustomerPortalPods } from "@/components/customer-portal/CustomerPortalPods";
+import { CustomerPortalInvoices } from "@/components/customer-portal/CustomerPortalInvoices";
 
 type PortalMembership = {
   id: string;
@@ -457,7 +458,7 @@ const CustomerPortalPage = () => {
             const fallbackTab = isStaciCustomer ? "staci-reports" : "site-reports";
             const storedTab = sessionStorage.getItem("portal-active-tab");
             const defaultTab = storedTab || fallbackTab;
-            const tabCount = isStaciCustomer ? 5 : 7;
+            const tabCount = isStaciCustomer ? 6 : 8;
 
             // Compute effective site filter for child components.
             // Broker mode: derive from broker dropdowns.
@@ -481,7 +482,7 @@ const CustomerPortalPage = () => {
 
             return (
             <Tabs defaultValue={defaultTab} onValueChange={(v) => sessionStorage.setItem("portal-active-tab", v)} className="space-y-6">
-            <TabsList className={`grid h-auto w-full max-w-4xl gap-1 ${tabCount === 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-4 sm:grid-cols-7"}`}>
+            <TabsList className={`grid h-auto w-full max-w-5xl gap-1 ${tabCount === 6 ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-4 sm:grid-cols-8"}`}>
               {!isStaciCustomer && (
                 <TabsTrigger value="site-reports" className="flex items-center justify-center gap-2 whitespace-nowrap">
                   <FileText className="h-4 w-4 shrink-0" />
@@ -510,6 +511,10 @@ const CustomerPortalPage = () => {
                   <span className="sm:hidden">STACI</span>
                 </TabsTrigger>
               )}
+              <TabsTrigger value="invoices" className="flex items-center justify-center gap-2 whitespace-nowrap">
+                <Receipt className="h-4 w-4 shrink-0" />
+                <span>Invoices</span>
+              </TabsTrigger>
               <TabsTrigger value="pods" className="flex items-center justify-center gap-2 whitespace-nowrap">
                 <FileCheck className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">PODs</span>
@@ -531,6 +536,25 @@ const CustomerPortalPage = () => {
                 <span className="sm:hidden">Contact</span>
               </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="invoices">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Invoices</CardTitle>
+                  <CardDescription>
+                    Every invoice for your sites, with the invoice and its paperwork to view or print
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {currentCustomerId && currentCustomer && (
+                    <CustomerPortalInvoices
+                      customerId={currentCustomerId}
+                      accessibleSiteIds={effectiveAccessibleSiteIds}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             <TabsContent value="pods">
               <Card>
