@@ -33,3 +33,4 @@ Open tabs move onto a newer build automatically via the build-watchdog module-sc
 
 - The Health & Safety overview (/health-safety) is read-only: hs-dashboard computes every figure from the tables each H&S page already owns and links back to that page, so the dashboard can never change a record. COSHH (/coshh) keeps its rules in the pure coshh module (12-month review, sign-offs count only when made on or after assessed_on), so a review asks operatives to sign again without deleting history.
 - New Toolbox Talks show a talk's sign-offs and history through talk-record.ts, which tells sign-offs copied from the earlier page apart by session group label (not a new enum value), so locked sessions stay untouched.
+- Screens that list Skiptrak and Midweigh rows under one tonnes column pass fetched rows through jobsWithWeightInTonnes (weighbridge-source) once at load, because Midweigh weight_t is stored in KG; stored values are never rewritten.

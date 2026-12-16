@@ -42,6 +42,19 @@ export function convertWeightToTonnes(weight: number | null | undefined, source:
 }
 
 /**
+ * Returns job rows with weight_t in tonnes whatever the source: Midweigh rows
+ * are stored in KG and are divided by 1000; every other source is left as is.
+ * Use this wherever Skiptrak and Midweigh rows share one "Weight (t)" column.
+ */
+export function jobsWithWeightInTonnes<T extends { weight_t?: number | null; source?: string | null }>(jobs: T[]): T[] {
+  return jobs.map((job) =>
+    String(job.source ?? "").toLowerCase() === "midweigh" && job.weight_t != null
+      ? { ...job, weight_t: job.weight_t / 1000 }
+      : job,
+  );
+}
+
+/**
  * Given a customer name, determines the weighbridge source
  */
 export function getWeighbridgeSourceByCustomerName(customerName: string | null | undefined): "skiptrak" | "midweigh" {

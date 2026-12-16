@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllCustomers } from "@/lib/fetch-all";
 import { dropLinkedMidweighTickets } from "@/lib/job-dedupe";
+import { jobsWithWeightInTonnes } from "@/lib/weighbridge-source";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -215,7 +216,7 @@ export function SiteReportGenerator() {
       if (error) throw error;
 
       // Weighbridge tickets tied to a Skiptrak job are duplicates - never show them
-      setJobRecords(dropLinkedMidweighTickets(jobs ?? []));
+      setJobRecords(jobsWithWeightInTonnes(dropLinkedMidweighTickets(jobs ?? [])));
       setReportGenerated(true);
     } catch (error) {
       console.error("Error generating report:", error);

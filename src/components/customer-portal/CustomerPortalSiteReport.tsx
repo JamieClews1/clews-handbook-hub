@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CalendarIcon, FileDown, Loader2, FileSpreadsheet, Filter, Pencil, Save, X, BellRing } from "lucide-react";
 import { format, startOfMonth, endOfMonth, subMonths, subDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { jobsWithWeightInTonnes } from "@/lib/weighbridge-source";
 import { DateRange } from "react-day-picker";
 import * as XLSX from "xlsx";
 import { useToast } from "@/hooks/use-toast";
@@ -456,10 +457,10 @@ export function CustomerPortalSiteReport({ customerId, customerName, accessibleS
 
       // Drop Midweigh weighbridge tickets that are linked to a Skiptrak job —
       // they are the same movement, so showing both duplicates the record.
-      const deduped = (jobs ?? []).filter((j: any) => {
+      const deduped = jobsWithWeightInTonnes((jobs ?? []).filter((j: any) => {
         if (j.source !== "midweigh") return true;
         return !String(j.linked_skip_job ?? "").trim();
-      });
+      }));
 
       setJobRecords(deduped);
       setReportGenerated(true);

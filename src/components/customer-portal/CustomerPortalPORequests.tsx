@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { jobsWithWeightInTonnes } from "@/lib/weighbridge-source";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -232,10 +233,10 @@ export function CustomerPortalPORequests({
       // Midweigh weighbridge tickets that are linked to a Skiptrak job are the same
       // physical movement — the Skiptrak job carries the PO, so asking for one here
       // would be duplication.
-      const deduped = (data ?? []).filter((j: any) => {
+      const deduped = jobsWithWeightInTonnes((data ?? []).filter((j: any) => {
         if (j.source !== "midweigh") return true;
         return !String(j.linked_skip_job ?? "").trim();
-      });
+      }));
 
       setJobRecords(deduped.filter(isMissingPO));
     } catch (error) {
