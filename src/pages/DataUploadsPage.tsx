@@ -552,9 +552,10 @@ const DataUploadsPage = () => {
       // so adding the INV column to an export does not rewrite every unchanged job.
       const invoice = invoiceFromUploadRow(aligned);
       const { INV: _inv, ...withoutInvoice } = aligned as Record<string, any>;
-      // Midweigh's "Order/PO" column is also stored under the "Order No" heading every screen reads,
-      // and its 0 for an unpriced ticket stays blank as before.
-      const r: Record<string, any> = source === "midweigh" ? withUnpricedMidweighCost(withUploadedOrderNumber(withoutInvoice)) : withoutInvoice;
+      // Midweigh's "Order/PO" and Skiptrak's "Order mo" columns are also stored under the "Order No"
+      // heading every screen reads; Midweigh's 0 for an unpriced ticket stays blank as before.
+      const withOrder = withUploadedOrderNumber(withoutInvoice);
+      const r: Record<string, any> = source === "midweigh" ? withUnpricedMidweighCost(withOrder) : withOrder;
       // For Skiptrak uploads, skip rows where Status = 'V' (voided)
       if (source === "skiptrak") {
         const statusVal = getFirstMatchingValue(r, ["Status", "status"]);

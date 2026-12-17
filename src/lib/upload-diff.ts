@@ -64,12 +64,13 @@ export function mergeUploadedRaw(
   return { ...stored, ...(incoming ?? {}) };
 }
 
-const ORDER_PO_HEADING = /^(order\s*\/\s*po|po\s*\/\s*order)(\s*(no|number)\.?)?$/i;
+// "Order mo" is how the current Skiptrak export spells its order number heading.
+const ORDER_PO_HEADING = /^(order\s*mo\.?|(order\s*\/\s*po|po\s*\/\s*order)(\s*(no|number)\.?)?)$/i;
 
 /**
- * Midweigh exports carry the customer's order number under "Order/PO". Every
- * screen, report and database search reads the uploaded order number from
- * "Order No" (the Skiptrak heading), so the value is also stored there at
+ * Midweigh exports carry the customer's order number under "Order/PO" and the
+ * current Skiptrak export under "Order mo". Every screen, report and database
+ * search reads the uploaded order number from "Order No", so the value is also stored there at
  * upload: one place recognises the heading and no reader needs a new alias.
  * The original column is kept, and a row with its own "Order No" is untouched.
  */

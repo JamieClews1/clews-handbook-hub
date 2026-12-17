@@ -85,6 +85,11 @@ describe("withUploadedOrderNumber", () => {
     assert.deepEqual(withUploadedOrderNumber({ Ticket: 1, Cost: 5 }), { Ticket: 1, Cost: 5 });
     assert.equal(withUploadedOrderNumber({ Ticket: 1, "Order No": "A1", "Order/PO": "B2" })["Order No"], "A1");
   });
+  it("stores Skiptrak's Order mo column as the order number, replacing an older stored one", () => {
+    const row = withUploadedOrderNumber({ Ticket: 53175, "Order mo": "COV393222" });
+    assert.equal(row["Order No"], "COV393222");
+    assert.equal(mergeUploadedRaw({ Ticket: 52343, "Order No": "TBC" }, withUploadedOrderNumber({ Ticket: 52343, "Order mo": "PO100268202" }))["Order No"], "PO100268202");
+  });
   it("a file without the column keeps the order number already stored", () => {
     const stored = withUploadedOrderNumber({ Ticket: 88034, "Order/PO": "285/U06072" });
     assert.equal(mergeUploadedRaw(stored, withUploadedOrderNumber({ Ticket: 88034, Cost: 198.9 }))["Order No"], "285/U06072");
