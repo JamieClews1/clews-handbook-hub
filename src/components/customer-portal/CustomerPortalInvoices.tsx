@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { format, subMonths } from "date-fns";
@@ -155,7 +155,7 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
         description={`${filtered.length} invoice${filtered.length === 1 ? "" : "s"}${filtered[0] ? ` · ${portalMoney(filtered[0].totals.gross)} latest` : ""}`}
         action={<Button variant="outline" onClick={downloadCsv} disabled={!filtered.length}><Download className="h-4 w-4" /> Download all (CSV)</Button>}
       />
-      <div className={selected ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_440px]" : ""}>
+      <div>
         <div className="min-w-0 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-2"><Label htmlFor="portal-invoice-search">Search</Label><Input id="portal-invoice-search" placeholder="Invoice, order, job number or site" value={search} onChange={(event) => updateParams({ invoiceSearch: event.target.value, invoicePage: null })} /></div>
@@ -166,8 +166,8 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
               <TableHeader><TableRow className="portal-table-head"><TableHead>Invoice</TableHead><TableHead>Dates</TableHead><TableHead>Site</TableHead><TableHead>Jobs</TableHead><TableHead>Order no.</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
               <TableBody>
                 {visible.map((invoice) => (
+                  <Fragment key={invoice.invoice}>
                   <TableRow
-                    key={invoice.invoice}
                     data-testid={`invoice-row-${invoice.invoice}`}
                     className={`cursor-pointer ${selectedNumber === invoice.invoice ? "bg-primary-subtle" : ""}`}
                     tabIndex={0}
@@ -181,17 +181,10 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
                     <TableCell>{invoice.orderNos.length ? `${invoice.orderNos[0]}${invoice.orderNos.length > 1 ? ` +${invoice.orderNos.length - 1}` : ""}` : "Not given"}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</TableCell>
                   </TableRow>
-                ))}
-                {!visible.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No invoices match these filters.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-            <div className="flex items-center justify-between border-t px-4 py-3 text-sm"><span className="text-muted-foreground">Showing {filtered.length ? (page - 1) * PAGE_SIZE + 1 : 0}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => updateParams({ invoicePage: String(page - 1) })}>Previous</Button><Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => updateParams({ invoicePage: String(page + 1) })}>Next 10</Button></div></div>
-          </div>
-          <p className="text-sm text-muted-foreground">The invoice PDF you were sent stays the definitive record.</p>
-        </div>
-
-        {selected && charges && (
-          <Card className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
+        {selected?.invoice === invoice.invoice && charges && (
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={6} className="bg-muted/20 p-4">
+          <Card className="w-full">
             <CardHeader className="border-b">
               <div className="flex items-start justify-between gap-3"><div><CardTitle>Invoice {selected.invoice}</CardTitle><p className="mt-2 text-sm text-muted-foreground">{portalDateRange(selected.from, selected.to)} · {selected.jobs.length} job{selected.jobs.length === 1 ? "" : "s"}</p></div><Button size="icon" variant="ghost" aria-label="Close invoice" onClick={() => updateParams({ invoice: null })}><X className="h-5 w-5" /></Button></div>
               <div className="flex flex-wrap gap-2 pt-3"><Button size="sm" onClick={() => setViewing(invoiceFile(selected))}><Eye className="h-4 w-4" /> Open PDF</Button><Button size="sm" variant="outline" disabled={busy === "invoice"} onClick={() => print("invoice", invoiceFile(selected))}>{busy === "invoice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print</Button><Button size="sm" variant="outline" onClick={() => onAskAbout(`invoice ${selected.invoice}`)}>Ask about this</Button></div>
@@ -229,7 +222,20 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
               </div>
             </CardContent>
           </Card>
+            </TableCell>
+          </TableRow>
         )}
+                  </Fragment>
+                ))}
+                {!visible.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No invoices match these filters.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+            <div className="flex items-center justify-between border-t px-4 py-3 text-sm"><span className="text-muted-foreground">Showing {filtered.length ? (page - 1) * PAGE_SIZE + 1 : 0}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => updateParams({ invoicePage: String(page - 1) })}>Previous</Button><Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => updateParams({ invoicePage: String(page + 1) })}>Next 10</Button></div></div>
+          </div>
+          <p className="text-sm text-muted-foreground">The invoice PDF you were sent stays the definitive record.</p>
+        </div>
+
+
       </div>
       <OrderFileViewer file={viewing} onClose={() => setViewing(null)} />
     </div>
