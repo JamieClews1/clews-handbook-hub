@@ -1,10 +1,10 @@
 # Roadmap
 ## Customer portal review (17 Dec 2026)
-- [ ] Apply the WasteOne v2 customer shell: five sections, Overview home, one header site switcher, sentence-case wording and responsive navigation.
-- [ ] Rework invoices, documents and recycling reports around scannable tables, automatic loading, real skeleton/error states and linked paperwork.
-- [ ] Add the reviewed full-page booking flow with PO capture, status chips and pending-booking change/cancel actions.
-- [ ] Correct PO value presentation, hide unavailable rebate/setup errors, and add customer-scoped Ask One plus pre-filled Help links.
-- [ ] Verify calculations, permissions, desktop/mobile screens, downloads and booking/PO behaviour; publish remains a separate user action.
+- [x] Apply the WasteOne v2 customer shell: five sections, Overview home, one header site switcher, sentence-case wording and responsive navigation.
+- [x] Rework invoices, documents and recycling reports around scannable tables, automatic loading, real skeleton/error states and linked paperwork.
+- [x] Add the reviewed full-page booking flow with PO capture, status chips and pending-booking change/cancel actions.
+- [x] Correct PO value presentation, hide unavailable rebate/setup errors, and add customer-scoped Ask One plus pre-filled Help links.
+- [x] Verify calculations, permissions, desktop/mobile screens, downloads and booking/PO behaviour; publish remains a separate user action.
 
 - [x] Make submitted Walk Around Checks editable by staff in an explicit edit mode, preserving the original submission timestamp and existing follow-up jobs; verified save/reload, Cancel, no new job creation and test-record cleanup.
 - [x] Update buyer External View: estimated owned fleet, verified valuation plus 50% Good / 50% Fair assumptions per bin type, searchable profiles and Not office verified tab; preserved share permissions and verified real link. 301 estimated containers; partial £286,150 valuation, nine without configured rates and seven unmatched verified profiles flagged. Five valuation tests pass; mobile has no page overflow.
