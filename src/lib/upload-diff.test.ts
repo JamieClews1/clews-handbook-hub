@@ -1,6 +1,6 @@
 import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
-import { keepCorrectedWaste, mergeUploadedRaw, rowNeedsWrite } from "./upload-diff";
+import { keepCorrectedWaste, mergeUploadedRaw, withUploadedOrderNumber, withUnpricedMidweighCost, rowNeedsWrite } from "./upload-diff";
 
 describe("rowNeedsWrite", () => {
   const stored = {
@@ -67,5 +67,37 @@ describe("mergeUploadedRaw", () => {
   });
   it("uses the uploaded row for a new job", () => {
     assert.deepEqual(mergeUploadedRaw(undefined, { Ticket: 1 }), { Ticket: 1 });
+  });
+});
+
+describe("withUploadedOrderNumber", () => {
+  it("stores Midweigh's Order/PO column as the order number", () => {
+    const row = withUploadedOrderNumber({ Ticket: 88034, "Order/PO": "285/U06072" });
+    assert.equal(row["Order No"], "285/U06072");
+    assert.equal(row["Order/PO"], "285/U06072");
+  });
+  it("keeps number-only orders as text and blanks as no order number", () => {
+    assert.equal(withUploadedOrderNumber({ Ticket: 88039, "Order/PO": 13767 })["Order No"], "13767");
+    assert.equal(withUploadedOrderNumber({ Ticket: 88036, "Order/PO": "  " })["Order No"], null);
+    assert.equal(withUploadedOrderNumber({ Ticket: 88036, "Order/PO": null })["Order No"], null);
+  });
+  it("leaves rows without the column, or with their own order number, alone", () => {
+    assert.deepEqual(withUploadedOrderNumber({ Ticket: 1, Cost: 5 }), { Ticket: 1, Cost: 5 });
+    assert.equal(withUploadedOrderNumber({ Ticket: 1, "Order No": "A1", "Order/PO": "B2" })["Order No"], "A1");
+  });
+  it("a file without the column keeps the order number already stored", () => {
+    const stored = withUploadedOrderNumber({ Ticket: 88034, "Order/PO": "285/U06072" });
+    assert.equal(mergeUploadedRaw(stored, withUploadedOrderNumber({ Ticket: 88034, Cost: 198.9 }))["Order No"], "285/U06072");
+  });
+});
+
+describe("withUnpricedMidweighCost", () => {
+  it("keeps an unpriced ticket blank when the export writes 0", () => {
+    assert.equal(withUnpricedMidweighCost({ Ticket: 88037, Cost: 0 }).Cost, null);
+    assert.equal(withUnpricedMidweighCost({ Ticket: 88037, Cost: "0.00" }).Cost, null);
+    assert.equal(rowNeedsWrite({ raw: withUnpricedMidweighCost({ Ticket: 88037, Cost: 0 }) }, { raw: { Ticket: 88037, Cost: null } }), false);
+  });
+  it("leaves real charges alone", () => {
+    assert.equal(withUnpricedMidweighCost({ Ticket: 88034, Cost: 198.9 }).Cost, 198.9);
   });
 });

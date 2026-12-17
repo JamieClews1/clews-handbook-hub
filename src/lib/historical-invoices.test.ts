@@ -43,6 +43,16 @@ describe("invoice numbers on uploads", () => {
     assert.equal(row.Container, "Bulk");
   });
 
+  it("puts the order number back on a shifted row in the Order/PO layout", () => {
+    const row = realignShiftedMidweighRow({
+      Ticket: 88100, "EWC Desc": "SKIP", "Job Type": "02/12/2026 08:42:24", Time: null,
+      INV: "Biffa", Haulier: "INWARD", "In / Out": "40 yd Ro Ro", Container: 52140, "Skip job": "285/U06072", "Order/PO": null,
+    });
+    assert.equal(row.Container, "40 yd Ro Ro");
+    assert.equal(row["Skip job"], 52140);
+    assert.equal(row["Order/PO"], "285/U06072");
+  });
+
   it("finds the invoice on shifted rows and skips voided Skiptrak jobs", () => {
     const mw = invoicePairsFromRows([
       { Ticket: 51646, "EWC Desc": "WASTEIN", "Job Type": "02/01/2024 11:14:03", Time: 1521948, INV: "Shaw Haul", Haulier: "INWARD", "In / Out": null },

@@ -28,7 +28,7 @@ import { ArchivedJobsPanel } from "@/components/data-uploads/ArchivedJobsPanel";
 import { LiveUploadsPanel } from "@/components/data-uploads/LiveUploadsPanel";
 import { PodsPanel } from "@/components/data-uploads/PodsPanel";
 import { JobWtnDocuments } from "@/components/wtn";
-import { keepCorrectedWaste, rowNeedsWrite, mergeUploadedRaw } from "@/lib/upload-diff";
+import { keepCorrectedWaste, rowNeedsWrite, mergeUploadedRaw, withUploadedOrderNumber, withUnpricedMidweighCost } from "@/lib/upload-diff";
 import { invoiceFromUploadRow, realignShiftedMidweighRow } from "@/lib/historical-invoices";
 import { InvoiceNumberUpload } from "@/components/data-hub/InvoiceNumberUpload";
 import { formatEwc, standardWasteName } from "@/lib/waste-streams";
@@ -551,7 +551,10 @@ const DataUploadsPage = () => {
       // The invoice number is kept in its own fields, not in the stored copy of the row,
       // so adding the INV column to an export does not rewrite every unchanged job.
       const invoice = invoiceFromUploadRow(aligned);
-      const { INV: _inv, ...r } = aligned as Record<string, any>;
+      const { INV: _inv, ...withoutInvoice } = aligned as Record<string, any>;
+      // Midweigh's "Order/PO" column is also stored under the "Order No" heading every screen reads,
+      // and its 0 for an unpriced ticket stays blank as before.
+      const r: Record<string, any> = source === "midweigh" ? withUnpricedMidweighCost(withUploadedOrderNumber(withoutInvoice)) : withoutInvoice;
       // For Skiptrak uploads, skip rows where Status = 'V' (voided)
       if (source === "skiptrak") {
         const statusVal = getFirstMatchingValue(r, ["Status", "status"]);

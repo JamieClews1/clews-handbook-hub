@@ -59,6 +59,9 @@ export function realignShiftedMidweighRow<T extends Record<string, unknown>>(row
     out[MIDWEIGH_SHIFT_CHAIN[i]] = row[MIDWEIGH_SHIFT_CHAIN[i - 1]] ?? null;
   }
   out[MIDWEIGH_SHIFT_CHAIN[0]] = null;
+  // The newer layout ends with the customer's order number, which slides under "Skip job".
+  const orderHeading = Object.keys(row).find((key) => /^(order\s*\/\s*po|po\s*\/\s*order)/i.test(key.trim()));
+  if (orderHeading) out[orderHeading] = row["Skip job"] ?? null;
   return out as T;
 }
 

@@ -63,3 +63,33 @@ export function mergeUploadedRaw(
   const stored = existing && typeof existing === "object" && !Array.isArray(existing) ? existing : {};
   return { ...stored, ...(incoming ?? {}) };
 }
+
+const ORDER_PO_HEADING = /^(order\s*\/\s*po|po\s*\/\s*order)(\s*(no|number)\.?)?$/i;
+
+/**
+ * Midweigh exports carry the customer's order number under "Order/PO". Every
+ * screen, report and database search reads the uploaded order number from
+ * "Order No" (the Skiptrak heading), so the value is also stored there at
+ * upload: one place recognises the heading and no reader needs a new alias.
+ * The original column is kept, and a row with its own "Order No" is untouched.
+ */
+export function withUploadedOrderNumber<T extends Record<string, unknown>>(row: T): T {
+  const heading = Object.keys(row).find((key) => ORDER_PO_HEADING.test(key.trim()));
+  if (!heading) return row;
+  const own = row["Order No"];
+  if (own != null && String(own).trim() !== "") return row;
+  const text = row[heading] == null ? "" : String(row[heading]).trim();
+  return { ...row, "Order No": text || null };
+}
+
+/**
+ * Midweigh's newer layout writes 0 in "Cost" for a ticket that has not been
+ * priced, where it used to leave the cell blank. A stored 0 would read as a
+ * real £0 charge, so totals would stop saying "to confirm"; unpriced stays blank.
+ */
+export function withUnpricedMidweighCost<T extends Record<string, unknown>>(row: T): T {
+  if (!("Cost" in row)) return row;
+  const cost = row.Cost;
+  const zero = cost === 0 || (typeof cost === "string" && cost.trim() !== "" && Number(cost) === 0);
+  return zero ? { ...row, Cost: null } : row;
+}
