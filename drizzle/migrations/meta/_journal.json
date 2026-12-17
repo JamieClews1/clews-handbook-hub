@@ -834,6 +834,20 @@
       "when": 1797426230208,
       "tag": "0118_invoice_letterhead_for_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797505653845,
+      "tag": "0119_customer_portal_booking_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797505912816,
+      "tag": "0120_customer_portal_setup_issue_logging",
+      "breakpoints": true
     }
   ]
 }

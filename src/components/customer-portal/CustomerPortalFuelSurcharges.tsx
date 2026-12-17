@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Download, FileSpreadsheet, Search, Fuel, Info } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PortalError } from "./PortalStates";
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from "xlsx";
 import {
@@ -24,6 +26,7 @@ interface Props {
   customerId: string;
   customerName: string;
   accessibleSiteIds?: string[];
+  embedded?: boolean;
 }
 
 interface CalcRow {
@@ -31,7 +34,7 @@ interface CalcRow {
   calc: SurchargeCalc;
 }
 
-export function CustomerPortalFuelSurcharges({ customerId, customerName, accessibleSiteIds }: Props) {
+export function CustomerPortalFuelSurcharges({ customerId, customerName, accessibleSiteIds, embedded = false }: Props) {
   const { toast } = useToast();
   const today = new Date();
   // Surcharges only effective from 1 April 2026 — default to current month or that date, whichever is later
@@ -45,6 +48,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
   const [siteFilter, setSiteFilter] = useState<string>("all");
   const [vehicleFilter, setVehicleFilter] = useState<string>("all");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [rates, setRates] = useState<FuelSurchargeRate[]>([]);
   const [zones, setZones] = useState<PostcodeZoneRow[]>([]);
@@ -52,6 +56,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
 
   async function fetchAll() {
     setLoading(true);
+    setLoadError(null);
     try {
       // Resolve customer's data_hub aliases (customer + site name variants)
       let siteQuery = supabase
@@ -104,7 +109,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
       while (true) {
         let q = supabase
           .from("data_hub_jobs")
-          .select("id, job_number, source, job_date, customer, site, movement_type, job_type, container_type, vehicle_registration, raw")
+          .select("id, job_number, source, job_date, customer, site, movement_type, job_type, container_type, vehicle_registration, invoice_number, raw")
           .gte("job_date", from)
           .lte("job_date", to)
           .order("job_date", { ascending: false })
@@ -123,7 +128,8 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
       const computed = all.map((j) => ({ job: j, calc: calculateSurcharge(j, ratesData, zonesData, linked) }));
       setRows(computed);
     } catch (e: any) {
-      toast({ title: "Could not load fuel surcharges", description: e.message, variant: "destructive" });
+      setLoadError("Fuel surcharges could not be loaded. Please try again.");
+      console.error("Could not load fuel surcharges", e);
     } finally {
       setLoading(false);
     }
@@ -168,6 +174,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
     return filtered.map((r) => ({
       "Job Date": r.job.job_date,
       "Job Number": r.job.job_number,
+      Invoice: (r.job as any).invoice_number ?? "",
       Site: r.job.site,
       "Movement Type": r.job.movement_type,
       "Vehicle Category": r.calc.vehicle_category,
@@ -201,7 +208,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
 
   return (
     <div className="space-y-4">
-      <Card className="border-primary/20 bg-primary/5">
+      {!embedded && <Card className="border-primary/20 bg-primary/5">
         <CardContent className="pt-6 flex gap-3 items-start">
           <Info className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
           <div className="text-sm text-muted-foreground">

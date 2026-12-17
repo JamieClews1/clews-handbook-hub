@@ -1,296 +1,274 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRightLeft, Calendar, Check, Eye, Loader2, Package, Plus, Send, Truck } from "lucide-react";
+import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Eye, Calendar } from "lucide-react";
-import { format } from "date-fns";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import type { CustomerPortalSnapshot } from "@/hooks/useCustomerPortalData";
+import { bookingNeedsWaste, bookingStatusClass, customerBookingStatus, portalDate, portalService, portalSiteName, portalWaste, type PortalBooking } from "@/lib/customer-portal";
+import { estimatePortalContainers, type PortalContainerEstimate } from "@/lib/customer-portal-stock";
+import { CONTAINER_GROUPS, pricingSizeLabel } from "@/lib/container-taxonomy";
+import { pricingContainerOptions, type PricingSize } from "@/lib/booking-container-options";
+import { pickableWasteStreams, standardWasteName, type WasteStream } from "@/lib/waste-streams";
+import { ChoicePill, PortalError, PortalLoading, PortalPageTitle, StatusChip } from "./PortalStates";
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800 border-yellow-300",
-  confirmed: "bg-blue-100 text-blue-800 border-blue-300",
-  scheduled: "bg-purple-100 text-purple-800 border-purple-300",
-  in_progress: "bg-orange-100 text-orange-800 border-orange-300",
-  completed: "bg-green-100 text-green-800 border-green-300",
-  cancelled: "bg-red-100 text-red-800 border-red-300",
+const SERVICES = [
+  { value: "exchange", label: "Exchange" },
+  { value: "collection", label: "Collection only" },
+  { value: "delivery", label: "Delivery" },
+  { value: "wait_and_load", label: "Wait and load" },
+] as const;
+type ServiceType = typeof SERVICES[number]["value"];
+
+type Form = {
+  service_type: ServiceType;
+  site_id: string;
+  container_type: string;
+  waste_type: string;
+  collection_date: string;
+  po_number: string;
+  special_instructions: string;
 };
 
-const TIME_SLOTS = ["AM (8:00-12:00)", "PM (12:00-17:00)", "All Day"];
-const CONTAINER_TYPES = ["4yd Skip", "6yd Skip", "8yd Skip", "12yd Skip", "14yd Skip", "16yd Skip", "20yd RORO", "30yd RORO", "40yd RORO", "FEL 660L", "FEL 1100L", "Cage"];
-
-type Booking = {
-  id: string;
-  booking_reference: string;
-  site_id: string | null;
-  collection_date: string | null;
-  collection_time_slot: string | null;
-  container_type: string | null;
-  waste_type: string | null;
-  quantity: number | null;
-  status: string;
-  special_instructions: string | null;
-  created_at: string;
-};
+const emptyForm = (siteId = ""): Form => ({ service_type: "exchange", site_id: siteId, container_type: "", waste_type: "", collection_date: "", po_number: "", special_instructions: "" });
 
 interface Props {
   customerId: string;
   customerName: string;
-  accessibleSiteIds?: string[];
+  data: CustomerPortalSnapshot;
+  isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onSaved: () => void;
+  onAskAbout: (reference: string) => void;
+  readOnly?: boolean;
 }
 
-export const CustomerPortalBookings = ({ customerId, customerName, accessibleSiteIds }: Props) => {
+export const CustomerPortalBookings = ({ customerId, customerName, data, isLoading, error, onRetry, onSaved, onAskAbout, readOnly = false }: Props) => {
   const { toast } = useToast();
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [sites, setSites] = useState<{ id: string; site_name: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [viewBooking, setViewBooking] = useState<Booking | null>(null);
-  const [form, setForm] = useState({
-    site_id: "",
-    collection_date: "",
-    collection_time_slot: "",
-    container_type: "",
-    waste_type: "",
-    quantity: 1,
-    contact_name: "",
-    contact_email: "",
-    contact_phone: "",
-    special_instructions: "",
+  const [searchParams, setSearchParams] = useSearchParams();
+  const bookingOpen = searchParams.get("book") === "1";
+  const editId = searchParams.get("edit");
+  const filter = searchParams.get("filter") ?? "all";
+  const prefillKey = searchParams.get("container");
+  const [step, setStep] = useState<"details" | "review">("details");
+  const [form, setForm] = useState<Form>(() => emptyForm());
+  const [containerGroup, setContainerGroup] = useState("Skip");
+  const [otherWaste, setOtherWaste] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [cancelBooking, setCancelBooking] = useState<PortalBooking | null>(null);
+  const [viewBooking, setViewBooking] = useState<PortalBooking | null>(null);
+
+  const containers = useMemo(() => estimatePortalContainers(data.jobs, data.selectedSites), [data.jobs, data.selectedSites]);
+  const editing = data.bookings.find((booking) => booking.id === editId) ?? null;
+  const sizesQuery = useQuery({
+    queryKey: ["customer-booking-container-sizes"],
+    queryFn: async () => {
+      const { data: sizes, error: sizeError } = await supabase.from("pricing_skip_sizes").select("size_code, display_name, is_active").eq("is_active", true);
+      if (sizeError) throw sizeError;
+      return (sizes ?? []) as PricingSize[];
+    },
   });
+  const wasteStreams = useMemo(() => pickableWasteStreams("incoming", false), []);
+  const serviceLabel = SERVICES.find((service) => service.value === form.service_type)?.label ?? "Service";
+
+  const updateParams = (changes: Record<string, string | null>) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(changes)) value == null || value === "" ? next.delete(key) : next.set(key, value);
+      return next;
+    });
+  };
 
   useEffect(() => {
-    fetchData();
-  }, [customerId, accessibleSiteIds]);
-
-  const fetchData = async () => {
-    setLoading(true);
-
-    // Load accessible sites
-    let siteQuery = supabase.from("customer_sites").select("id, site_name").eq("customer_id", customerId);
-    if (accessibleSiteIds && accessibleSiteIds.length > 0) {
-      siteQuery = siteQuery.in("id", accessibleSiteIds);
-    }
-    const { data: sitesData } = await siteQuery.order("site_name");
-    setSites(sitesData ?? []);
-
-    // Load bookings for those sites
-    const siteIds = accessibleSiteIds && accessibleSiteIds.length > 0
-      ? accessibleSiteIds
-      : (sitesData ?? []).map(s => s.id);
-
-    if (siteIds.length > 0) {
-      const { data: bookingsData } = await supabase
-        .from("bookings")
-        .select("id, booking_reference, site_id, collection_date, collection_time_slot, container_type, waste_type, quantity, status, special_instructions, created_at")
-        .in("site_id", siteIds)
-        .order("created_at", { ascending: false });
-      setBookings((bookingsData as Booking[]) ?? []);
+    if (!bookingOpen) return;
+    if (editing) {
+      setForm({ service_type: editing.service_type ?? "exchange", site_id: editing.site_id ?? "", container_type: editing.container_type ?? "", waste_type: editing.waste_type ?? "", collection_date: editing.collection_date ?? "", po_number: editing.po_number ?? "", special_instructions: editing.special_instructions ?? "" });
     } else {
-      setBookings([]);
+      const prefill = containers.find((container) => container.key === prefillKey);
+      const requestedService = searchParams.get("service");
+      const initial = emptyForm(data.selectedSites.length === 1 ? data.selectedSites[0].id : "");
+      initial.service_type = SERVICES.some((service) => service.value === requestedService) ? requestedService as ServiceType : prefill ? "exchange" : "exchange";
+      if (prefill) {
+        initial.site_id = data.selectedSites.find((site) => site.site_name === prefill.siteName)?.id ?? initial.site_id;
+        initial.container_type = prefill.containerType;
+        initial.waste_type = prefill.wasteType.split(" (")[0];
+      }
+      setForm(initial);
     }
-    setLoading(false);
+    setStep("details");
+    setOtherWaste(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingOpen, editId, prefillKey]);
+
+  const today = format(new Date(), "yyyy-MM-dd");
+  const upcomingBookings = data.bookings.filter((booking) => booking.collection_date && booking.collection_date >= today && !["completed", "cancelled"].includes(booking.status));
+  const scheduledJobs = data.jobs.filter((job) => job.source === "skiptrak" && job.job_date && job.job_date > today);
+  const needsWasteCount = upcomingBookings.filter(bookingNeedsWaste).length + scheduledJobs.filter((job) => portalWaste(job).needsConfirmation).length;
+  const filteredBookings = upcomingBookings.filter((booking) => filter === "all" || (filter === "needs" ? bookingNeedsWaste(booking) : true));
+  const filteredJobs = scheduledJobs.filter((job) => filter === "all" || (filter === "needs" ? portalWaste(job).needsConfirmation : true));
+  const upcomingCount = upcomingBookings.length + scheduledJobs.length;
+
+  const openBooking = (service: ServiceType = "exchange", container?: PortalContainerEstimate) => updateParams({ book: "1", edit: null, service, container: container?.key ?? null });
+  const closeBooking = () => updateParams({ book: null, edit: null, service: null, container: null });
+
+  const selectContainer = (container: PortalContainerEstimate) => {
+    const site = data.selectedSites.find((item) => item.site_name === container.siteName);
+    setForm((current) => ({ ...current, site_id: site?.id ?? current.site_id, container_type: container.containerType, waste_type: container.wasteType.split(" (")[0] }));
+    setOtherWaste(false);
   };
 
-  const getSiteName = (id: string | null) =>
-    sites.find(s => s.id === id)?.site_name || "—";
-
-  const handleCreate = async () => {
-    if (!form.site_id) {
-      toast({ title: "Please select a site", variant: "destructive" });
+  const review = () => {
+    if (!form.site_id || !form.container_type || !form.collection_date) {
+      toast({ title: "Finish the booking details", description: "Choose a site, container and preferred date.", variant: "destructive" });
       return;
     }
-
-    const { error } = await supabase.from("bookings").insert({
-      customer_id: customerId,
-      site_id: form.site_id,
-      collection_date: form.collection_date || null,
-      collection_time_slot: form.collection_time_slot || null,
-      container_type: form.container_type || null,
-      waste_type: form.waste_type || null,
-      quantity: form.quantity,
-      contact_name: form.contact_name || null,
-      contact_email: form.contact_email || null,
-      contact_phone: form.contact_phone || null,
-      special_instructions: form.special_instructions || null,
-      source: "portal",
-      status: "pending" as const,
-    } as any);
-
-    if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-      return;
-    }
-
-    toast({ title: "Booking request submitted", description: "We'll confirm your collection shortly." });
-    setCreateOpen(false);
-    setForm({
-      site_id: "", collection_date: "", collection_time_slot: "", container_type: "",
-      waste_type: "", quantity: 1, contact_name: "", contact_email: "", contact_phone: "",
-      special_instructions: "",
-    });
-    fetchData();
+    setStep("review");
   };
+
+  const notifyOffice = async (reference: string, requestType: string) => {
+    try {
+      await supabase.functions.invoke("booking-notification", { body: {
+        requestType,
+        customerName,
+        siteName: portalSiteName(form.site_id, data.selectedSites),
+        containerType: form.container_type,
+        wasteType: form.waste_type || "Waste type to confirm",
+        preferredDate: form.collection_date,
+        poNumber: form.po_number || null,
+        specialInstructions: form.special_instructions || null,
+        bookingReference: reference,
+      } });
+    } catch {
+      // The saved booking remains available to the office if its email is delayed.
+    }
+  };
+
+  const submit = async () => {
+    setSaving(true);
+    try {
+      if (editing) {
+        const { data: updated, error: updateError } = await supabase.rpc("update_customer_portal_booking", {
+          p_booking_id: editing.id,
+          p_collection_date: form.collection_date,
+          p_collection_time_slot: null,
+          p_container_type: form.container_type,
+          p_waste_type: form.waste_type || null,
+          p_po_number: form.po_number || null,
+          p_special_instructions: form.special_instructions || null,
+          p_service_type: form.service_type,
+          p_site_id: form.site_id,
+          p_cancel: false,
+        });
+        if (updateError) throw updateError;
+        await notifyOffice(editing.booking_reference, "amendment");
+        toast({ title: "Booking updated", description: "Your changes were sent to the office." });
+      } else {
+        const { data: inserted, error: insertError } = await supabase.from("bookings").insert({
+          customer_id: customerId,
+          site_id: form.site_id,
+          collection_date: form.collection_date,
+          container_type: form.container_type,
+          waste_type: form.waste_type || null,
+          quantity: 1,
+          special_instructions: form.special_instructions || null,
+          service_type: form.service_type,
+          po_number: form.po_number || null,
+          source: "portal",
+          status: "pending" as const,
+        } as any).select("booking_reference").single();
+        if (insertError) throw insertError;
+        await notifyOffice(inserted.booking_reference, form.service_type);
+        toast({ title: "Booking sent", description: "The office will confirm your service." });
+      }
+      closeBooking();
+      onSaved();
+    } catch {
+      toast({ title: "Booking could not be saved", description: "Please review your details and try again.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmCancel = async () => {
+    if (!cancelBooking) return;
+    setSaving(true);
+    try {
+      const { error: cancelError } = await supabase.rpc("update_customer_portal_booking", { p_booking_id: cancelBooking.id, p_cancel: true });
+      if (cancelError) throw cancelError;
+      toast({ title: "Booking cancelled", description: `${cancelBooking.booking_reference} has been cancelled.` });
+      setCancelBooking(null);
+      onSaved();
+    } catch {
+      toast({ title: "Booking could not be cancelled", description: "Please contact the office for help.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isLoading) return <><PortalPageTitle title="Bookings" /><PortalLoading rows={6} label="Loading your bookings" /></>;
+  if (error) return <><PortalPageTitle title="Bookings" /><PortalError message="Your bookings could not be loaded. Please try again." onRetry={onRetry} /></>;
+
+  if (bookingOpen && !readOnly) {
+    const selectedSite = data.selectedSites.find((site) => site.id === form.site_id);
+    const availableSizes = pricingContainerOptions(sizesQuery.data ?? [], containerGroup);
+    return (
+      <div>
+        <PortalPageTitle title={editing ? `Change ${editing.booking_reference}` : "What do you need?"} description="Check your booking, then send it. The office confirms every booking." action={<Button variant="outline" onClick={closeBooking}><ArrowLeft className="h-4 w-4" /> Bookings</Button>} />
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="space-y-7">
+            <section><h2 className="mb-3 font-semibold">Service</h2><div className="flex flex-wrap gap-2">{SERVICES.map((service) => <ChoicePill key={service.value} selected={form.service_type === service.value} onClick={() => setForm((current) => ({ ...current, service_type: service.value, container_type: ["delivery", "wait_and_load"].includes(service.value) ? "" : current.container_type }))}>{service.label}</ChoicePill>)}</div></section>
+            <section>
+              <h2 className="mb-3 font-semibold">Which container?</h2>
+              {["exchange", "collection"].includes(form.service_type) && containers.length > 0 ? <div className="flex flex-wrap gap-2">{containers.map((container) => <ChoicePill key={container.key} selected={form.container_type === container.containerType && selectedSite?.site_name === container.siteName} onClick={() => selectContainer(container)}>{container.containerType} · {container.siteName}</ChoicePill>)}</div> : <div className="space-y-3"><Select value={containerGroup} onValueChange={(value) => { setContainerGroup(value); setForm((current) => ({ ...current, container_type: "" })); }}><SelectTrigger aria-label="Container group"><SelectValue /></SelectTrigger><SelectContent>{CONTAINER_GROUPS.map((group) => <SelectItem key={group.value} value={group.value}>{group.label}</SelectItem>)}</SelectContent></Select><div className="flex flex-wrap gap-2">{availableSizes.map((size) => <ChoicePill key={size.size_code} selected={form.container_type === pricingSizeLabel(size.size_code, size.display_name)} onClick={() => setForm((current) => ({ ...current, container_type: pricingSizeLabel(size.size_code, size.display_name) }))}>{size.display_name}</ChoicePill>)}</div>{sizesQuery.isLoading && <PortalLoading rows={1} label="Loading container choices" />}</div>}
+              {form.container_type && <p className="mt-3 text-sm text-muted-foreground">Selected: {form.container_type}</p>}
+            </section>
+            <section><h2 className="mb-3 font-semibold">Site</h2><Select value={form.site_id} onValueChange={(value) => setForm((current) => ({ ...current, site_id: value }))}><SelectTrigger aria-label="Booking site"><SelectValue placeholder="Choose a site" /></SelectTrigger><SelectContent>{data.selectedSites.map((site) => <SelectItem key={site.id} value={site.id}>{site.site_name}</SelectItem>)}</SelectContent></Select></section>
+            <section>
+              <h2 className="mb-3 font-semibold">Waste</h2>
+              <div className="flex flex-wrap gap-2">{form.waste_type && !otherWaste && <ChoicePill selected onClick={() => setOtherWaste(false)}>{standardWasteName(form.waste_type, null, { source: "skiptrak" })}</ChoicePill>}<ChoicePill selected={otherWaste} onClick={() => { setOtherWaste(true); setForm((current) => ({ ...current, waste_type: "" })); }}>Something else</ChoicePill></div>
+              {(otherWaste || !form.waste_type) && <Select value={form.waste_type} onValueChange={(value) => setForm((current) => ({ ...current, waste_type: value }))}><SelectTrigger className="mt-3" aria-label="Waste type"><SelectValue placeholder="Waste type to confirm with the office" /></SelectTrigger><SelectContent>{wasteStreams.map((stream: WasteStream) => <SelectItem key={stream.ref} value={stream.name}>{stream.name}{stream.ewc ? ` (${stream.ewc})` : ""}</SelectItem>)}</SelectContent></Select>}
+            </section>
+            <section><h2 className="mb-3 font-semibold">When?</h2><Input type="date" aria-label="Preferred service date" min={today} value={form.collection_date} onChange={(event) => setForm((current) => ({ ...current, collection_date: event.target.value }))} /><p className="mt-2 text-sm text-muted-foreground">We’ll confirm the time with you before the day.</p></section>
+            <section><h2 className="mb-3 font-semibold">PO number</h2><Input aria-label="PO number" value={form.po_number} onChange={(event) => setForm((current) => ({ ...current, po_number: event.target.value }))} placeholder="Optional" /><p className="mt-2 text-sm text-muted-foreground">Optional now. Add it later from Needs you; one PO can cover several jobs of the same waste.</p></section>
+            <section><h2 className="mb-3 font-semibold">Anything the driver should know?</h2><Textarea aria-label="Driver notes" value={form.special_instructions} onChange={(event) => setForm((current) => ({ ...current, special_instructions: event.target.value }))} placeholder="For example, gate code or access after 7am" /></section>
+          </div>
+          <Card className="sticky top-24">
+            <CardHeader><CardTitle>Your booking</CardTitle><p className="text-sm text-muted-foreground">Check it, then send. The office confirms every booking.</p></CardHeader>
+            <CardContent>
+              <dl className="divide-y text-sm">{[["Service", serviceLabel], ["Container", form.container_type || "Not chosen"], ["Site", selectedSite?.site_name || "Not chosen"], ["Waste", form.waste_type || "Waste type to confirm"], ["Date", form.collection_date ? portalDate(form.collection_date, true) : "Not chosen"], ["PO number", form.po_number || "Not given yet"], ["Price", "Your agreed rates apply; shown on the invoice"]].map(([label, value]) => <div key={label} className="grid grid-cols-[110px_1fr] gap-3 py-3"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>)}</dl>
+              {step === "details" ? <Button className="mt-5 w-full" size="lg" onClick={review}>Review booking</Button> : <div className="mt-5 space-y-3"><div className="rounded-[10px] bg-primary-subtle p-3 text-sm"><Check className="mr-2 inline h-4 w-4" />Reviewed and ready to send.</div><Button className="w-full" size="lg" disabled={saving} onClick={submit}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {editing ? "Save changes" : "Send booking"}</Button><Button className="w-full" variant="ghost" onClick={() => setStep("details")}>Change details</Button></div>}
+              <p className="mt-4 text-sm text-muted-foreground">Change or cancel from Bookings until it is confirmed.</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">{bookings.length} booking{bookings.length !== 1 ? "s" : ""}</p>
-        <Button onClick={() => setCreateOpen(true)} size="sm">
-          <Plus className="h-4 w-4 mr-2" /> Request Collection
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="text-center py-8 text-muted-foreground">Loading...</div>
-      ) : bookings.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">No bookings yet. Request your first collection above.</div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Reference</TableHead>
-              <TableHead>Site</TableHead>
-              <TableHead>Collection Date</TableHead>
-              <TableHead>Container</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {bookings.map(b => (
-              <TableRow key={b.id}>
-                <TableCell className="font-mono font-medium">{b.booking_reference}</TableCell>
-                <TableCell>{getSiteName(b.site_id)}</TableCell>
-                <TableCell>{b.collection_date ? format(new Date(b.collection_date + "T00:00:00"), "dd/MM/yyyy") : "—"}</TableCell>
-                <TableCell>{b.container_type || "—"}</TableCell>
-                <TableCell>
-                  <Badge variant="outline" className={STATUS_COLORS[b.status] || ""}>{b.status.replace("_", " ")}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Button variant="ghost" size="icon" onClick={() => setViewBooking(b)}>
-                    <Eye className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
-      {/* Create Dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Request Collection</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Site *</Label>
-              <Select value={form.site_id} onValueChange={v => setForm({ ...form, site_id: v })}>
-                <SelectTrigger><SelectValue placeholder="Select site" /></SelectTrigger>
-                <SelectContent>
-                  {sites.map(s => (
-                    <SelectItem key={s.id} value={s.id}>{s.site_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Preferred Date</Label>
-                <Input type="date" value={form.collection_date} onChange={e => setForm({ ...form, collection_date: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Time Slot</Label>
-                <Select value={form.collection_time_slot} onValueChange={v => setForm({ ...form, collection_time_slot: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {TIME_SLOTS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Container Type</Label>
-                <Select value={form.container_type} onValueChange={v => setForm({ ...form, container_type: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {CONTAINER_TYPES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Waste Type</Label>
-                <Input value={form.waste_type} onChange={e => setForm({ ...form, waste_type: e.target.value })} placeholder="e.g. General Waste" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Contact Name</Label>
-              <Input value={form.contact_name} onChange={e => setForm({ ...form, contact_name: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Contact Email</Label>
-                <Input type="email" value={form.contact_email} onChange={e => setForm({ ...form, contact_email: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Contact Phone</Label>
-                <Input value={form.contact_phone} onChange={e => setForm({ ...form, contact_phone: e.target.value })} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Special Instructions</Label>
-              <Textarea value={form.special_instructions} onChange={e => setForm({ ...form, special_instructions: e.target.value })} rows={2} placeholder="Access requirements, specific location on site, etc." />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-              <Button onClick={handleCreate}>Submit Request</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* View Dialog */}
-      <Dialog open={!!viewBooking} onOpenChange={() => setViewBooking(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              {viewBooking?.booking_reference}
-            </DialogTitle>
-          </DialogHeader>
-          {viewBooking && (
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Status</span>
-                <Badge variant="outline" className={STATUS_COLORS[viewBooking.status] || ""}>{viewBooking.status.replace("_", " ")}</Badge>
-              </div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Site</span><span>{getSiteName(viewBooking.site_id)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Collection Date</span><span>{viewBooking.collection_date ? format(new Date(viewBooking.collection_date + "T00:00:00"), "dd/MM/yyyy") : "TBC"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Time Slot</span><span>{viewBooking.collection_time_slot || "TBC"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Container</span><span>{viewBooking.container_type || "—"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Waste Type</span><span>{viewBooking.waste_type || "—"}</span></div>
-              {viewBooking.special_instructions && (
-                <div>
-                  <span className="text-muted-foreground">Special Instructions</span>
-                  <p className="mt-1 p-2 bg-muted rounded">{viewBooking.special_instructions}</p>
-                </div>
-              )}
-              <div className="text-xs text-muted-foreground pt-2 border-t">
-                Submitted {format(new Date(viewBooking.created_at), "dd/MM/yyyy HH:mm")}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+    <div className="space-y-8">
+      <PortalPageTitle title="Bookings" description={`${containers.reduce((sum, container) => sum + container.count, 0)} containers on your sites · ${upcomingCount} services booked`} action={!readOnly ? <Button size="lg" onClick={() => openBooking()}><Plus className="h-5 w-5" /> Book a service</Button> : undefined} />
+      <section><h2 className="mb-4 text-lg font-semibold">On your sites</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{containers.map((container) => <Card key={container.key}><CardContent className="p-5"><p className="text-sm text-muted-foreground">{container.siteName}</p><p className="mt-2 text-lg font-semibold">{container.containerType}</p><p className="mt-2 text-sm text-muted-foreground">{container.wasteType}</p><p className="mt-3 text-sm text-muted-foreground">Last emptied {portalDate(container.lastActivityDate)}{container.lastJobNumber ? ` · job ${container.lastJobNumber}` : ""}{container.daysOnSite > 0 ? ` · ${container.daysOnSite} days ago` : ""}</p>{!readOnly && <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => openBooking("exchange", container)}><ArrowRightLeft className="h-4 w-4" /> Book exchange</Button><Button size="sm" variant="outline" onClick={() => openBooking("collection", container)}><Truck className="h-4 w-4" /> Collect</Button></div>}</CardContent></Card>)}{!containers.length && <p className="text-sm text-muted-foreground">No containers are estimated on the selected sites.</p>}</div></section>
+      <section>
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><h2 className="text-lg font-semibold">Coming up</h2><div className="flex flex-wrap gap-2"><ChoicePill selected={filter === "all"} onClick={() => updateParams({ filter: null })}>All</ChoicePill><ChoicePill selected={filter === "needs"} onClick={() => updateParams({ filter: "needs" })}>Needs you{needsWasteCount ? ` (${needsWasteCount})` : ""}</ChoicePill><ChoicePill selected={filter === "booked"} onClick={() => updateParams({ filter: "booked" })}>Booked</ChoicePill></div></div>
+        <div className="overflow-x-auto rounded-[10px] border bg-card"><Table><TableHeader><TableRow className="portal-table-head"><TableHead>Ref</TableHead><TableHead>Date</TableHead><TableHead>Site</TableHead><TableHead>Container</TableHead><TableHead>Waste</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader><TableBody>
+          {filteredJobs.map((job) => <TableRow key={job.id}><TableCell className="font-semibold">{job.job_number}</TableCell><TableCell>{portalDate(job.job_date, true)}<span className="block text-sm text-muted-foreground">time to confirm</span></TableCell><TableCell>{job.site}</TableCell><TableCell>{portalService(job)}</TableCell><TableCell className={portalWaste(job).needsConfirmation ? "text-warning-text" : ""}>{portalWaste(job).name}</TableCell><TableCell><StatusChip tone={portalWaste(job).needsConfirmation ? "warning" : "default"}>{portalWaste(job).needsConfirmation ? "Needs you" : "Booked"}</StatusChip></TableCell><TableCell><Button size="sm" variant="ghost" onClick={() => onAskAbout(`job ${job.job_number}`)}>Ask about this</Button></TableCell></TableRow>)}
+          {filteredBookings.map((booking) => { const status = customerBookingStatus(booking.status); return <TableRow key={booking.id}><TableCell className="font-semibold">{booking.booking_reference}</TableCell><TableCell>{portalDate(booking.collection_date, true)}<span className="block text-sm text-muted-foreground">{booking.collection_time_slot || "time to confirm"}</span></TableCell><TableCell>{portalSiteName(booking.site_id, data.selectedSites)}</TableCell><TableCell>{booking.container_type || "Container to confirm"}<span className="block text-sm text-muted-foreground">{SERVICES.find((service) => service.value === booking.service_type)?.label ?? "Service"}</span></TableCell><TableCell className={bookingNeedsWaste(booking) ? "text-warning-text" : ""}>{booking.waste_type || "Waste type to confirm"}</TableCell><TableCell><span className={`inline-flex rounded-full border px-3 py-1 text-sm font-semibold ${bookingStatusClass(status)}`}>{bookingNeedsWaste(booking) ? "Needs you" : status}</span></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`View booking ${booking.booking_reference}`} onClick={() => setViewBooking(booking)}><Eye className="h-4 w-4" /></Button>{!readOnly && booking.status === "pending" && <><Button size="sm" variant="ghost" onClick={() => updateParams({ book: "1", edit: booking.id })}>Change</Button><Button size="sm" variant="ghost" onClick={() => setCancelBooking(booking)}>Cancel</Button></>}</div></TableCell></TableRow>; })}
+          {!filteredJobs.length && !filteredBookings.length && <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No upcoming services in this view.</TableCell></TableRow>}
+        </TableBody></Table></div>
+      </section>
+      <AlertDialog open={!!cancelBooking} onOpenChange={(open) => !open && setCancelBooking(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Cancel {cancelBooking?.booking_reference}?</AlertDialogTitle><AlertDialogDescription>This pending request will be cancelled. The office can see the change.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep booking</AlertDialogCancel><AlertDialogAction disabled={saving} onClick={(event) => { event.preventDefault(); void confirmCancel(); }}>Cancel booking</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AlertDialog open={!!viewBooking} onOpenChange={(open) => !open && setViewBooking(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{viewBooking?.booking_reference}</AlertDialogTitle><AlertDialogDescription asChild><div className="space-y-2 text-left"><p>Status: {viewBooking ? customerBookingStatus(viewBooking.status) : ""}</p><p>Site: {portalSiteName(viewBooking?.site_id ?? null, data.selectedSites)}</p><p>Date: {portalDate(viewBooking?.collection_date, true)}</p><p>Container: {viewBooking?.container_type || "Container to confirm"}</p><p>Waste: {viewBooking?.waste_type || "Waste type to confirm"}</p><p>PO number: {viewBooking?.po_number || "Not given"}</p>{viewBooking?.special_instructions && <p>Driver notes: {viewBooking.special_instructions}</p>}</div></AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><Button variant="outline" onClick={() => { if (viewBooking) onAskAbout(`booking ${viewBooking.booking_reference}`); }}>Ask about this</Button><AlertDialogCancel>Close</AlertDialogCancel></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </div>
   );
 };

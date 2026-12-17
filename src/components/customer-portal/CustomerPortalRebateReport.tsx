@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarIcon, DollarSign, Loader2, FileSpreadsheet } from "lucide-react";
+import { CalendarIcon, Loader2, FileSpreadsheet } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -61,12 +61,15 @@ interface CustomerPortalRebateReportProps {
   customerId: string;
   customerName: string;
   accessibleSiteIds?: string[];
+  forcedSiteId?: string;
+  suppressSetupErrors?: boolean;
 }
 
-export function CustomerPortalRebateReport({ customerId, customerName, accessibleSiteIds }: CustomerPortalRebateReportProps) {
+export function CustomerPortalRebateReport({ customerId, customerName, accessibleSiteIds, forcedSiteId, suppressSetupErrors = false }: CustomerPortalRebateReportProps) {
   const { toast } = useToast();
   const [sites, setSites] = useState<Site[]>([]);
-  const [selectedSiteId, setSelectedSiteId] = useState(() => sessionStorage.getItem("portal-rebate-report-siteId") || "");
+  const [selectedSiteId, setSelectedSiteId] = useState(() => forcedSiteId || sessionStorage.getItem("portal-rebate-report-siteId") || "");
+  const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
     const saved = sessionStorage.getItem("portal-rebate-report-dateRange");
     if (saved) {
@@ -154,6 +157,13 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
   }, [customerId, accessibleSiteIds]);
 
   useEffect(() => {
+    if (forcedSiteId) {
+      setSelectedSiteId(forcedSiteId);
+      setAutoLoaded(true);
+    }
+  }, [forcedSiteId]);
+
+  useEffect(() => {
     setReportGenerated(false);
     setReportData([]);
     setIndividualReports([]);
@@ -209,6 +219,7 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
 
     setLoading(true);
     setReportGenerated(false);
+    setSetupMessage(null);
 
     try {
       const site = sites.find((s) => s.id === selectedSiteId);
@@ -219,16 +230,12 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
       const priceSetLink = await fetchActivePriceSetLink(selectedSiteId, periodRef, true);
 
       if (!priceSetLink) {
-        toast({
-          title: "No Rebate Set",
-          description: "This site doesn't have a rebate set configured.",
-          variant: "destructive",
-        });
+        setSetupMessage("No rebate report is available for this site and period.");
         setLoading(false);
         return;
       }
 
-      setPriceSetName((priceSetLink.rebate_price_sets as any)?.name || "Unknown");
+      setPriceSetName((priceSetLink.rebate_price_sets as any)?.name || "Configured price set");
 
       // Get rebate configuration for this price set
       const { data: rebateItems } = await supabase
@@ -237,11 +244,7 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
         .eq("price_set_id", priceSetLink.price_set_id);
 
       if (!rebateItems || rebateItems.length === 0) {
-        toast({
-          title: "No Materials Configured",
-          description: "No materials are configured for this site's rebate set.",
-          variant: "destructive",
-        });
+        setSetupMessage("No rebate report is available for this site and period.");
         setLoading(false);
         return;
       }
@@ -276,7 +279,7 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
 
         rebateConfigs.push({
           material_id: item.rebate_item_id,
-          material_name: material?.waste_type || "Unknown",
+            material_name: material?.waste_type || "Waste type to confirm",
           value_type_item_id: valueTypeItemId || null,
           value_type_name: valueTypeName,
           range_type: item.value_type as "lower" | "higher" | "set",
@@ -969,7 +972,7 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
   return (
     <div className="space-y-6">
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="space-y-2">
+        {!forcedSiteId && <div className="space-y-2">
           <Label>Site</Label>
           <Select value={selectedSiteId} onValueChange={setSelectedSiteId}>
             <SelectTrigger>
@@ -983,7 +986,7 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </div>}
 
         <div className="space-y-2">
           <ReportingPeriodSelector
@@ -994,25 +997,9 @@ export function CustomerPortalRebateReport({ customerId, customerName, accessibl
         </div>
       </div>
 
-      <div className="flex gap-2 flex-wrap">
-        <Button
-          onClick={generateReport}
-          disabled={!selectedSiteId || !dateRange?.from || !dateRange?.to || loading}
-          className="w-full md:w-auto"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Generating...
-            </>
-          ) : (
-            <>
-              <DollarSign className="h-4 w-4 mr-2" />
-              Generate Rebate Report
-            </>
-          )}
-        </Button>
+      {setupMessage && <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">{setupMessage}</p>}
 
+      <div className="flex gap-2 flex-wrap">
         {reportGenerated && reportData.length > 0 && (
           <Button variant="outline" onClick={handleCustomerExport}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />

@@ -1,604 +1,177 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { addMonths, format, subMonths } from "date-fns";
+import { ArrowLeft, CheckCircle2, Loader2, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { jobsWithWeightInTonnes } from "@/lib/weighbridge-source";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Loader2, Save, BellRing, ClipboardList, CheckCircle2 } from "lucide-react";
-import { format, subMonths, addMonths } from "date-fns";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { friendlyJobSite, historicalJobTonnes, poChargeSummary, portalDate, portalHasMissingPo, portalMoney, portalService, portalTicketTonnes, portalTotalTonnes, portalWaste, type PortalJob, type PortalSite } from "@/lib/customer-portal";
+import { PortalError, PortalLoading, PortalPageTitle } from "./PortalStates";
 
-type Site = {
-  id: string;
-  site_name: string;
-  data_hub_customer: string | null;
-  data_hub_site: string | null;
-  data_hub_site_2: string | null;
-  data_hub_site_3: string | null;
-  data_hub_site_4: string | null;
-  data_hub_site_5: string | null;
-};
+const ALWAYS_NOTIFY = ["orders@clewsrecycling.co.uk", "sharon@clewsrecycling.co.uk"];
 
-type JobRecord = {
-  id: string;
-  job_date: string;
-  job_number: string;
-  waste_description: string | null;
-  container_type: string | null;
-  ewc: string | null;
-  weight_t: number | null;
-  site: string | null;
-  vehicle_registration: string | null;
-  raw: unknown;
-  order_number_override: string | null;
-};
+type Group = { key: string; waste: string; periodLabel: string | null; jobs: PortalJob[] };
 
-type PORequestGroup = {
-  key: string;
-  wasteType: string;
-  periodLabel: string | null;
-  jobs: JobRecord[];
-};
-
-interface CustomerPortalPORequestsProps {
+interface Props {
   customerId: string;
   customerName: string;
-  accessibleSiteIds?: string[];
+  jobs: PortalJob[];
+  sites: PortalSite[];
+  isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onSaved: () => void;
+  onClose: () => void;
 }
 
-const getRawOrderNumber = (job: JobRecord): string | null => {
-  const rawObj =
-    job.raw && typeof job.raw === "object" && !Array.isArray(job.raw)
-      ? (job.raw as Record<string, unknown>)
-      : null;
-  const orderNo = rawObj?.["Order No"];
-  if (typeof orderNo === "string" && orderNo.trim()) return orderNo.trim();
-  if (typeof orderNo === "number") return String(orderNo);
-  return null;
-};
-
-const getEffectivePO = (job: JobRecord): string | null => {
-  if (job.order_number_override && job.order_number_override.trim()) {
-    return job.order_number_override.trim();
-  }
-  return getRawOrderNumber(job);
-};
-
-// "No PO" = blank / missing OR the literal placeholder "TBC"
-const isMissingPO = (job: JobRecord): boolean => {
-  const eff = getEffectivePO(job);
-  if (!eff) return true;
-  const t = eff.trim().toUpperCase();
-  return t === "" || t === "TBC";
-};
-
-// Cost of the job, read from the raw skiptrak/midweigh "Cost" field
-const getCost = (job: JobRecord): number => {
-  const rawObj =
-    job.raw && typeof job.raw === "object" && !Array.isArray(job.raw)
-      ? (job.raw as Record<string, unknown>)
-      : null;
-  const cost = rawObj?.["Cost"];
-  if (typeof cost === "number") return cost;
-  if (typeof cost === "string") {
-    const n = parseFloat(cost.replace(/[^0-9.-]/g, ""));
-    return Number.isFinite(n) ? n : 0;
-  }
-  return 0;
-};
-
-const gbp = (n: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n || 0);
-
-const LOOKBACK_OPTIONS = [
-  { value: "3", label: "Last 3 months" },
-  { value: "6", label: "Last 6 months" },
-  { value: "12", label: "Last 12 months" },
-];
-
-export function CustomerPortalPORequests({
-  customerId,
-  customerName,
-  accessibleSiteIds,
-}: CustomerPortalPORequestsProps) {
+export function CustomerPortalPORequests({ customerId, customerName, jobs, sites, isLoading, error, onRetry, onSaved, onClose }: Props) {
   const { toast } = useToast();
-  const [sites, setSites] = useState<Site[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [jobRecords, setJobRecords] = useState<JobRecord[]>([]);
-  const [lookback, setLookback] = useState("6");
-  // When true, only show jobs already completed (up to today) and exclude future-dated jobs
-  const [onlyCompleted, setOnlyCompleted] = useState(true);
-  const [notificationEmail, setNotificationEmail] = useState<string>("orders@clewsrecycling.co.uk");
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const customerQuery = useQuery({
+    queryKey: ["portal-po-settings", customerId],
+    queryFn: async () => {
+      const { data, error: settingsError } = await supabase.from("customers").select("po_notification_email, po_spans_periods").eq("id", customerId).maybeSingle();
+      if (settingsError) throw settingsError;
+      return data;
+    },
+  });
 
-  // Recipients that must always be emailed when a PO is added
-  const ALWAYS_NOTIFY = ["orders@clewsrecycling.co.uk", "sharon@clewsrecycling.co.uk"];
+  const groups = useMemo<Group[]>(() => {
+    const today = format(new Date(), "yyyy-MM-dd");
+    const start = format(subMonths(new Date(), 6), "yyyy-MM-dd");
+    const perPeriod = customerName.toLowerCase().includes("biffa") && !customerQuery.data?.po_spans_periods;
+    const map = new Map<string, Group>();
+    for (const job of jobs) {
+      if (!job.job_date || job.job_date < start || job.job_date > today || !portalHasMissingPo(job)) continue;
+      const waste = portalWaste(job).label;
+      let periodKey = "";
+      let periodLabel: string | null = null;
+      if (perPeriod) {
+        const date = new Date(`${job.job_date}T00:00:00`);
+        const shifted = date.getDate() > 21 ? addMonths(date, 1) : date;
+        periodKey = format(shifted, "yyyy-MM");
+        periodLabel = `${format(shifted, "MMMM yyyy")} (22 ${format(subMonths(shifted, 1), "MMM")} – 21 ${format(shifted, "MMM")})`;
+      }
+      const key = `${periodKey}::${waste}`;
+      const group = map.get(key) ?? { key, waste, periodLabel, jobs: [] };
+      group.jobs.push(job);
+      map.set(key, group);
+    }
+    return Array.from(map.values()).map((group) => ({ ...group, jobs: group.jobs.sort((a, b) => (b.job_date ?? "").localeCompare(a.job_date ?? "")) })).sort((a, b) => a.waste.localeCompare(b.waste));
+  }, [jobs, customerName, customerQuery.data]);
+  const totalMissing = groups.reduce((sum, group) => sum + group.jobs.length, 0);
+  const ready = groups.flatMap((group) => {
+    const po = inputs[group.key]?.trim();
+    const selected = group.jobs.filter((job) => !excluded.has(job.id));
+    return po && selected.length ? [{ group, po, jobs: selected }] : [];
+  });
 
-  // Per-group PO input + saving state
-  const [poInputs, setPoInputs] = useState<Record<string, string>>({});
-  const [savingGroup, setSavingGroup] = useState<string | null>(null);
+  const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, value: string) => setter((current) => {
+    const next = new Set(current);
+    next.has(value) ? next.delete(value) : next.add(value);
+    return next;
+  });
 
-  // Batched changes awaiting notification
-  const [pendingPOChanges, setPendingPOChanges] = useState<
-    { jobId: string; siteName: string; jobNumber: string; jobDate: string; oldPONumber: string | null; newPONumber: string }[]
-  >([]);
-  const [notifyingPO, setNotifyingPO] = useState(false);
-
-  // Biffa customers must supply a separate PO per reporting period (per month),
-  // so a PO for May jobs cannot be reused for June jobs.
-  // When the customer setting "PO can span billing periods" is on, one PO covers
-  // jobs across months, so we don't split groups per reporting period.
-  const [poSpansPeriods, setPoSpansPeriods] = useState(false);
-  const isBiffa = customerName.toLowerCase().includes("biffa");
-  const perPeriodPO = isBiffa && !poSpansPeriods;
-
-  useEffect(() => {
-    const loadNotificationEmail = async () => {
-      const { data } = await supabase
-        .from("customers")
-        .select("po_notification_email, po_spans_periods")
-        .eq("id", customerId)
-        .maybeSingle();
-      if (data?.po_notification_email) setNotificationEmail(data.po_notification_email);
-      setPoSpansPeriods(!!data?.po_spans_periods);
-    };
-    loadNotificationEmail();
-  }, [customerId]);
-
-  useEffect(() => {
-    const loadSites = async () => {
-      if (accessibleSiteIds) {
-        if (accessibleSiteIds.length === 0) {
-          setSites([]);
-          return;
+  const save = async () => {
+    if (!ready.length) return;
+    setSaving(true);
+    const notificationEmail = customerQuery.data?.po_notification_email || "orders@clewsrecycling.co.uk";
+    let savedCount = 0;
+    let emailFailures = 0;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      for (const item of ready) {
+        const ids = item.jobs.map((job) => job.id);
+        const { error: updateError } = await supabase.from("data_hub_jobs").update({ order_number_override: item.po }).in("id", ids);
+        if (updateError) throw updateError;
+        savedCount += ids.length;
+        const changes = item.jobs.map((job) => ({
+          siteName: friendlyJobSite(job, sites),
+          jobNumber: job.job_number,
+          jobDate: job.job_date ? format(new Date(`${job.job_date}T00:00:00`), "dd/MM/yyyy") : "",
+          oldPONumber: null,
+          newPONumber: item.po,
+        }));
+        let sent = false;
+        try {
+          const { error: notifyError } = await supabase.functions.invoke("po-change-notification", {
+            body: { notificationEmail, recipients: ALWAYS_NOTIFY, customerName, changedBy: user?.email || "Customer portal user", changes },
+          });
+          if (notifyError) throw notifyError;
+          sent = true;
+        } catch {
+          emailFailures += 1;
         }
-        const { data } = await supabase
-          .from("customer_sites")
-          .select("id, site_name, data_hub_customer, data_hub_site, data_hub_site_2, data_hub_site_3, data_hub_site_4, data_hub_site_5")
-          .in("id", accessibleSiteIds)
-          .order("site_name");
-        setSites(data ?? []);
-        return;
+        await supabase.from("po_pending_changes").delete().in("job_id", ids).eq("sent", false);
+        await supabase.from("po_pending_changes").insert(item.jobs.map((job, index) => ({
+          customer_id: customerId,
+          customer_name: customerName,
+          user_id: user?.id,
+          changed_by: user?.email || "Customer portal user",
+          notification_email: notificationEmail,
+          job_id: job.id,
+          site_name: changes[index].siteName,
+          job_number: job.job_number,
+          job_date: changes[index].jobDate,
+          old_po_number: null,
+          new_po_number: item.po,
+          sent,
+          sent_at: sent ? new Date().toISOString() : null,
+        })));
       }
-      const { data } = await supabase
-        .from("customer_sites")
-        .select("id, site_name, data_hub_customer, data_hub_site, data_hub_site_2, data_hub_site_3, data_hub_site_4, data_hub_site_5")
-        .eq("customer_id", customerId)
-        .order("site_name");
-      setSites(data ?? []);
-    };
-    loadSites();
-  }, [customerId, accessibleSiteIds]);
-
-  const siteNameLookup = useMemo(() => {
-    // Map any data_hub site alias back to the friendly site name for display
-    const map = new Map<string, string>();
-    for (const s of sites) {
-      [s.data_hub_site, s.data_hub_site_2, s.data_hub_site_3, s.data_hub_site_4, s.data_hub_site_5]
-        .filter(Boolean)
-        .forEach((alias) => map.set(alias as string, s.site_name));
-    }
-    return map;
-  }, [sites]);
-
-  const loadJobs = useCallback(async () => {
-    if (sites.length === 0) {
-      setJobRecords([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const startDate = format(subMonths(new Date(), parseInt(lookback, 10)), "yyyy-MM-dd");
-      // Cap at today when only completed jobs are wanted; otherwise allow future-dated jobs
-      const endDate = onlyCompleted
-        ? format(new Date(), "yyyy-MM-dd")
-        : format(addMonths(new Date(), 12), "yyyy-MM-dd");
-
-      const siteNames = new Set<string>();
-      const customerFilters = new Set<string>();
-      for (const s of sites) {
-        [s.data_hub_site, s.data_hub_site_2, s.data_hub_site_3, s.data_hub_site_4, s.data_hub_site_5]
-          .filter(Boolean)
-          .forEach((n) => siteNames.add(n as string));
-        if (s.data_hub_customer) customerFilters.add(s.data_hub_customer);
-      }
-
-      if (siteNames.size === 0 && customerFilters.size === 0) {
-        setJobRecords([]);
-        return;
-      }
-
-      let query = supabase
-        .from("data_hub_jobs")
-        .select("id, job_date, job_number, waste_description, container_type, ewc, weight_t, site, vehicle_registration, raw, order_number_override, source, linked_skip_job")
-        .gte("job_date", startDate)
-        .lte("job_date", endDate)
-        .order("job_date", { ascending: true });
-
-      if (customerFilters.size > 0) query = query.in("customer", Array.from(customerFilters));
-      if (siteNames.size > 0) query = query.in("site", Array.from(siteNames));
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Midweigh weighbridge tickets that are linked to a Skiptrak job are the same
-      // physical movement — the Skiptrak job carries the PO, so asking for one here
-      // would be duplication.
-      const deduped = jobsWithWeightInTonnes((data ?? []).filter((j: any) => {
-        if (j.source !== "midweigh") return true;
-        return !String(j.linked_skip_job ?? "").trim();
-      }));
-
-      setJobRecords(deduped.filter(isMissingPO));
-    } catch (error) {
-      console.error("Error loading PO requests:", error);
-      toast({ title: "Error", description: "Failed to load jobs.", variant: "destructive" });
+      setInputs({});
+      setExcluded(new Set());
+      toast({ title: "PO numbers saved", description: `${savedCount} jobs updated.${emailFailures ? " The office notification needs attention." : " The office has been told."}` });
+      onSaved();
+      if (ready.reduce((sum, item) => sum + item.jobs.length, 0) === totalMissing) onClose();
+    } catch {
+      toast({ title: "PO numbers could not be saved", description: "No further changes were made. Please try again or contact the office.", variant: "destructive" });
     } finally {
-      setLoading(false);
-    }
-  }, [sites, lookback, onlyCompleted, toast]);
-
-  useEffect(() => {
-    loadJobs();
-  }, [loadJobs]);
-
-  // Group missing-PO jobs by waste type (and by billing period for Biffa)
-  const groups = useMemo<PORequestGroup[]>(() => {
-    // Biffa's billing period runs to the 21st of the month, so jobs dated
-    // 22nd onwards belong to the following period.
-    const BILLING_CUTOFF_DAY = 21;
-    const billingPeriod = (jobDate: string) => {
-      const d = new Date(jobDate + "T00:00:00");
-      const shifted = d.getDate() > BILLING_CUTOFF_DAY ? addMonths(d, 1) : d;
-      return {
-        key: format(shifted, "yyyy-MM"),
-        label: `${format(shifted, "MMMM yyyy")} (22 ${format(subMonths(shifted, 1), "MMM")} – 21 ${format(shifted, "MMM")})`,
-      };
-    };
-
-    const map = new Map<string, PORequestGroup>();
-    for (const job of jobRecords) {
-      const wasteType = job.waste_description?.trim() || "Unspecified waste";
-      const period = perPeriodPO && job.job_date ? billingPeriod(job.job_date) : null;
-      const periodKey = period?.key ?? (job.job_date ? job.job_date.slice(0, 7) : "unknown");
-      const key = perPeriodPO ? `${periodKey}__${wasteType}` : wasteType;
-      let g = map.get(key);
-      if (!g) {
-        g = { key, wasteType, periodLabel: period?.label ?? null, jobs: [] };
-        map.set(key, g);
-      }
-      g.jobs.push(job);
-    }
-    return Array.from(map.values()).sort((a, b) => {
-      // Newest period first, then waste type
-      if (perPeriodPO) {
-        const am = a.key.split("__")[0];
-        const bm = b.key.split("__")[0];
-        if (am !== bm) return bm.localeCompare(am);
-      }
-      return a.wasteType.localeCompare(b.wasteType);
-    });
-  }, [jobRecords, perPeriodPO]);
-
-
-  const totalMissing = jobRecords.length;
-
-  const applyPOToGroup = async (group: PORequestGroup) => {
-    const newPO = (poInputs[group.key] || "").trim();
-    if (!newPO) {
-      toast({ title: "Enter a PO", description: "Please enter a PO number for this waste type.", variant: "destructive" });
-      return;
-    }
-
-    setSavingGroup(group.key);
-    try {
-      const jobIds = group.jobs.map((j) => j.id);
-
-      const { error: updateError } = await supabase
-        .from("data_hub_jobs")
-        .update({ order_number_override: newPO })
-        .in("id", jobIds);
-      if (updateError) throw updateError;
-
-      // Update local state (remove now-completed jobs from the outstanding list)
-      setJobRecords((prev) => prev.filter((j) => !jobIds.includes(j.id)));
-
-      const { data: userData } = await supabase.auth.getUser();
-      const changedBy = userData.user?.email || "Unknown";
-
-      const newEntries = group.jobs.map((job) => ({
-        jobId: job.id,
-        siteName: (job.site && siteNameLookup.get(job.site)) || job.site || "",
-        jobNumber: job.job_number,
-        jobDate: job.job_date ? format(new Date(job.job_date + "T00:00:00"), "dd/MM/yyyy") : "",
-        oldPONumber: getEffectivePO(job),
-        newPONumber: newPO,
-      }));
-
-      // Send the notification email immediately to the required recipients.
-      let emailSent = false;
-      try {
-        const { error: notifyError } = await supabase.functions.invoke("po-change-notification", {
-          body: {
-            notificationEmail,
-            recipients: ALWAYS_NOTIFY,
-            customerName,
-            changedBy,
-            changes: newEntries.map(({ siteName, jobNumber, jobDate, oldPONumber, newPONumber }) => ({
-              siteName,
-              jobNumber,
-              jobDate,
-              oldPONumber,
-              newPONumber,
-            })),
-          },
-        });
-        if (notifyError) throw notifyError;
-        emailSent = true;
-      } catch (notifyErr) {
-        console.error("Failed to send PO notification email:", notifyErr);
-      }
-
-      // Persist for audit / auto-send fallback (marked sent if the email went out).
-      try {
-        await supabase.from("po_pending_changes").delete().in("job_id", jobIds).eq("sent", false);
-        await supabase.from("po_pending_changes").insert(
-          newEntries.map((e) => ({
-            customer_id: customerId,
-            customer_name: customerName,
-            user_id: userData.user?.id,
-            changed_by: changedBy,
-            notification_email: notificationEmail,
-            job_id: e.jobId,
-            site_name: e.siteName,
-            job_number: e.jobNumber,
-            job_date: e.jobDate,
-            old_po_number: e.oldPONumber,
-            new_po_number: e.newPONumber,
-            sent: emailSent,
-            sent_at: emailSent ? new Date().toISOString() : null,
-          }))
-        );
-      } catch (persistErr) {
-        console.error("Failed to persist pending PO changes:", persistErr);
-      }
-
-      setPoInputs((prev) => {
-        const next = { ...prev };
-        delete next[group.key];
-        return next;
-      });
-
-      toast({
-        title: "PO applied",
-        description: emailSent
-          ? `PO ${newPO} added to ${group.jobs.length} job${group.jobs.length === 1 ? "" : "s"} and the team has been emailed.`
-          : `PO ${newPO} added to ${group.jobs.length} job${group.jobs.length === 1 ? "" : "s"}. The email could not be sent — please notify the team.`,
-      });
-    } catch (error: any) {
-      console.error("Error applying PO:", error);
-      toast({ title: "Error", description: error?.message || "Failed to apply PO.", variant: "destructive" });
-    } finally {
-      setSavingGroup(null);
+      setSaving(false);
     }
   };
 
-  const notifyPOChanges = async () => {
-    if (pendingPOChanges.length === 0) return;
-    setNotifyingPO(true);
-    try {
-      const changedBy = (await supabase.auth.getUser()).data.user?.email || "Unknown";
-      const { error: notifyError } = await supabase.functions.invoke("po-change-notification", {
-        body: {
-          notificationEmail,
-          customerName,
-          changedBy,
-          changes: pendingPOChanges.map(({ siteName, jobNumber, jobDate, oldPONumber, newPONumber }) => ({
-            siteName,
-            jobNumber,
-            jobDate,
-            oldPONumber,
-            newPONumber,
-          })),
-        },
-      });
-      if (notifyError) throw notifyError;
-
-      const jobIds = pendingPOChanges.map((c) => c.jobId);
-      if (jobIds.length > 0) {
-        await supabase
-          .from("po_pending_changes")
-          .update({ sent: true, sent_at: new Date().toISOString() })
-          .in("job_id", jobIds)
-          .eq("sent", false);
-      }
-
-      toast({
-        title: "Notification sent",
-        description: `Notified the team of ${pendingPOChanges.length} PO${pendingPOChanges.length === 1 ? "" : "s"}.`,
-      });
-      setPendingPOChanges([]);
-    } catch (error: any) {
-      console.error("Error sending PO notification:", error);
-      toast({ title: "Error", description: error?.message || "Failed to send notification.", variant: "destructive" });
-    } finally {
-      setNotifyingPO(false);
-    }
-  };
+  if (isLoading) return <><PortalPageTitle title="Add PO numbers" /><PortalLoading rows={5} label="Loading jobs that need a PO" /></>;
+  if (error) return <><PortalPageTitle title="Add PO numbers" /><PortalError message="Jobs needing a PO could not be loaded." onRetry={onRetry} /></>;
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground space-y-1">
-        <div className="flex items-center gap-2 font-medium text-foreground">
-          <ClipboardList className="h-4 w-4 text-primary" />
-          How PO numbers work
-        </div>
-        <ul className="list-disc pl-5 space-y-0.5">
-          <li>One PO number per waste type.</li>
-          <li>A single PO can cover multiple jobs, as long as they are the same waste type.</li>
-          {perPeriodPO && <li>POs must be provided per reporting period — a PO for one month cannot be reused for another.</li>}
-          {isBiffa && poSpansPeriods && <li>A PO number can cover jobs beyond a single billing period.</li>}
-        </ul>
-      </div>
-
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-2">
-            <Label>Period</Label>
-            <Select value={lookback} onValueChange={setLookback}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LOOKBACK_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <label className="flex items-center gap-2 pb-2 text-sm cursor-pointer select-none">
-            <Checkbox
-              checked={onlyCompleted}
-              onCheckedChange={(v) => setOnlyCompleted(v === true)}
-            />
-            <span>Only completed jobs (up to today)</span>
-          </label>
-        </div>
-        <Badge variant={totalMissing > 0 ? "destructive" : "secondary"} className="text-sm">
-          {totalMissing} job{totalMissing === 1 ? "" : "s"} without a PO
-        </Badge>
-      </div>
-
-      {pendingPOChanges.length > 0 && (
-        <div className="border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <div className="flex items-start gap-2">
-            <BellRing className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
-            <div>
-              <div className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                {pendingPOChanges.length} PO update{pendingPOChanges.length === 1 ? "" : "s"} ready to notify
+      <PortalPageTitle
+        title={`${totalMissing} job${totalMissing === 1 ? "" : "s"} need a PO number`}
+        description="One PO number per waste type. A single PO can cover several jobs of the same waste. Completed jobs in the last 6 months."
+        action={<Button variant="outline" onClick={onClose}><ArrowLeft className="h-4 w-4" /> Overview</Button>}
+      />
+      {!groups.length ? (
+        <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><CheckCircle2 className="h-9 w-9 text-primary" /><p className="font-semibold">All completed jobs have a PO number</p><p className="text-sm text-muted-foreground">There are no outstanding PO requests for this period.</p></CardContent></Card>
+      ) : groups.map((group) => {
+        const selectedJobs = group.jobs.filter((job) => !excluded.has(job.id));
+        const summary = poChargeSummary(selectedJobs);
+        const weight = selectedJobs.reduce((sum, job) => sum + (historicalJobTonnes(job) ?? 0), 0);
+        const shownJobs = expanded.has(group.key) ? group.jobs : group.jobs.slice(0, 5);
+        return (
+          <Card key={group.key}>
+            <CardHeader>
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                <div><CardTitle>{group.waste}</CardTitle><p className="mt-2 text-sm text-muted-foreground">{selectedJobs.length} jobs · {portalTotalTonnes(weight)}{group.periodLabel ? ` · ${group.periodLabel}` : ""}</p><p className={`mt-2 text-sm font-semibold ${summary.missing ? "text-warning-text" : ""}`}>{summary.missing ? summary.label : `Net value ${portalMoney(summary.net)}`}</p></div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end"><div className="space-y-2"><Label htmlFor={`po-${group.key}`}>PO number</Label><Input id={`po-${group.key}`} value={inputs[group.key] ?? ""} onChange={(event) => setInputs((current) => ({ ...current, [group.key]: event.target.value }))} placeholder="e.g. COV392690" /></div><Button variant="outline" disabled={!inputs[group.key]?.trim() || !selectedJobs.length} onClick={() => document.getElementById("po-review")?.scrollIntoView()}>Use for {selectedJobs.length} job{selectedJobs.length === 1 ? "" : "s"}</Button></div>
               </div>
-              <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
-                These will be sent automatically after 20 minutes if you don't notify sooner.
-              </div>
-            </div>
-          </div>
-          <Button size="sm" onClick={notifyPOChanges} disabled={notifyingPO} className="gap-1.5 shrink-0">
-            {notifyingPO ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
-            Notify the team
-          </Button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="py-12 text-center text-muted-foreground">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" />
-          Loading jobs…
-        </div>
-      ) : groups.length === 0 ? (
-        <div className="py-12 text-center text-muted-foreground flex flex-col items-center gap-2">
-          <CheckCircle2 className="h-8 w-8 text-green-600" />
-          <p className="font-medium text-foreground">All jobs have a PO number</p>
-          <p className="text-sm">There are no outstanding PO requests for this period.</p>
-        </div>
-      ) : (
-        <Accordion type="multiple" className="space-y-3">
-          {groups.map((group) => {
-            const totalWeight = group.jobs.reduce((s, j) => s + (j.weight_t || 0), 0);
-            const totalCost = group.jobs.reduce((s, j) => s + getCost(j), 0);
-            return (
-              <AccordionItem key={group.key} value={group.key} className="border rounded-lg px-4">
-                <AccordionTrigger className="hover:no-underline">
-                  <div className="flex flex-1 flex-wrap items-center gap-2 pr-3 text-left">
-                    <span className="font-medium">{group.wasteType}</span>
-                    {group.periodLabel && (
-                      <Badge variant="outline" className="text-xs">{group.periodLabel}</Badge>
-                    )}
-                    <Badge variant="secondary" className="text-xs">
-                      {group.jobs.length} job{group.jobs.length === 1 ? "" : "s"}
-                    </Badge>
-                    <Badge variant="outline" className="text-xs">{totalWeight.toFixed(2)} t</Badge>
-                    <Badge className="text-xs bg-primary/10 text-primary hover:bg-primary/10 border-transparent">
-                      PO value {gbp(totalCost)}
-                    </Badge>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent className="space-y-4 pt-1">
-                  <div className="flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-3">
-                    <div className="space-y-1.5 flex-1 min-w-[180px]">
-                      <Label className="text-xs">
-                        PO number for {group.wasteType}
-                        {group.periodLabel ? ` — ${group.periodLabel}` : ""}
-                      </Label>
-                      <Input
-                        value={poInputs[group.key] || ""}
-                        onChange={(e) => setPoInputs((prev) => ({ ...prev, [group.key]: e.target.value }))}
-                        placeholder="Enter PO number"
-                        disabled={savingGroup === group.key}
-                      />
-                    </div>
-                    <Button
-                      onClick={() => applyPOToGroup(group)}
-                      disabled={savingGroup === group.key || !(poInputs[group.key] || "").trim()}
-                      className="gap-1.5"
-                    >
-                      {savingGroup === group.key ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Save className="h-4 w-4" />
-                      )}
-                      Apply to {group.jobs.length} job{group.jobs.length === 1 ? "" : "s"}
-                    </Button>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Job No.</TableHead>
-                          <TableHead>Site</TableHead>
-                          <TableHead>Container</TableHead>
-                          <TableHead>EWC</TableHead>
-                          <TableHead>Vehicle</TableHead>
-                          <TableHead className="text-right">Weight (t)</TableHead>
-                          <TableHead className="text-right">Cost</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {group.jobs.map((job) => (
-                          <TableRow key={job.id}>
-                            <TableCell>
-                              {job.job_date ? format(new Date(job.job_date + "T00:00:00"), "dd/MM/yyyy") : "-"}
-                            </TableCell>
-                            <TableCell className="font-mono text-sm">{job.job_number || "-"}</TableCell>
-                            <TableCell>{(job.site && siteNameLookup.get(job.site)) || job.site || "-"}</TableCell>
-                            <TableCell>{job.container_type || "-"}</TableCell>
-                            <TableCell>{job.ewc || "-"}</TableCell>
-                            <TableCell className="font-mono text-sm">{job.vehicle_registration || "-"}</TableCell>
-                            <TableCell className="text-right">
-                              {job.weight_t != null ? job.weight_t.toFixed(2) : "-"}
-                            </TableCell>
-                            <TableCell className="text-right font-medium">{gbp(getCost(job))}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            );
-          })}
-        </Accordion>
-      )}
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto"><Table><TableHeader><TableRow className="portal-table-head"><TableHead>Job</TableHead><TableHead>Date</TableHead><TableHead>Container</TableHead><TableHead>Site</TableHead><TableHead className="text-right">Weight</TableHead><TableHead>PO number</TableHead></TableRow></TableHeader><TableBody>{shownJobs.map((job) => <TableRow key={job.id} className={excluded.has(job.id) ? "opacity-50" : ""}><TableCell><div className="flex items-center gap-3"><Checkbox aria-label={`Include job ${job.job_number}`} checked={!excluded.has(job.id)} onCheckedChange={() => toggleSet(setExcluded, job.id)} /><span className="font-semibold">{job.job_number}</span></div></TableCell><TableCell>{portalDate(job.job_date)}</TableCell><TableCell>{portalService(job)}</TableCell><TableCell>{friendlyJobSite(job, sites)}</TableCell><TableCell className="text-right font-semibold">{portalTicketTonnes(job)}</TableCell><TableCell className="text-muted-foreground">{excluded.has(job.id) ? "Left unchanged" : inputs[group.key]?.trim() || "Uses the PO above"}</TableCell></TableRow>)}</TableBody></Table></div>
+              {group.jobs.length > 5 && <Button variant="link" className="m-3" onClick={() => toggleSet(setExpanded, group.key)}>{expanded.has(group.key) ? "Show fewer jobs" : `Show the other ${group.jobs.length - 5} jobs`}</Button>}
+            </CardContent>
+          </Card>
+        );
+      })}
+      {ready.length > 0 && <div id="po-review" className="sticky bottom-20 flex flex-col justify-between gap-4 rounded-[10px] border bg-primary-subtle p-5 sm:flex-row sm:items-center"><p className="text-sm"><span className="font-semibold">Review:</span> {ready.map((item) => `${item.po} for ${item.jobs.length} ${item.group.waste} jobs`).join("; ")}. The office is told straight away.</p><Button disabled={saving} onClick={save}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save PO numbers</Button></div>}
     </div>
   );
 }

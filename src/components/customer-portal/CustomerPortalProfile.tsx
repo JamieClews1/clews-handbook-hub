@@ -25,14 +25,25 @@ type CustomerPortalProfileProps = {
   userEmail: string;
   customerName: string;
   managedSites: Site[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 };
 
 export const CustomerPortalProfile = ({
   userEmail,
   customerName,
   managedSites,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: CustomerPortalProfileProps) => {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (value: boolean) => {
+    setInternalOpen(value);
+    onOpenChange?.(value);
+  };
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -86,11 +97,11 @@ export const CustomerPortalProfile = ({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full">
+      {!hideTrigger && <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Open account details">
           <User className="h-5 w-5" />
         </Button>
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

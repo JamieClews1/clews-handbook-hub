@@ -392,7 +392,9 @@ export type Database = {
           customer_id: string | null
           id: string
           internal_notes: string | null
+          po_number: string | null
           quantity: number | null
+          service_type: string | null
           site_id: string | null
           source: string | null
           special_instructions: string | null
@@ -417,7 +419,9 @@ export type Database = {
           customer_id?: string | null
           id?: string
           internal_notes?: string | null
+          po_number?: string | null
           quantity?: number | null
+          service_type?: string | null
           site_id?: string | null
           source?: string | null
           special_instructions?: string | null
@@ -441,7 +445,9 @@ export type Database = {
           customer_id?: string | null
           id?: string
           internal_notes?: string | null
+          po_number?: string | null
           quantity?: number | null
+          service_type?: string | null
           site_id?: string | null
           source?: string | null
           special_instructions?: string | null
@@ -3142,6 +3148,49 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_portal_setup_issues: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          issue_code: string
+          site_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          issue_code: string
+          site_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          issue_code?: string
+          site_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_portal_setup_issues_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_portal_setup_issues_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "customer_sites"
             referencedColumns: ["id"]
           },
         ]
@@ -14202,6 +14251,52 @@ export type Database = {
         Returns: boolean
       }
       text_to_numeric_or_null: { Args: { _v: string }; Returns: number }
+      update_customer_portal_booking: {
+        Args: {
+          p_booking_id: string
+          p_cancel?: boolean
+          p_collection_date?: string
+          p_collection_time_slot?: string
+          p_container_type?: string
+          p_po_number?: string
+          p_service_type?: string
+          p_site_id?: string
+          p_special_instructions?: string
+          p_waste_type?: string
+        }
+        Returns: {
+          assigned_driver: string | null
+          booking_date: string
+          booking_reference: string
+          collection_date: string | null
+          collection_time_slot: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          container_type: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          id: string
+          internal_notes: string | null
+          po_number: string | null
+          quantity: number | null
+          service_type: string | null
+          site_id: string | null
+          source: string | null
+          special_instructions: string | null
+          status: Database["public"]["Enums"]["booking_status"]
+          updated_at: string
+          vehicle_reg: string | null
+          waste_type: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bookings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       user_has_reconomy_membership: {
         Args: { _user_id: string }
         Returns: boolean

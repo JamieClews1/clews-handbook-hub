@@ -417,6 +417,40 @@
   }
 }
 
+/* Customer portal v2: scoped so staff and printed paperwork keep their existing design. */
+@layer components {
+  .brand-v2 {
+    --background: 120 6% 96.7%;
+    --foreground: 150 19% 10.6%;
+    --card: 0 0% 100%;
+    --card-foreground: 150 19% 10.6%;
+    --primary: 145 59% 54%;
+    --primary-foreground: 144 13% 7.7%;
+    --primary-hover: 145 57% 47%;
+    --primary-subtle: 142 38% 93%;
+    --muted-foreground: 160 8% 29.8%;
+    --border: 144 10% 90%;
+    --radius: 0.625rem;
+    --radius-sm: 0.625rem;
+    --radius-lg: 0.625rem;
+    font-family: "DM Sans", sans-serif;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .brand-v2 [data-slot="card"], .brand-v2 .portal-panel {
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  .brand-v2 button, .brand-v2 input, .brand-v2 textarea, .brand-v2 [role="combobox"] {
+    border-radius: 10px;
+  }
+  .brand-v2 button { box-shadow: none; }
+  .brand-v2 button:hover { box-shadow: none; }
+  .brand-v2 .portal-nav-active { background: hsl(var(--primary-subtle)); color: hsl(var(--foreground)); }
+  .brand-v2 .portal-table-head { background: hsl(var(--muted) / 0.55); color: hsl(var(--muted-foreground)); }
+  .brand-v2 .portal-status-dot { width: 7px; height: 7px; border-radius: 999px; background: hsl(var(--primary)); }
+}
+
 /* Saved rich text (Toolbox Talk content): headings, lists and rules stay readable without the typography plugin. */
 @layer components {
   .rich-content h1 { @apply mt-5 mb-2 text-xl font-semibold text-foreground; }
