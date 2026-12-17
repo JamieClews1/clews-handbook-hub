@@ -448,6 +448,8 @@
   .brand-v2 button:hover { box-shadow: none; }
   .brand-v2 .portal-nav-active { background: hsl(var(--primary-subtle)); color: hsl(var(--foreground)); }
   .brand-v2 .portal-table-head { background: hsl(var(--muted) / 0.55); color: hsl(var(--muted-foreground)); }
+  /* Bright green fills stay; green text uses the darker legible green on light backgrounds. */
+  .brand-v2 .text-primary, .brand-v2 .hover\:text-primary:hover { color: hsl(146 62% 24%); }
   .brand-v2 .portal-status-dot { width: 7px; height: 7px; border-radius: 999px; background: hsl(var(--primary)); }
 }
 

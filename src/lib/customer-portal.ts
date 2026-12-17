@@ -128,10 +128,13 @@ export function portalDateRange(from: string | Date | null | undefined, to: stri
   if (!from || !to) return "Choose dates";
   const start = asLocalDate(from);
   const end = asLocalDate(to);
+  if (format(start, "yyyy-MM-dd") === format(end, "yyyy-MM-dd")) return format(end, "d MMM yyyy");
   if (start.getFullYear() !== end.getFullYear()) return `${format(start, "d MMM yyyy")} – ${format(end, "d MMM yyyy")}`;
   if (start.getMonth() === end.getMonth()) return `${format(start, "d")} – ${format(end, "d MMM yyyy")}`;
   return `${format(start, "d MMM")} – ${format(end, "d MMM yyyy")}`;
 }
+
+export const portalCount = (count: number, word: string, pluralWord = `${word}s`) => `${count} ${count === 1 ? word : pluralWord}`;
 
 export const portalMoney = (value: number | null | undefined) =>
   value == null || !Number.isFinite(value)

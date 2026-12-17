@@ -217,7 +217,8 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
             Collections are not surcharged.
           </div>
         </CardContent>
-      </Card>
+      </Card>}
+      {loadError && <PortalError message={loadError} onRetry={() => void fetchAll()} />}
 
       <Card>
         <CardHeader>
@@ -237,7 +238,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
               <Label>To</Label>
               <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
-            <div>
+            {!embedded && <div>
               <Label>Site</Label>
               <Select value={siteFilter} onValueChange={setSiteFilter}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -246,7 +247,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
                   {sites.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
+            </div>}
             <div>
               <Label>Vehicle</Label>
               <Select value={vehicleFilter} onValueChange={setVehicleFilter}>
@@ -286,19 +287,19 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
         <Card>
           <CardContent className="pt-6">
             <div className="text-xs text-muted-foreground">Surcharged jobs</div>
-            <div className="text-2xl font-bold">{summary.count.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-16" /> : summary.count.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="text-xs text-muted-foreground">Total fuel surcharge</div>
-            <div className="text-2xl font-bold">{formatGBP(summary.total)}</div>
+            <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-24" /> : formatGBP(summary.total)}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="text-xs text-muted-foreground">Average per job</div>
-            <div className="text-2xl font-bold">{formatGBP(summary.avg)}</div>
+            <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-24" /> : formatGBP(summary.avg)}</div>
           </CardContent>
         </Card>
       </div>
@@ -309,7 +310,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -317,6 +318,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
                   <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>Job #</TableHead>
+                    <TableHead>Invoice</TableHead>
                     <TableHead>Site</TableHead>
                     <TableHead>Movement</TableHead>
                     <TableHead>Vehicle</TableHead>
@@ -330,6 +332,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
                     <TableRow key={r.job.id}>
                       <TableCell className="whitespace-nowrap">{r.job.job_date}</TableCell>
                       <TableCell className="font-mono text-xs">{r.job.job_number}</TableCell>
+                      <TableCell className="font-mono text-xs">{(r.job as { invoice_number?: string | null }).invoice_number ?? "–"}</TableCell>
                       <TableCell className="max-w-[200px] truncate">{r.job.site}</TableCell>
                       <TableCell>{r.job.movement_type}</TableCell>
                       <TableCell>{r.calc.vehicle_category ?? "—"}</TableCell>
@@ -347,7 +350,7 @@ export function CustomerPortalFuelSurcharges({ customerId, customerName, accessi
                   ))}
                   {filtered.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                      <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
                         No fuel surcharges in this period
                       </TableCell>
                     </TableRow>

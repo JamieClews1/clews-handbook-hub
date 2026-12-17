@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { CustomerPortalSnapshot } from "@/hooks/useCustomerPortalData";
-import { customerBookingStatus, portalDate, portalHasMissingPo, portalMoney, portalService, portalSiteName, portalTotalTonnes, portalWaste } from "@/lib/customer-portal";
+import { customerBookingStatus, portalCount, portalDate, portalHasMissingPo, portalMoney, portalService, portalSiteName, portalTotalTonnes, portalWaste } from "@/lib/customer-portal";
 import { historicalJobTonnes } from "@/lib/historical-invoices";
 import { jobCharges } from "@/lib/portal-job-charges";
 import { estimatePortalContainers } from "@/lib/customer-portal-stock";
@@ -113,7 +113,7 @@ export function CustomerPortalOverview({ customerId, customerName, selectedSiteI
         <Card>
           <CardHeader><CardTitle>On your sites</CardTitle><p className="text-sm text-muted-foreground">{containers.reduce((sum, item) => sum + item.count, 0)} containers</p></CardHeader>
           <CardContent className="divide-y p-0">
-            {containers.slice(0, 4).map((container) => <div key={container.key} className="flex items-center gap-3 p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{container.containerType} · {container.siteName}</p><p className="text-sm text-muted-foreground">Last emptied {portalDate(container.lastActivityDate)}{container.daysOnSite > 0 ? ` · ${container.daysOnSite} days` : ""}</p></div>{!readOnly && <Button variant="link" onClick={() => onNavigate("bookings", { book: "1", container: container.key })}>Book</Button>}</div>)}
+            {containers.slice(0, 4).map((container) => <div key={container.key} className="flex items-center gap-3 p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{container.containerType} · {container.siteName}</p><p className="text-sm text-muted-foreground">Last emptied {portalDate(container.lastActivityDate)}{container.daysOnSite > 0 ? ` · ${portalCount(container.daysOnSite, "day")} on site` : ""}</p></div>{!readOnly && <Button variant="link" onClick={() => onNavigate("bookings", { book: "1", container: container.key })}>Book</Button>}</div>)}
             {!containers.length && <p className="p-5 text-sm text-muted-foreground">No containers are estimated on the selected sites.</p>}
           </CardContent>
         </Card>
@@ -122,14 +122,14 @@ export function CustomerPortalOverview({ customerId, customerName, selectedSiteI
       <section>
         <div className="mb-4 flex flex-wrap items-baseline gap-3"><h2 className="text-lg font-semibold">Last 30 days</h2><span className="text-sm text-muted-foreground">{portalDate(thirtyDaysAgo)} – {portalDate(today)} · {data.selectedSites.length === data.sites.length ? "all sites" : data.selectedSites[0]?.site_name}</span></div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[{ label: "Jobs done", value: String(periodJobs.length), note: "Exchanges and weighbridge tickets", icon: CalendarDays }, { label: "Waste handled", value: portalTotalTonnes(weight), note: wasteGroups.map((group) => `${weight ? (group.weight / weight * 100).toFixed(1) : "0.0"}% ${group.name}`).join(", ") || "No waste recorded", icon: Package }, { label: "Charged in the period", value: missingCharges ? "To confirm" : portalMoney(charged), note: missingCharges ? `${missingCharges} jobs have no recorded total` : "From your recycling report", icon: FileText }, { label: "Jobs without a PO", value: String(missingPo.length), note: "Add them so invoices can be paid", icon: Receipt }].map((stat) => <Card key={stat.label}><CardContent className="p-5"><stat.icon className="h-5 w-5 text-muted-foreground" /><p className="mt-4 text-[28px] font-bold tabular-nums">{stat.value}</p><p className="mt-2 font-semibold">{stat.label}</p><p className="mt-1 text-sm text-muted-foreground">{stat.note}</p></CardContent></Card>)}
+          {[{ label: "Jobs done", value: String(periodJobs.length), note: "Exchanges and weighbridge tickets", icon: CalendarDays }, { label: "Waste handled", value: portalTotalTonnes(weight), note: wasteGroups.map((group) => `${weight ? (group.weight / weight * 100).toFixed(1) : "0.0"}% ${group.name}`).join(", ") || "No waste recorded", icon: Package }, { label: "Charged in the period", value: missingCharges ? "To confirm" : portalMoney(charged), note: missingCharges ? `${portalCount(missingCharges, "job")} ${missingCharges === 1 ? "has" : "have"} no recorded total` : "From your recycling report", icon: FileText }, { label: "Jobs without a PO", value: String(missingPo.length), note: "Add them so invoices can be paid", icon: Receipt }].map((stat) => <Card key={stat.label}><CardContent className="p-5"><stat.icon className="h-5 w-5 text-muted-foreground" /><p className="mt-4 text-[28px] font-bold tabular-nums">{stat.value}</p><p className="mt-2 font-semibold">{stat.label}</p><p className="mt-1 text-sm text-muted-foreground">{stat.note}</p></CardContent></Card>)}
         </div>
       </section>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>Latest invoices</CardTitle><Button variant="link" onClick={() => onNavigate("invoices")}>All invoices</Button></CardHeader>
         <CardContent className="divide-y p-0">
-          {data.invoices.slice(0, 3).map((invoice) => <button key={invoice.invoice} className="flex w-full items-center gap-4 p-4 text-left hover:bg-muted/50" onClick={() => onNavigate("invoices", { invoice: invoice.invoice })}><div className="min-w-0 flex-1"><p className="font-semibold">Invoice {invoice.invoice}</p><p className="text-sm text-muted-foreground">{portalDate(invoice.from)}{invoice.from !== invoice.to ? ` – ${portalDate(invoice.to)}` : ""} · {invoice.jobs.length} jobs · {invoice.sites[0] ?? "Your sites"}</p></div><span className="font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></button>)}
+          {data.invoices.slice(0, 3).map((invoice) => <button key={invoice.invoice} className="flex w-full items-center gap-4 p-4 text-left hover:bg-muted/50" onClick={() => onNavigate("invoices", { invoice: invoice.invoice })}><div className="min-w-0 flex-1"><p className="font-semibold">Invoice {invoice.invoice}</p><p className="text-sm text-muted-foreground">{portalDate(invoice.from)}{invoice.from !== invoice.to ? ` – ${portalDate(invoice.to)}` : ""} · {portalCount(invoice.jobs.length, "job")} · {invoice.sites[0] ?? "Your sites"}</p></div><span className="font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></button>)}
           {!data.invoices.length && <p className="p-5 text-sm text-muted-foreground">No invoices are recorded for the selected sites.</p>}
         </CardContent>
       </Card>
