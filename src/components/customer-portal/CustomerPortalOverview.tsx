@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { CustomerPortalSnapshot } from "@/hooks/useCustomerPortalData";
 import { customerBookingStatus, portalCount, portalDate, portalHasMissingPo, portalMoney, portalService, portalSiteName, portalTotalTonnes, portalWaste } from "@/lib/customer-portal";
 import { historicalJobTonnes } from "@/lib/historical-invoices";
+import { PortalPaidBadge } from "./CustomerPortalInvoices";
 import { jobCharges } from "@/lib/portal-job-charges";
 import { estimatePortalContainers } from "@/lib/customer-portal-stock";
 import { PortalError, PortalLoading, StatusChip } from "./PortalStates";
@@ -129,7 +130,7 @@ export function CustomerPortalOverview({ customerId, customerName, selectedSiteI
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>Latest invoices</CardTitle><Button variant="link" onClick={() => onNavigate("invoices")}>All invoices</Button></CardHeader>
         <CardContent className="divide-y p-0">
-          {data.invoices.slice(0, 3).map((invoice) => <button key={invoice.invoice} className="flex w-full items-center gap-4 p-4 text-left hover:bg-muted/50" onClick={() => onNavigate("invoices", { invoice: invoice.invoice })}><div className="min-w-0 flex-1"><p className="font-semibold">Invoice {invoice.invoice}</p><p className="text-sm text-muted-foreground">{portalDate(invoice.from)}{invoice.from !== invoice.to ? ` – ${portalDate(invoice.to)}` : ""} · {portalCount(invoice.jobs.length, "job")} · {invoice.sites[0] ?? "Your sites"}</p></div><span className="font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></button>)}
+          {data.invoices.slice(0, 3).map((invoice) => <button key={invoice.invoice} className="flex w-full items-center gap-4 p-4 text-left hover:bg-muted/50" onClick={() => onNavigate("invoices", { invoice: invoice.invoice })}><div className="min-w-0 flex-1"><p className="font-semibold">Invoice {invoice.invoice}</p><p className="text-sm text-muted-foreground">{portalDate(invoice.from)}{invoice.from !== invoice.to ? ` – ${portalDate(invoice.to)}` : ""} · {portalCount(invoice.jobs.length, "job")} · {invoice.sites[0] ?? "Your sites"}</p></div>{invoice.paidOn && <PortalPaidBadge paidOn={invoice.paidOn} />}<span className="font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></button>)}
           {!data.invoices.length && <p className="p-5 text-sm text-muted-foreground">No invoices are recorded for the selected sites.</p>}
         </CardContent>
       </Card>

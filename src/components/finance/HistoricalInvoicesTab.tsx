@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ChevronLeft, ChevronRight, FileText, Loader2, Printer, Search } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, FileText, Loader2, Printer, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { fmtDate, money } from "@/lib/finance";
 import { fetchCompanyBranding, fetchFinanceSettings } from "@/lib/invoice-service";
 import { buildHistoricalInvoicePdf } from "@/lib/historical-invoice-pdf";
 import { portalInvoiceJob } from "@/lib/portal-invoices";
 import { fetchLinkedWeighbridgeTickets } from "@/lib/invoice-weighbridge-tickets";
+import { fetchInvoicePayments, markInvoiceNotPaid, markInvoicePaid } from "@/lib/historical-invoice-payments";
+import { useFinanceAccess } from "@/hooks/useFinanceAccess";
+import { londonToday } from "@/lib/insights-period";
 import {
   historicalInvoiceChargeBreakdown,
   historicalInvoiceTotals,
@@ -46,6 +49,14 @@ const SOURCE_OPTIONS = [
   { value: "midweigh", label: "Includes Midweigh tickets" },
   { value: "both", label: "Raised across both" },
 ];
+
+function PaidBadge({ paidOn }: { paidOn: string }) {
+  return (
+    <Badge className="gap-1 whitespace-nowrap border-transparent bg-success text-sm text-success-foreground hover:bg-success">
+      <CheckCircle2 className="h-3.5 w-3.5" /> Paid {fmtDate(paidOn)}
+    </Badge>
+  );
+}
 
 function SourceBadges({ sources }: { sources: string[] | null }) {
   return (
@@ -94,6 +105,10 @@ export function HistoricalInvoicesTab() {
   const open = params.get("invoice");
   const [draft, setDraft] = useState(q);
   const [printing, setPrinting] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { canAccess: canRecordPayments } = useFinanceAccess();
+  const [paidDate, setPaidDate] = useState(londonToday());
+  const [savingPayment, setSavingPayment] = useState(false);
 
   useEffect(() => setDraft(q), [q]);
 
@@ -132,6 +147,30 @@ export function HistoricalInvoicesTab() {
   });
 
   const rows = list.data ?? [];
+  const pageInvoiceNumbers = rows.map((r) => r.invoice_number);
+  const paymentNumbers = Array.from(new Set([...pageInvoiceNumbers, ...(open ? [open] : [])])).sort();
+  const payments = useQuery({
+    queryKey: ["historical-invoice-payments", paymentNumbers],
+    enabled: paymentNumbers.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: () => fetchInvoicePayments(paymentNumbers),
+  });
+  const openPayment = open ? payments.data?.get(open) ?? null : null;
+
+  const savePayment = async (paid: boolean) => {
+    if (!open) return;
+    setSavingPayment(true);
+    try {
+      if (paid) await markInvoicePaid(open, paidDate || londonToday());
+      else await markInvoiceNotPaid(open);
+      await queryClient.invalidateQueries({ queryKey: ["historical-invoice-payments"] });
+      toast({ title: paid ? `Invoice ${open} marked as paid` : `Invoice ${open} marked as not paid` });
+    } catch (e: any) {
+      toast({ title: "Could not save the payment", description: e?.message ?? "Please try again.", variant: "destructive" });
+    } finally {
+      setSavingPayment(false);
+    }
+  };
   const total = Number(rows[0]?.total_count ?? 0);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const jobs = detail.data ?? [];
@@ -236,6 +275,7 @@ export function HistoricalInvoicesTab() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Jobs dated</TableHead>
                     <TableHead>Source</TableHead>
+                    <TableHead>Payment</TableHead>
                     <TableHead className="text-right">Jobs</TableHead>
                     <TableHead className="text-right">Net</TableHead>
                     <TableHead className="text-right">Reprint</TableHead>
@@ -244,10 +284,11 @@ export function HistoricalInvoicesTab() {
                 <TableBody>
                   {rows.map((r) => {
                     const customers = r.customers ?? [];
+                    const payment = payments.data?.get(r.invoice_number);
                     return (
                       <TableRow
                         key={r.invoice_number}
-                        className="cursor-pointer"
+                        className={`cursor-pointer ${payment ? "bg-success/10 hover:bg-success/15" : ""}`}
                         onClick={() => update({ invoice: r.invoice_number }, false)}
                       >
                         <TableCell className="font-medium tabular-nums">{r.invoice_number}</TableCell>
@@ -263,6 +304,7 @@ export function HistoricalInvoicesTab() {
                             : `${fmtDate(r.first_date)} – ${fmtDate(r.last_date)}`}
                         </TableCell>
                         <TableCell><SourceBadges sources={r.sources} /></TableCell>
+                        <TableCell>{payment ? <PaidBadge paidOn={payment.paid_on} /> : null}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.job_count}</TableCell>
                         <TableCell className="text-right tabular-nums">
                           {r.net_total == null ? "—" : money(r.net_total)}
@@ -338,6 +380,28 @@ export function HistoricalInvoicesTab() {
             <p className="text-sm text-muted-foreground">No jobs carry this invoice number.</p>
           ) : (
             <div className="space-y-4">
+              <div className={`flex flex-wrap items-end justify-between gap-3 rounded-md border p-3 ${openPayment ? "border-success/40 bg-success/10" : ""}`}>
+                <div className="space-y-1">
+                  {openPayment ? <PaidBadge paidOn={openPayment.paid_on} /> : <p className="text-sm font-semibold">No payment recorded</p>}
+                  {openPayment?.note && <p className="text-sm text-muted-foreground">{openPayment.note}</p>}
+                </div>
+                {canRecordPayments && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1 text-sm text-muted-foreground">
+                      Date paid
+                      <Input type="date" className="w-40" value={paidDate} onChange={(e) => setPaidDate(e.target.value)} />
+                    </label>
+                    <Button disabled={savingPayment || !paidDate} onClick={() => void savePayment(true)}>
+                      {openPayment ? "Change date paid" : "Mark as paid"}
+                    </Button>
+                    {openPayment && (
+                      <Button variant="outline" disabled={savingPayment} onClick={() => void savePayment(false)}>
+                        Mark as not paid
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SourceBadges sources={detailSources} />
                 <Button onClick={() => void reprint(open as string, jobs)} disabled={printing === open}>

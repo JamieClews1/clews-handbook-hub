@@ -855,6 +855,20 @@
       "when": 1797506644554,
       "tag": "0121_customer_portal_setup_issue_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797593440570,
+      "tag": "0122_historical_invoice_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797593469657,
+      "tag": "0123_historical_invoice_payments_policies",
+      "breakpoints": true
     }
   ]
 }

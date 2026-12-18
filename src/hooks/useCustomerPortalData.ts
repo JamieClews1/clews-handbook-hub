@@ -3,7 +3,8 @@ import { format, addMonths, subMonths } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_PORTAL_SITES, type PortalBooking, type PortalJob, type PortalSite } from "@/lib/customer-portal";
 import { jobBelongsToPortalSites, historicalJobWeighbridgeTickets } from "@/lib/historical-invoices";
-import { groupPortalInvoices, portalInvoiceJob, type PortalInvoice } from "@/lib/portal-invoices";
+import { groupPortalInvoices, portalInvoiceJob, withInvoicePayments, type PortalInvoice } from "@/lib/portal-invoices";
+import { fetchInvoicePayments } from "@/lib/historical-invoice-payments";
 import { fetchLinkedWeighbridgeTickets } from "@/lib/invoice-weighbridge-tickets";
 
 const SITE_COLUMNS = "id, site_name, broker_subclient, data_hub_customer, data_hub_site, data_hub_site_2, data_hub_site_3, data_hub_site_4, data_hub_site_5, load_report_type";
@@ -85,10 +86,11 @@ async function fetchSnapshot(customerId: string, accessibleSiteIds: string[] | u
   const linkedTickets = await fetchLinkedWeighbridgeTickets(
     jobs.filter((job) => job.source === "skiptrak" && historicalJobWeighbridgeTickets(job, job.raw).length === 0).map((job) => job.job_number),
   );
-  const invoices = groupPortalInvoices(jobs.filter((job) => job.invoice_number).map((job) => ({
+  const groupedInvoices = groupPortalInvoices(jobs.filter((job) => job.invoice_number).map((job) => ({
     invoice_number: job.invoice_number as string,
     job: portalInvoiceJob(job, linkedTickets.get(job.job_number) ?? []),
   })));
+  const invoices = withInvoicePayments(groupedInvoices, await fetchInvoicePayments(groupedInvoices.map((invoice) => invoice.invoice)));
   return { sites, selectedSites, jobs, reportJobs, bookings, invoices };
 }
 

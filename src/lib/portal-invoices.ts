@@ -45,6 +45,8 @@ export interface PortalInvoice {
   sites: string[];
   orderNos: string[];
   totals: ReturnType<typeof historicalInvoiceTotals>;
+  /** Date the invoice was recorded as paid; null when no payment is recorded. */
+  paidOn: string | null;
 }
 
 const uniq = (values: (string | null | undefined)[]) =>
@@ -71,7 +73,13 @@ export function groupPortalInvoices(rows: { invoice_number: string; job: Histori
       sites: uniq(jobs.map((j) => j.site)),
       orderNos: uniq(jobs.map((j) => j.order_no)),
       totals: historicalInvoiceTotals(jobs),
+      paidOn: null,
     };
   });
   return invoices.sort((a, b) => (b.to ?? "").localeCompare(a.to ?? "") || b.invoice.localeCompare(a.invoice, undefined, { numeric: true }));
+}
+
+/** Marks only the invoices that carry a recorded payment; every other invoice stays without a paid date. */
+export function withInvoicePayments(invoices: PortalInvoice[], payments: Map<string, { paid_on: string }>): PortalInvoice[] {
+  return invoices.map((invoice) => ({ ...invoice, paidOn: payments.get(invoice.invoice)?.paid_on ?? null }));
 }

@@ -2,8 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { format, subMonths } from "date-fns";
-import { Download, Eye, FileText, Loader2, Printer, Receipt, X } from "lucide-react";
+import { CheckCircle2, Download, Eye, FileText, Loader2, Printer, Receipt, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,14 @@ interface Props {
   error: unknown;
   onRetry: () => void;
   onAskAbout: (reference: string) => void;
+}
+
+export function PortalPaidBadge({ paidOn }: { paidOn: string }) {
+  return (
+    <Badge className="gap-1 whitespace-nowrap border-transparent bg-success text-sm text-success-foreground hover:bg-success" title={`Paid ${portalDate(paidOn)}`}>
+      <CheckCircle2 className="h-3.5 w-3.5" /> Paid
+    </Badge>
+  );
 }
 
 function csvCell(value: unknown) {
@@ -126,8 +135,8 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
 
   const downloadCsv = () => {
     const rows = [
-      ["Invoice", "From", "To", "Sites", "Jobs", "Order numbers", "Net", "VAT", "Total"],
-      ...filtered.map((invoice) => [invoice.invoice, invoice.from, invoice.to, invoice.sites.join(" | "), invoice.jobs.length, invoice.orderNos.join(" | "), invoice.totals.net.toFixed(2), invoice.totals.vat.toFixed(2), invoice.totals.gross.toFixed(2)]),
+      ["Invoice", "From", "To", "Sites", "Jobs", "Order numbers", "Net", "VAT", "Total", "Paid on"],
+      ...filtered.map((invoice) => [invoice.invoice, invoice.from, invoice.to, invoice.sites.join(" | "), invoice.jobs.length, invoice.orderNos.join(" | "), invoice.totals.net.toFixed(2), invoice.totals.vat.toFixed(2), invoice.totals.gross.toFixed(2), invoice.paidOn ?? ""]),
     ];
     const blob = new Blob([`\ufeff${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -163,7 +172,7 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
           </div>
           <div className="overflow-x-auto rounded-[10px] border bg-card">
             <Table>
-              <TableHeader><TableRow className="portal-table-head"><TableHead>Invoice</TableHead><TableHead>Dates</TableHead><TableHead>Site</TableHead><TableHead>Jobs</TableHead><TableHead>Order no.</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow className="portal-table-head"><TableHead>Invoice</TableHead><TableHead>Dates</TableHead><TableHead>Site</TableHead><TableHead>Jobs</TableHead><TableHead>Order no.</TableHead><TableHead>Payment</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
               <TableBody>
                 {visible.map((invoice) => (
                   <Fragment key={invoice.invoice}>
@@ -179,14 +188,15 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
                     <TableCell>{invoice.sites.length ? friendlyJobSite({ site: invoice.sites[0] }, sites) : "Your sites"}{invoice.sites.length > 1 ? ` +${invoice.sites.length - 1}` : ""}</TableCell>
                     <TableCell>{invoice.jobs.length}</TableCell>
                     <TableCell>{invoice.orderNos.length ? `${invoice.orderNos[0]}${invoice.orderNos.length > 1 ? ` +${invoice.orderNos.length - 1}` : ""}` : "Not given"}</TableCell>
+                    <TableCell>{invoice.paidOn ? <PortalPaidBadge paidOn={invoice.paidOn} /> : null}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{portalMoney(invoice.totals.gross)}</TableCell>
                   </TableRow>
         {selected?.invoice === invoice.invoice && charges && (
           <TableRow className="hover:bg-transparent">
-            <TableCell colSpan={6} className="bg-muted/20 p-4">
+            <TableCell colSpan={7} className="bg-muted/20 p-4">
           <Card className="w-full">
             <CardHeader className="border-b">
-              <div className="flex items-start justify-between gap-3"><div><CardTitle>Invoice {selected.invoice}</CardTitle><p className="mt-2 text-sm text-muted-foreground">{portalDateRange(selected.from, selected.to)} · {selected.jobs.length} job{selected.jobs.length === 1 ? "" : "s"}</p></div><Button size="icon" variant="ghost" aria-label="Close invoice" onClick={() => updateParams({ invoice: null })}><X className="h-5 w-5" /></Button></div>
+              <div className="flex items-start justify-between gap-3"><div><CardTitle>Invoice {selected.invoice}</CardTitle><p className="mt-2 text-sm text-muted-foreground">{portalDateRange(selected.from, selected.to)} · {selected.jobs.length} job{selected.jobs.length === 1 ? "" : "s"}</p>{selected.paidOn && <div className="mt-2 flex items-center gap-2 text-sm font-semibold text-success"><PortalPaidBadge paidOn={selected.paidOn} /> Paid on {portalDate(selected.paidOn)}</div>}</div><Button size="icon" variant="ghost" aria-label="Close invoice" onClick={() => updateParams({ invoice: null })}><X className="h-5 w-5" /></Button></div>
               <div className="flex flex-wrap gap-2 pt-3"><Button size="sm" onClick={() => setViewing(invoiceFile(selected))}><Eye className="h-4 w-4" /> Open PDF</Button><Button size="sm" variant="outline" disabled={busy === "invoice"} onClick={() => print("invoice", invoiceFile(selected))}>{busy === "invoice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print</Button><Button size="sm" variant="outline" onClick={() => onAskAbout(`invoice ${selected.invoice}`)}>Ask about this</Button></div>
             </CardHeader>
             <CardContent className="p-0">
@@ -227,7 +237,7 @@ export function CustomerPortalInvoices({ customerName, invoices, jobs, sites, is
         )}
                   </Fragment>
                 ))}
-                {!visible.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No invoices match these filters.</TableCell></TableRow>}
+                {!visible.length && <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No invoices match these filters.</TableCell></TableRow>}
               </TableBody>
             </Table>
             <div className="flex items-center justify-between border-t px-4 py-3 text-sm"><span className="text-muted-foreground">Showing {filtered.length ? (page - 1) * PAGE_SIZE + 1 : 0}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => updateParams({ invoicePage: String(page - 1) })}>Previous</Button><Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => updateParams({ invoicePage: String(page + 1) })}>Next 10</Button></div></div>

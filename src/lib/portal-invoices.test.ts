@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { groupPortalInvoices, portalInvoiceJob } from "./portal-invoices";
+import { groupPortalInvoices, portalInvoiceJob, withInvoicePayments } from "./portal-invoices";
 
 const row = (invoice: string, job_number: string, job_date: string, cost: number, source = "skiptrak") => ({
   invoice_number: invoice,
@@ -51,5 +51,14 @@ describe("customer portal invoices", () => {
     assert.equal(invoices[0].totals.net, 150);
     assert.equal(invoices[0].from, "2026-12-01");
     assert.equal(invoices[0].to, "2026-12-02");
+  });
+
+  it("shows only invoices with a recorded payment as paid", () => {
+    const invoices = withInvoicePayments(
+      groupPortalInvoices([row("1538085", "50001", "2026-09-01", 100), row("1538925", "50002", "2026-09-02", 50)]),
+      new Map([["1538085", { paid_on: "2026-12-18" }]]),
+    );
+    assert.equal(invoices.find((i) => i.invoice === "1538085")?.paidOn, "2026-12-18");
+    assert.equal(invoices.find((i) => i.invoice === "1538925")?.paidOn, null);
   });
 });

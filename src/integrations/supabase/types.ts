@@ -5274,6 +5274,34 @@ export type Database = {
         }
         Relationships: []
       }
+      historical_invoice_payments: {
+        Row: {
+          created_at: string
+          invoice_number: string
+          note: string | null
+          paid_on: string
+          recorded_by: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          invoice_number: string
+          note?: string | null
+          paid_on: string
+          recorded_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          invoice_number?: string
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hr_contact_settings: {
         Row: {
           contact_email: string
