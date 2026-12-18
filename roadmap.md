@@ -147,3 +147,4 @@
 - [x] Health & Safety overview (/health-safety) and COSHH Assessments (/coshh): register seeded from the five 2020 Word files plus five not-yet-assessed substances; reviews, Word import, SDS attach, operative sign-off and tracker; signed-in create/sign/remove, Word import and PDF export verified; 14 new tests pass.
 - [ ] COSHH: public share link / QR for guests and adding COSHH to Mass Sign-Off are not built; dashboard has no site filter (single site) or near-miss categories (reports carry no category).
 - [ ] Paid invoices: Finance and My Portal show a Paid mark, with Mark as paid / not paid in Finance (18 Dec 2026). Still to build: upload of a Sage paid-invoice list; waits on a sample Sage file from Jamie.
+- [x] Customer portal file sharing: private staff-to-customer uploads/downloads in Documents; Suez outstanding-invoices v2 report added; staff/customer access, isolation, download and phone layout verified.

@@ -15,12 +15,13 @@ import { CustomerPortalInvoices } from "@/components/customer-portal/CustomerPor
 import { CustomerPortalOverview } from "@/components/customer-portal/CustomerPortalOverview";
 import { CustomerPortalBookings } from "@/components/customer-portal/CustomerPortalBookings";
 import { CustomerPortalPods } from "@/components/customer-portal/CustomerPortalPods";
+import { CustomerPortalSharedFiles } from "@/components/customer-portal/CustomerPortalSharedFiles";
 import { CustomerPortalReports } from "@/components/customer-portal/CustomerPortalReports";
 import { CustomerPortalPORequests } from "@/components/customer-portal/CustomerPortalPORequests";
 import { CustomerPortalHelp } from "@/components/customer-portal/CustomerPortalHelp";
 import { useCustomerPortalData } from "@/hooks/useCustomerPortalData";
 import { ALL_PORTAL_SITES } from "@/lib/customer-portal";
-import { PortalLoading } from "@/components/customer-portal/PortalStates";
+import { PortalLoading, PortalPageTitle } from "@/components/customer-portal/PortalStates";
 
 type PortalMembership = { id: string; customer_id: string; contact_id: string | null; customers: Customer };
 type Customer = { id: string; customer_name: string; customer_code: string; is_broker?: boolean | null };
@@ -55,9 +56,15 @@ const CustomerPortalPage = () => {
       setLoadError(null);
       try {
         if (isAdmin) {
-          const { data, error } = await supabase.from("customers").select("id, customer_name, customer_code, is_broker").order("customer_name");
-          if (error) throw error;
-          setCustomers(data ?? []);
+          const allCustomers: Customer[] = [];
+          const pageSize = 1000;
+          for (let from = 0; ; from += pageSize) {
+            const { data, error } = await supabase.from("customers").select("id, customer_name, customer_code, is_broker").order("customer_name").order("id").range(from, from + pageSize - 1);
+            if (error) throw error;
+            allCustomers.push(...(data ?? []));
+            if (!data || data.length < pageSize) break;
+          }
+          setCustomers(allCustomers);
           return;
         }
         const { data, error } = await supabase.from("customer_portal_memberships").select("id, customer_id, contact_id, customers(id, customer_name, customer_code, is_broker)").eq(viewAsId ? "id" : "user_id", viewAsId ?? user.id).maybeSingle();
@@ -170,7 +177,7 @@ const CustomerPortalPage = () => {
         {section === "overview" && <CustomerPortalOverview {...shared} selectedSiteId={selectedSiteId} onNavigate={navigate} readOnly={readOnly} />}
         {section === "bookings" && <fieldset disabled={readOnly} className="contents"><CustomerPortalBookings {...shared} onAskAbout={askAbout} readOnly={readOnly} /></fieldset>}
         {section === "invoices" && <CustomerPortalInvoices customerName={currentCustomer.customer_name} invoices={portalData.data.invoices} jobs={portalData.data.jobs} sites={portalData.data.selectedSites} isLoading={portalData.isLoading} error={portalData.error} onRetry={() => portalData.refetch()} onAskAbout={askAbout} />}
-        {section === "documents" && <CustomerPortalPods jobs={portalData.data.reportJobs} sites={portalData.data.selectedSites} isLoading={portalData.isLoading} error={portalData.error} onRetry={() => portalData.refetch()} />}
+        {section === "documents" && <div className="space-y-10"><PortalPageTitle title="Documents" description="Shared files, proof of delivery, waste transfer notes and weighbridge tickets" /><CustomerPortalSharedFiles customerId={currentCustomer.id} customerName={currentCustomer.customer_name} canManage={isAdmin} /><CustomerPortalPods jobs={portalData.data.reportJobs} sites={portalData.data.selectedSites} isLoading={portalData.isLoading} error={portalData.error} onRetry={() => portalData.refetch()} /></div>}
         {section === "reports" && (isStaciCustomer ? <StaciReportsDashboard customerId={currentCustomer.id} customerName={currentCustomer.customer_name} isPortalView={!isAdmin} /> : <CustomerPortalReports {...shared} selectedSiteId={selectedSiteId} onOpenInvoice={(invoice) => navigate("invoices", { invoice })} onSelectSite={selectSite} />)}
         {section === "po" && <fieldset disabled={readOnly} className="contents"><CustomerPortalPORequests customerId={currentCustomer.id} customerName={currentCustomer.customer_name} jobs={portalData.data.reportJobs} sites={portalData.data.selectedSites} isLoading={portalData.isLoading} error={portalData.error} onRetry={() => portalData.refetch()} onSaved={() => portalData.refetch()} onClose={() => navigate("overview")} /></fieldset>}
         {section === "help" && <CustomerPortalHelp customerId={currentCustomer.id} customerName={currentCustomer.customer_name} selectedSiteId={selectedSiteId} reference={searchParams.get("about")} initialQuestion={searchParams.get("ask") ?? undefined} readOnly={readOnly} />}

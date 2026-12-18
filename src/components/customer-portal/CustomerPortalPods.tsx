@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { OrderFileViewer, type OrderFileToView } from "@/components/orders/OrderFileViewer";
 import { friendlyJobSite, portalDate, portalOrderNumber, portalService, portalWaste, type PortalJob, type PortalSite } from "@/lib/customer-portal";
 import { printMidweighTicket } from "@/lib/imported-ticket-print";
-import { PortalError, PortalLoading, PortalPageTitle } from "./PortalStates";
+import { PortalError, PortalLoading } from "./PortalStates";
 
 interface Props {
   jobs: PortalJob[];
@@ -72,12 +72,14 @@ export function CustomerPortalPods({ jobs, sites, isLoading, error, onRetry }: P
     },
   });
 
-  if (isLoading) return <><PortalPageTitle title="Documents" /><PortalLoading rows={6} label="Loading your documents" /></>;
-  if (error) return <><PortalPageTitle title="Documents" /><PortalError message="Your documents could not be loaded." onRetry={onRetry} /></>;
+  const heading = <div><h2 className="text-xl font-semibold">Job paperwork</h2><p className="mt-1 text-sm text-muted-foreground">Proof of delivery, waste transfer notes and weighbridge tickets for your jobs</p></div>;
+
+  if (isLoading) return <div className="space-y-5">{heading}<PortalLoading rows={6} label="Loading your documents" /></div>;
+  if (error) return <div className="space-y-5">{heading}<PortalError message="Your documents could not be loaded." onRetry={onRetry} /></div>;
 
   return (
     <div className="space-y-5">
-      <PortalPageTitle title="Documents" description="Proof of delivery, waste transfer notes and weighbridge tickets for your jobs" />
+      {heading}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[180px_180px_minmax(240px,1fr)]">
         <div className="space-y-2"><Label htmlFor="documents-from">From</Label><Input id="documents-from" type="date" value={from} max={to} onChange={(event) => update({ documentsFrom: event.target.value })} /></div>
         <div className="space-y-2"><Label htmlFor="documents-to">To</Label><Input id="documents-to" type="date" value={to} min={from} onChange={(event) => update({ documentsTo: event.target.value })} /></div>

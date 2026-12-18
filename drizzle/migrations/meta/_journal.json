@@ -869,6 +869,20 @@
       "when": 1797593469657,
       "tag": "0123_historical_invoice_payments_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797596295497,
+      "tag": "0124_customer_shared_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797596363206,
+      "tag": "0125_customer_shared_files_policy_performance",
+      "breakpoints": true
     }
   ]
 }
