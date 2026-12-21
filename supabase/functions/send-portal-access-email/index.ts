@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
       : "";
 
     const passwordNote = temporaryPassword
-      ? `<p style="color:#333;line-height:1.6;">Please change this password after your first sign in — go to <strong>My Profile</strong> in the portal and choose a new password.</p>`
+      ? `<p style="color:#333;line-height:1.6;">Please change this password after your first sign in — open your account details in the portal (top right) and choose <strong>Change password</strong>.</p>`
       : `<p style="color:#333;line-height:1.6;">If you don't know your password, or you've forgotten it, reply to this email and we'll set a new one for you.</p>`;
 
     const html = `

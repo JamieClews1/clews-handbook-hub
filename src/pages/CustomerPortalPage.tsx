@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, CalendarCheck, Eye, FileCheck, FileText, HelpCircle, LayoutDashboard, LogOut, Receipt, Shield } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Eye, FileCheck, FileText, HelpCircle, LayoutDashboard, LogOut, Receipt, Shield, KeyRound } from "lucide-react";
 import w1Logo from "@/assets/w1-logo.png";
 import { CustomerPortalLogin } from "@/components/customer-portal/CustomerPortalLogin";
 import { CustomerPortalProfile } from "@/components/customer-portal/CustomerPortalProfile";
@@ -48,10 +48,13 @@ const CustomerPortalPage = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [accessibleSiteIds, setAccessibleSiteIds] = useState<string[]>([]);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountOnPassword, setAccountOnPassword] = useState(false);
+  // Keyed on the person, not the session object: renewing a sign-in (hourly, or after a password change) must not reload the portal.
+  const userId = user?.id ?? null;
 
   useEffect(() => {
     const load = async () => {
-      if (!user) { setMembership(null); setLoadingMembership(false); return; }
+      if (!userId) { setMembership(null); setLoadingMembership(false); return; }
       setLoadingMembership(true);
       setLoadError(null);
       try {
@@ -67,10 +70,10 @@ const CustomerPortalPage = () => {
           setCustomers(allCustomers);
           return;
         }
-        const { data, error } = await supabase.from("customer_portal_memberships").select("id, customer_id, contact_id, customers(id, customer_name, customer_code, is_broker)").eq(viewAsId ? "id" : "user_id", viewAsId ?? user.id).maybeSingle();
+        const { data, error } = await supabase.from("customer_portal_memberships").select("id, customer_id, contact_id, customers(id, customer_name, customer_code, is_broker)").eq(viewAsId ? "id" : "user_id", viewAsId ?? userId).maybeSingle();
         if (error) throw error;
         if (viewAsId && data) {
-          await supabase.from("portal_view_as_log").insert({ admin_user_id: user.id, membership_id: viewAsId, customer_id: data.customer_id } as never);
+          await supabase.from("portal_view_as_log").insert({ admin_user_id: userId, membership_id: viewAsId, customer_id: data.customer_id } as never);
           if (data.contact_id) {
             const { data: contact } = await supabase.from("customer_contacts").select("full_name").eq("id", data.contact_id).maybeSingle();
             setViewAsName(contact?.full_name || "");
@@ -99,7 +102,7 @@ const CustomerPortalPage = () => {
       } finally { setLoadingMembership(false); }
     };
     void load();
-  }, [user, isAdmin, viewAsId, reloadTick]);
+  }, [userId, isAdmin, viewAsId, reloadTick]);
 
   const selectedCustomerId = isAdmin ? searchParams.get("customer") ?? customers[0]?.id ?? null : membership?.customer_id ?? null;
   const currentCustomer = isAdmin ? customers.find((customer) => customer.id === selectedCustomerId) : membership?.customers;
@@ -167,11 +170,11 @@ const CustomerPortalPage = () => {
             {isAdmin && <span className="hidden items-center gap-1 text-sm text-muted-foreground sm:flex"><Shield className="h-4 w-4" /> Admin</span>}
             <Select value={selectedSiteId} onValueChange={selectSite}><SelectTrigger className="w-[150px] sm:w-[210px]" aria-label="Site"><SelectValue placeholder="All sites" /></SelectTrigger><SelectContent><SelectItem value={ALL_PORTAL_SITES}>All sites</SelectItem>{portalData.data.sites.map((site) => <SelectItem key={site.id} value={site.id}>{site.site_name}</SelectItem>)}</SelectContent></Select>
             <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => navigate("help")}><HelpCircle className="h-4 w-4" /> Help</Button>
-            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full" aria-label="Account menu">{initials}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel><span className="block">{currentCustomer.customer_name}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{user?.email}</span></DropdownMenuLabel><DropdownMenuSeparator />{!isAdmin && !viewAsId && <DropdownMenuItem onSelect={() => setAccountOpen(true)}>Account details</DropdownMenuItem>}{isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ArrowLeft className="h-4 w-4" /> Back to admin</Link></DropdownMenuItem>}<DropdownMenuItem onSelect={handleLogout}><LogOut className="h-4 w-4" /> {viewAsId ? "Exit view" : "Sign out"}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full" aria-label="Account menu">{initials}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel><span className="block">{currentCustomer.customer_name}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{user?.email}</span></DropdownMenuLabel><DropdownMenuSeparator />{!isAdmin && !viewAsId && <><DropdownMenuItem onSelect={() => { setAccountOnPassword(false); setAccountOpen(true); }}>Account details</DropdownMenuItem><DropdownMenuItem onSelect={() => { setAccountOnPassword(true); setAccountOpen(true); }}><KeyRound className="h-4 w-4" /> Change password</DropdownMenuItem></>}{isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ArrowLeft className="h-4 w-4" /> Back to admin</Link></DropdownMenuItem>}<DropdownMenuItem onSelect={handleLogout}><LogOut className="h-4 w-4" /> {viewAsId ? "Exit view" : "Sign out"}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           </div>
         </div>
       </header>
-      {!isAdmin && !viewAsId && <CustomerPortalProfile userEmail={user?.email || ""} customerName={currentCustomer.customer_name} managedSites={portalData.data.sites} open={accountOpen} onOpenChange={setAccountOpen} hideTrigger />}
+      {!isAdmin && !viewAsId && <CustomerPortalProfile userEmail={user?.email || ""} customerName={currentCustomer.customer_name} managedSites={portalData.data.sites} open={accountOpen} onOpenChange={setAccountOpen} startOnPassword={accountOnPassword} hideTrigger />}
       <main className="mx-auto max-w-screen-2xl px-4 pb-28 pt-7 sm:px-6 sm:pb-10">
         {isAdmin && <div className="mb-6 max-w-sm"><Select value={selectedCustomerId ?? ""} onValueChange={(value) => updateParams({ customer: value, site: null, invoice: null })}><SelectTrigger aria-label="Customer"><SelectValue placeholder="Select customer" /></SelectTrigger><SelectContent>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.customer_name}{customer.is_broker ? " (Broker)" : ""}</SelectItem>)}</SelectContent></Select></div>}
         {section === "overview" && <CustomerPortalOverview {...shared} selectedSiteId={selectedSiteId} onNavigate={navigate} readOnly={readOnly} />}

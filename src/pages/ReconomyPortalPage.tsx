@@ -69,6 +69,8 @@ const matchesReconomy = (name: string | null | undefined) => {
 
 const ReconomyPortalPage = () => {
   const { user, isAdmin, loading, signOut } = useAuth();
+  // Keyed on the person, not the session object, so a renewed sign-in or password change does not reload the page.
+  const userId = user?.id ?? null;
   const [loadingData, setLoadingData] = useState(false);
   const [groupCustomers, setGroupCustomers] = useState<Customer[]>([]);
   const [hasAccess, setHasAccess] = useState<boolean>(false);
@@ -187,7 +189,7 @@ const ReconomyPortalPage = () => {
     };
 
     load();
-  }, [user, isAdmin]);
+  }, [userId, isAdmin]);
 
   const handleLogout = async () => {
     await signOut();
