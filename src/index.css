@@ -453,6 +453,126 @@
   .brand-v2 .portal-status-dot { width: 7px; height: 7px; border-radius: 999px; background: hsl(var(--primary)); }
 }
 
+/* Driver app field mode: the same job palette as RouteOne's Day board, with large touch targets. */
+@layer components {
+  .driver-app {
+    min-height: 100vh;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .driver-app .driver-header {
+    background: hsl(var(--card));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .driver-app .driver-w1 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 32px;
+    border-radius: 8px;
+    background: #4dd289;
+    color: #111613;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .driver-app .driver-job-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-left: 4px solid hsl(var(--job-tag));
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  .driver-app .driver-job-card[data-next="true"] {
+    border: 2px solid hsl(var(--job-tag));
+    border-left-width: 4px;
+  }
+  .driver-app .driver-job-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    border-radius: 6px;
+    background: hsl(var(--job-tag));
+    color: hsl(var(--job-tag-text));
+    padding: 3px 9px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .driver-app .driver-job-tint {
+    background: hsl(var(--job-tint));
+    color: hsl(var(--job-accent));
+  }
+  .driver-app .driver-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    border-radius: 999px;
+    padding: 3px 10px;
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .driver-app .driver-status[data-status="done"] {
+    background: hsl(var(--primary-subtle));
+    color: hsl(146 62% 24%);
+  }
+  .driver-app .driver-status[data-status="on-the-way"] {
+    background: hsl(var(--job-tint));
+    color: hsl(var(--job-accent));
+  }
+  .driver-app .driver-status[data-status="problem"] {
+    background: hsl(var(--destructive) / 0.1);
+    color: hsl(var(--destructive));
+  }
+  .driver-app .driver-stop-entry {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid hsl(var(--border));
+    padding: 10px 0 0;
+    text-align: left;
+  }
+  .driver-app .driver-stop-entry:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .driver-app .driver-stop-entry:focus-visible,
+  .driver-app .driver-stop-entry:hover {
+    color: hsl(var(--foreground));
+  }
+  .driver-app .driver-bottom-nav {
+    background: hsl(var(--card));
+    border-top: 1px solid hsl(var(--border));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .driver-app .driver-bottom-nav button {
+    min-height: 64px;
+  }
+  .driver-app .driver-primary {
+    min-height: 52px;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 700;
+  }
+  .driver-app .driver-primary:hover {
+    background: hsl(var(--primary-hover));
+    color: hsl(var(--primary-foreground));
+  }
+  .driver-app .driver-secondary {
+    min-height: 48px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .driver-app .driver-job-card { transition: none; }
+  }
+}
+
 /* Saved rich text (Toolbox Talk content): headings, lists and rules stay readable without the typography plugin. */
 @layer components {
   .rich-content h1 { @apply mt-5 mb-2 text-xl font-semibold text-foreground; }

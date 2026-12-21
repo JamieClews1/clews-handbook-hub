@@ -61,14 +61,19 @@ const DriverContaminationsHub = ({
   userName,
   onLogout,
   nav,
+  embedded = false,
+  section,
 }: {
   reporter: ContaminationReporter;
   userName?: string;
   onLogout?: () => void;
   nav?: React.ReactNode;
+  embedded?: boolean;
+  section?: Tab;
 }) => {
   const [reporting, setReporting] = useState(false);
   const [tab, setTab] = useState<Tab>("reports");
+  const activeTab = embedded ? section ?? tab : tab;
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["driver-contaminations", reporter.id, reporter.name],
@@ -100,89 +105,84 @@ const DriverContaminationsHub = ({
   const myRank = leaderboard.findIndex((e) => e.reporter_name === reporter.name);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      {/* Header */}
-      <div className="p-4 border-b-4 border-red-500 bg-red-500/10">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-6 h-6 text-red-500" />
-              <h1 className="text-[28px] leading-9 font-bold text-foreground">Contaminations</h1>
+    <div className={cn("bg-background", embedded ? "pb-6" : "min-h-screen pb-24")}>
+      {!embedded && (
+        <div className="driver-header border-b bg-card p-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-6 w-6 text-muted-foreground" />
+                <h1 className="text-[28px] leading-9 font-bold text-foreground">Contaminations</h1>
+              </div>
+              <p className="mt-1 text-base text-muted-foreground">
+                {userName ? `${userName} · ` : ""}Report issues and track your reward points
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              {userName ? `${userName} · ` : ""}Report issues and track your reward points
-            </p>
+            {onLogout && (
+              <Button variant="ghost" size="icon" onClick={onLogout} className="h-12 w-12 shrink-0 text-muted-foreground">
+                <LogOut className="h-5 w-5" />
+              </Button>
+            )}
           </div>
-          {onLogout && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onLogout}
-              className="text-muted-foreground h-10 w-10 shrink-0"
-            >
-              <LogOut className="w-5 h-5" />
-            </Button>
-          )}
         </div>
-      </div>
+      )}
 
 
       {/* Points summary */}
       <div className="p-4">
-        <Card className="bg-amber-500/10 border-amber-500/40">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="border-border">
+          <CardContent className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                <Award className="w-6 h-6 text-amber-500" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-subtle">
+                <Award className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <p className="text-3xl font-bold text-foreground">{myPoints}</p>
-                <p className="text-xs text-muted-foreground">This month's points</p>
+                <p className="text-sm text-muted-foreground">This month's points</p>
               </div>
             </div>
             {myRank >= 0 && (
               <div className="text-right">
                 <p className="text-2xl font-bold text-foreground">#{myRank + 1}</p>
-                <p className="text-xs text-muted-foreground">Leaderboard</p>
+                <p className="text-sm text-muted-foreground">Leaderboard</p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Report button */}
-      <div className="px-4">
-        <Button
-          onClick={() => setReporting(true)}
-          className="w-full h-16 text-lg font-bold bg-red-500 hover:bg-red-600 text-white rounded-xl gap-3"
-        >
-          <Plus className="w-6 h-6" /> Report Contamination
-        </Button>
-      </div>
-
-      {/* Tabs */}
-      <div className="px-4 pt-4">
-        <div className="grid grid-cols-2 gap-2 p-1 bg-muted rounded-xl">
-          <button
-            onClick={() => setTab("reports")}
-            className={cn(
-              "h-10 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors",
-              tab === "reports" ? "bg-background shadow text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <ClipboardList className="w-4 h-4" /> My Reports
-          </button>
-          <button
-            onClick={() => setTab("points")}
-            className={cn(
-              "h-10 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors",
-              tab === "points" ? "bg-background shadow text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <Trophy className="w-4 h-4" /> Leaderboard
-          </button>
+      {(!embedded || activeTab === "reports") && (
+        <div className="px-4">
+          <Button onClick={() => setReporting(true)} className="driver-primary w-full gap-2 text-lg">
+            <Plus className="h-5 w-5" /> Report contamination
+          </Button>
         </div>
-      </div>
+      )}
+
+      {!embedded && (
+        <div className="px-4 pt-4">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+            <button
+              onClick={() => setTab("reports")}
+              className={cn(
+                "flex h-12 items-center justify-center gap-2 rounded-lg text-sm font-semibold",
+                activeTab === "reports" ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <ClipboardList className="h-4 w-4" /> My reports
+            </button>
+            <button
+              onClick={() => setTab("points")}
+              className={cn(
+                "flex h-12 items-center justify-center gap-2 rounded-lg text-sm font-semibold",
+                activeTab === "points" ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <Trophy className="h-4 w-4" /> Leaderboard
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="p-4 space-y-3">
         {isLoading && (
@@ -191,11 +191,11 @@ const DriverContaminationsHub = ({
           </div>
         )}
 
-        {!isLoading && tab === "reports" && (
+        {!isLoading && activeTab === "reports" && (
           <>
             {myReports.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-10">
-                No contamination reports yet. Tap "Report Contamination" to add your first one.
+                No contamination reports yet. Tap "Report contamination" to add your first one.
               </p>
             ) : (
               myReports.map((r) => {
@@ -218,7 +218,7 @@ const DriverContaminationsHub = ({
                       </div>
                       <div className="flex items-center gap-3 pt-1">
                         {r.photos && r.photos.length > 0 && (
-                          <span className="text-xs text-muted-foreground">{r.photos.length} photo(s)</span>
+                          <span className="text-xs text-muted-foreground">{r.photos.length} {r.photos.length === 1 ? "photo" : "photos"}</span>
                         )}
                         {typeof r.points_awarded === "number" && (
                           <span className="text-xs font-semibold text-amber-600 flex items-center gap-1">
@@ -234,7 +234,7 @@ const DriverContaminationsHub = ({
           </>
         )}
 
-        {!isLoading && tab === "points" && (
+        {!isLoading && activeTab === "points" && (
           <>
             {leaderboard.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-10">

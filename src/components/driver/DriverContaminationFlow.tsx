@@ -449,15 +449,15 @@ const DriverContaminationFlow = ({ job, reporter, onBack, onSubmitted }: Props) 
   return (
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
-      <div className="p-4 border-b-4 border-red-500 bg-red-500/10">
-        <button onClick={onBack} className="flex items-center gap-2 text-muted-foreground mb-3 active:opacity-70">
-          <ChevronLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">{standalone ? "Back" : "Back to Job"}</span>
+      <div className="border-b bg-card p-4">
+        <button onClick={onBack} className="mb-3 flex min-h-12 items-center gap-2 text-base text-muted-foreground active:opacity-70">
+          <ChevronLeft className="h-5 w-5" />
+          <span className="font-medium">{standalone ? "Back" : "Back to job"}</span>
         </button>
         <div className="flex items-center gap-2">
-          <AlertTriangle className="w-6 h-6 text-red-500" />
+          <AlertTriangle className="h-6 w-6 text-muted-foreground" />
           <h1 className="text-[28px] leading-9 font-bold text-foreground">
-            {editId ? "Edit Contamination" : "Report Contamination"}
+            {editId ? "Edit contamination" : "Report contamination"}
           </h1>
         </div>
         {!standalone && (

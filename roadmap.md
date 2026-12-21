@@ -1,4 +1,9 @@
 # Roadmap
+## Driver app field-mode refresh (21 Dec 2026)
+- [x] Rebuild Driver jobs around next stops, grouped sites and To do / On the way / Done / Problem states using the RouteOne schedule palette.
+- [x] Add site-first job details, saved address/access/contact presentation and quieter contamination actions; preserve photos, signatures and completion.
+- [x] Combine contamination reports and Skip Tracker into a Me tab; phone and desktop mocked browser checks plus presentation tests pass.
+
 ## Customer portal review (17 Dec 2026)
 - [x] Apply the WasteOne v2 customer shell: five sections, Overview home, one header site switcher, sentence-case wording and responsive navigation.
 - [x] Rework invoices, documents and recycling reports around scannable tables, automatic loading, real skeleton/error states and linked paperwork.

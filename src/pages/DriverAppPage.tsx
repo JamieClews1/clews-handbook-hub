@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { driverAction, driverPass, fileToBase64 } from "@/lib/driver-api";
 import { format, addDays, isToday } from "date-fns";
@@ -27,7 +27,8 @@ import {
   Play,
   Square,
   ImageIcon,
-  Trash2,
+  Phone,
+  Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DriverContaminationFlow from "@/components/driver/DriverContaminationFlow";
@@ -38,38 +39,24 @@ import { useDriverLocationTracking } from "@/lib/use-driver-location";
 import { SignatureField } from "@/components/SignatureField";
 import { downloadWtnPdf } from "@/lib/route-one-wtn";
 import { asClassification, type WasteClassification } from "@/components/dwt/WasteClassificationFields";
+import {
+  driverContainerLabel,
+  driverJobTypeLabel,
+  driverNavigationAddress,
+  driverPalette,
+  driverStatus,
+  driverStatusLabel,
+  driverStopState,
+  formatDriverWeight,
+  groupDriverStops,
+  type DriverJobEntry,
+  type DriverStop,
+} from "@/lib/driver-jobs";
+import { TestBadge, isTestRecord } from "@/lib/test-mode";
 
 /* ─── Types ───────────────────────────────────── */
 type JobType = "delivery" | "exchange" | "collection" | "waste_truck" | "wasted_journey" | "waste_out_skip";
 type JobStatus = "unassigned" | "assigned" | "in_progress" | "completed" | "query";
-
-const JOB_TYPE_LABELS: Record<JobType, string> = {
-  delivery: "Delivery",
-  exchange: "Exchange",
-  collection: "Collection",
-  waste_truck: "Waste Truck",
-  wasted_journey: "Wasted Journey",
-  waste_out_skip: "Waste Out Skip",
-};
-/** Configured types added later (Tip & Return, 7.5 Tonne, Haulage Only…) show a readable name. */
-const jobTypeName = (key: string) => (JOB_TYPE_LABELS as Record<string, string>)[key] ?? key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-
-const JOB_TYPE_COLORS: Record<JobType, { bg: string; border: string; text: string; badge: string }> = {
-  delivery:       { bg: "bg-emerald-500/10", border: "border-emerald-500", text: "text-emerald-700", badge: "bg-emerald-500 text-white" },
-  exchange:       { bg: "bg-amber-400/10",   border: "border-amber-400",   text: "text-amber-700",   badge: "bg-amber-400 text-white" },
-  collection:     { bg: "bg-orange-500/10",  border: "border-orange-500",  text: "text-orange-700",  badge: "bg-orange-500 text-white" },
-  waste_truck:    { bg: "bg-blue-500/10",    border: "border-blue-500",    text: "text-blue-700",    badge: "bg-blue-500 text-white" },
-  wasted_journey: { bg: "bg-red-500/10",     border: "border-red-500",     text: "text-red-700",     badge: "bg-red-500 text-white" },
-  waste_out_skip: { bg: "bg-slate-500/10",   border: "border-slate-500",   text: "text-slate-700",   badge: "bg-slate-700 text-white" },
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  assigned: "Assigned",
-  in_progress: "In Progress",
-  completed: "Completed",
-  query: "Query",
-};
-
 
 interface Driver {
   id: string;
@@ -81,7 +68,7 @@ interface Driver {
 }
 
 type AppRole = "driver" | "yard";
-type AppView = "jobs" | "contaminations" | "skiptracker";
+type AppView = "jobs" | "me";
 
 interface AppUser {
   id: string;
@@ -98,6 +85,10 @@ interface Job {
   site_address: string | null;
   site_address_2: string | null;
   site_postcode: string | null;
+  site_contact_name?: string | null;
+  site_contact_phone?: string | null;
+  scheduled_date?: string | null;
+  is_test?: boolean | null;
   job_type: JobType;
   container_type: string | null;
   container_size: string | null;
@@ -234,29 +225,29 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 flex flex-col items-center justify-center p-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-7">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-emerald-500/20 mb-2">
+          <div className="mb-2 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-primary-subtle">
             {mode === "driver" ? (
-              <Truck className="w-10 h-10 text-emerald-400" />
+              <Truck className="h-10 w-10 text-primary" />
             ) : (
-              <User className="w-10 h-10 text-emerald-400" />
+              <User className="h-10 w-10 text-primary" />
             )}
           </div>
-          <h1 className="text-3xl font-bold text-white">RouteOne</h1>
-          <p className="text-zinc-400 text-lg">{mode === "driver" ? "Driver Login" : "Yard Staff Login"}</p>
+          <h1 className="text-3xl font-bold text-foreground">WasteOne Driver</h1>
+          <p className="text-lg text-muted-foreground">{mode === "driver" ? "Driver sign in" : "Yard staff sign in"}</p>
         </div>
 
         {/* Mode toggle */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-800 rounded-xl">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
           {(["driver", "yard"] as AppRole[]).map((m) => (
             <button
               key={m}
               onClick={() => switchMode(m)}
               className={cn(
-                "h-10 rounded-lg text-sm font-semibold transition-colors",
-                mode === m ? "bg-emerald-500 text-white" : "text-zinc-400",
+                "h-12 rounded-lg text-base font-semibold",
+                mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground",
               )}
             >
               {m === "driver" ? "Driver" : "Yard Staff"}
@@ -265,7 +256,7 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
         </div>
 
         <div className="space-y-3">
-          <label className="text-zinc-300 text-sm font-medium">Username</label>
+          <label className="text-sm font-medium text-muted-foreground">Username</label>
           <Input
             type="text"
             autoCapitalize="none"
@@ -273,13 +264,13 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="Enter username"
-            className="h-14 text-xl text-center bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+            className="h-14 border-border bg-card text-center text-xl text-foreground placeholder:text-muted-foreground"
           />
         </div>
 
 
         <div className="space-y-3">
-          <label className="text-zinc-300 text-sm font-medium">PIN</label>
+          <label className="text-sm font-medium text-muted-foreground">PIN</label>
           <div className="flex justify-center gap-3">
             {[0, 1, 2, 3].map((i) => (
               <div
@@ -287,8 +278,8 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
                 className={cn(
                   "w-14 h-14 rounded-xl border-2 flex items-center justify-center text-2xl font-bold",
                   pin.length > i
-                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-400"
-                    : "bg-zinc-800 border-zinc-700 text-zinc-600"
+                    ? "border-primary bg-primary-subtle text-primary"
+                    : "border-border bg-card text-muted-foreground"
                 )}
               >
                 {pin.length > i ? "●" : ""}
@@ -312,8 +303,8 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
                 key === ""
                   ? "invisible"
                   : key === "⌫"
-                  ? "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                  : "text-white hover:bg-zinc-800 bg-zinc-800/50"
+                  ? "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  : "bg-card text-foreground hover:bg-muted"
               )}
             >
               {key}
@@ -322,7 +313,7 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 text-red-400 text-sm justify-center">
+          <div className="flex items-center justify-center gap-2 text-sm text-destructive">
             <AlertTriangle className="w-4 h-4" />
             {error}
           </div>
@@ -331,7 +322,7 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
         <Button
           onClick={handleLogin}
           disabled={loading || !username.trim() || !pin}
-          className="w-full h-16 text-xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl"
+          className="driver-primary h-16 w-full text-xl"
         >
           {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Sign In"}
         </Button>
@@ -459,77 +450,109 @@ const PhotoCapture = ({
 };
 
 
-/* ─── Job Card ────────────────────────────────── */
-const DriverJobCard = ({ job, onClick }: { job: Job; onClick: () => void }) => {
-  const colors = JOB_TYPE_COLORS[job.job_type] || JOB_TYPE_COLORS.delivery;
-  const isCompleted = job.status === "completed";
-  const isInProgress = job.status === "in_progress";
+/* ─── Stop cards: site first, with the RouteOne job palette ─── */
+const navigateToJob = (job: DriverJobEntry["job"]) => {
+  const address = driverNavigationAddress(job);
+  if (address) {
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, "_blank");
+  }
+};
+
+const DriverStatusChip = ({ state }: { state: ReturnType<typeof driverStopState> }) => (
+  <span className="driver-status" data-status={state}>
+    {driverStatusLabel(state)}
+  </span>
+);
+
+const DriverStopCard = ({
+  stop,
+  isNext,
+  onOpen,
+}: {
+  stop: DriverStop;
+  isNext: boolean;
+  onOpen: (entry: DriverJobEntry) => void;
+}) => {
+  const state = driverStopState(stop);
+  const first = stop.entries[0];
+  const header = (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {isNext && <span className="text-sm font-bold uppercase tracking-wide text-primary">Next</span>}
+          <span className="driver-job-tag">{stop.summary}</span>
+          {isTestRecord(first.job) && <TestBadge />}
+        </div>
+        <h3 className="mt-2 text-[22px] font-bold leading-7 text-foreground">{stop.site}</h3>
+        <p className="mt-1 text-base text-muted-foreground">
+          {[stop.customer, stop.postcode].filter(Boolean).join(" · ")}
+        </p>
+        {stop.address && <p className="mt-1 text-sm text-muted-foreground">{stop.address}</p>}
+      </div>
+      <DriverStatusChip state={state} />
+    </div>
+  );
 
   return (
-    <Card
-      onClick={onClick}
-      className={cn(
-        "border-l-4 cursor-pointer active:scale-[0.98] transition-transform",
-        colors.border,
-        isCompleted ? "opacity-60" : "",
-        colors.bg
-      )}
-    >
+    <Card data-job-palette={stop.palette} data-next={isNext} className="driver-job-card">
       <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0 space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge className={cn("text-xs font-bold", colors.badge)}>
-                {jobTypeName(job.job_type)}
-              </Badge>
-              {asClassification(job.waste_classification).hazardous && <Badge variant="destructive" className="text-xs">Hazardous</Badge>}
-              {asClassification(job.waste_classification).contains_pops && <Badge variant="outline" className="text-xs border-amber-600 text-amber-700">POPs</Badge>}
-              {isInProgress && (
-                <Badge className="bg-blue-500 text-white text-xs gap-1">
-                  <Play className="w-3 h-3" /> In Progress
-                </Badge>
-              )}
-              {isCompleted && (
-                <Badge className="bg-emerald-600 text-white text-xs gap-1">
-                  <Check className="w-3 h-3" /> Done
-                </Badge>
-              )}
-              {job.status === "query" && (
-                <Badge className="bg-red-500 text-white text-xs gap-1">
-                  <AlertTriangle className="w-3 h-3" /> Query
-                </Badge>
-              )}
-              {job.scheduled_time && (
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {job.scheduled_time}
-                </span>
-              )}
-            </div>
+        {stop.entries.length === 1 ? (
+          <button type="button" onClick={() => onOpen(first)} className="block w-full text-left">
+            {header}
+          </button>
+        ) : (
+          header
+        )}
 
-            <h3 className="font-bold text-base text-foreground truncate">{job.customer_name}</h3>
-
-            {job.site_name && (
-              <div className="text-sm text-muted-foreground flex items-start gap-1.5">
-                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span className="min-w-0">
-                  <span className="block truncate">{job.site_name}</span>
-                  {job.site_address && <span className="block text-xs">{job.site_address}</span>}
-                  {job.site_postcode && <span className="block text-xs font-mono">{job.site_postcode}</span>}
-                </span>
-              </div>
+        {stop.entries.length === 1 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
+            {first.job.container_type && (
+              <span className="inline-flex items-center gap-1.5">
+                <Package className="h-4 w-4" />
+                {driverContainerLabel(first.job)}
+              </span>
             )}
-
-            {job.container_type && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 shrink-0" />
-                {job.container_type}
-                {job.container_size && ` · ${job.container_size}`}
-              </p>
-            )}
+            {formatDriverWeight(first.job.weight_t) && <span>{formatDriverWeight(first.job.weight_t)}</span>}
+            {first.job.scheduled_time && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />{first.job.scheduled_time}</span>}
           </div>
-          <ChevronRight className="w-6 h-6 text-muted-foreground shrink-0 mt-1" />
-        </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {stop.entries.map((entry) => (
+              <button
+                type="button"
+                key={`${entry.source}:${entry.job.id || entry.job.job_number}`}
+                onClick={() => onOpen(entry)}
+                className="driver-stop-entry"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold text-foreground">
+                    {driverJobTypeLabel(entry.job)} · {driverContainerLabel(entry.job) || "Job"}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
+                    #{entry.job.job_number || "—"}{formatDriverWeight(entry.job.weight_t) ? ` · ${formatDriverWeight(entry.job.weight_t)}` : ""}
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {isNext && (
+          <Button
+            type="button"
+            onClick={() => navigateToJob(first.job)}
+            disabled={!driverNavigationAddress(first.job)}
+            className="driver-primary mt-4 w-full gap-2 text-lg"
+          >
+            <Navigation className="h-5 w-5" /> Navigate
+          </Button>
+        )}
+        {!isNext && stop.entries.length === 1 && (
+          <div className="mt-3 flex items-center justify-end text-sm font-semibold text-muted-foreground">
+            Open job <ChevronRight className="ml-1 h-4 w-4" />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -542,12 +565,14 @@ const DriverJobDetail = ({
   driverName,
   onBack,
   onJobUpdated,
+  nav,
 }: {
   job: Job;
   driverId: string;
   driverName: string;
   onBack: () => void;
   onJobUpdated: () => void;
+  nav?: React.ReactNode;
 }) => {
   const queryClient = useQueryClient();
   const [job, setJob] = useState(initialJob);
@@ -561,13 +586,13 @@ const DriverJobDetail = ({
   const [vehicleReg, setVehicleReg] = useState(job.vehicle_reg || "");
   const [classification, setClassification] = useState<WasteClassification>(asClassification(job.waste_classification));
 
-  const colors = JOB_TYPE_COLORS[job.job_type] || JOB_TYPE_COLORS.delivery;
+  const palette = driverPalette(job);
   const isAssigned = job.status === "assigned";
   const isInProgress = job.status === "in_progress";
   const isCompleted = job.status === "completed";
 
   const handleNavigate = () => {
-    const address = job.site_postcode || job.site_address || job.site_name || "";
+    const address = driverNavigationAddress(job);
     if (address) {
       window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, "_blank");
     }
@@ -664,71 +689,83 @@ const DriverJobDetail = ({
 
 
   return (
-    <div className="min-h-screen bg-background pb-6">
-      {/* Header */}
-      <div className={cn("p-4 border-b-4", colors.border, colors.bg)}>
-        <button onClick={onBack} className="flex items-center gap-2 text-muted-foreground mb-3 active:opacity-70">
+    <div data-job-palette={palette} className="min-h-screen bg-background pb-24">
+      {/* Site-first field-mode header */}
+      <div className="driver-header p-4">
+        <button onClick={onBack} className="flex min-h-12 items-center gap-2 text-base text-muted-foreground active:opacity-70">
           <ChevronLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">Back to Jobs</span>
+          <span className="font-medium">Back to jobs</span>
         </button>
-        <div className="flex items-center gap-3">
-          <Badge className={cn("text-sm font-bold py-1 px-3", colors.badge)}>
-            {jobTypeName(job.job_type)}
-          </Badge>
-          <Badge variant="secondary" className="text-xs">
-            {STATUS_LABELS[job.status] || job.status}
-          </Badge>
-          <span className="text-xs text-muted-foreground font-mono">{job.job_number}</span>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="driver-job-tag">{driverJobTypeLabel(job)}</span>
+          <DriverStatusChip state={driverStatus(job)} />
+          {isTestRecord(job) && <TestBadge />}
+          <span className="text-sm text-muted-foreground">#{job.job_number}</span>
         </div>
-        <h1 className="text-[28px] leading-9 font-bold text-foreground mt-2">{job.customer_name}</h1>
+        <h1 className="mt-3 text-[28px] leading-9 font-bold text-foreground">{job.site_name || job.customer_name}</h1>
+        <p className="mt-1 text-base text-muted-foreground">{job.customer_name}</p>
       </div>
 
       <div className="p-4 space-y-4">
-        {/* Location Card */}
+        {/* Site address and access details */}
         <Card>
           <CardContent className="p-4 space-y-3">
-            <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Location</h2>
-            {job.site_name && (
-              <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Where to go</h2>
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0">
+                {job.site_name && <p className="text-lg font-semibold text-foreground">{job.site_name}</p>}
+                {job.site_address && <p className="text-base text-muted-foreground">{job.site_address}</p>}
+                {job.site_address_2 && <p className="text-base text-muted-foreground">{job.site_address_2}</p>}
+                {job.site_postcode && <p className="text-base text-muted-foreground">{job.site_postcode}</p>}
+              </div>
+            </div>
+            {(job.site_contact_name || job.site_contact_phone) && (
+              <div className="flex items-start gap-3 border-t pt-3">
+                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
                 <div>
-                  <p className="font-semibold text-foreground">{job.site_name}</p>
-                  {job.site_address && <p className="text-sm text-muted-foreground">{job.site_address}</p>}
-                  {job.site_address_2 && <p className="text-sm text-muted-foreground">{job.site_address_2}</p>}
-                  {job.site_postcode && <p className="text-sm text-muted-foreground font-mono">{job.site_postcode}</p>}
+                  <p className="text-sm text-muted-foreground">Site contact</p>
+                  <p className="text-base font-semibold text-foreground">{job.site_contact_name || "Site contact"}</p>
+                  {job.site_contact_phone && <a className="text-base text-primary underline" href={`tel:${job.site_contact_phone}`}>{job.site_contact_phone}</a>}
                 </div>
               </div>
             )}
+            {job.notes && (
+              <div className="rounded-lg bg-warning-subtle p-3 text-warning-text">
+                <p className="text-sm font-bold">Access notes</p>
+                <p className="mt-1 text-base">{job.notes}</p>
+              </div>
+            )}
             <Button
+              variant="outline"
               onClick={handleNavigate}
-              className="w-full h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl gap-3"
+              className="driver-secondary w-full gap-2 text-base"
               disabled={!job.site_postcode && !job.site_address && !job.site_name}
             >
-              <Navigation className="w-6 h-6" />
-              Navigate to Site
+              <Navigation className="h-5 w-5" /> Navigate
             </Button>
+            {isAssigned && (
+              <Button onClick={handleStartJob} disabled={updating} className="driver-primary w-full gap-2 text-lg">
+                {updating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />}
+                I've arrived
+              </Button>
+            )}
           </CardContent>
         </Card>
 
         {/* Job Info */}
         <Card>
           <CardContent className="p-4 space-y-3">
-            <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Job Details</h2>
+            <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Job details</h2>
             <div className="grid grid-cols-2 gap-3">
               {job.container_type && (
-                <InfoItem label="Container" value={`${job.container_type}${job.container_size ? ` · ${job.container_size}` : ""}`} />
+                <InfoItem label="Container" value={driverContainerLabel(job)} />
               )}
-              {job.waste_type && <InfoItem label="Waste Type" value={job.waste_type} />}
-              {job.ewc_code && <InfoItem label="EWC Code" value={job.ewc_code} />}
-              {job.po_number && <InfoItem label="PO Number" value={job.po_number} />}
+              {job.waste_type && <InfoItem label="Waste type" value={job.waste_type} />}
+              {job.ewc_code && <InfoItem label="EWC code" value={job.ewc_code} />}
+              {job.po_number && <InfoItem label="PO number" value={job.po_number} />}
               {job.scheduled_time && <InfoItem label="Scheduled" value={job.scheduled_time} />}
             </div>
-            {job.notes && (
-              <div className="pt-2 border-t">
-                <p className="text-xs text-muted-foreground font-medium uppercase mb-1">Office Notes</p>
-                <p className="text-sm text-foreground">{job.notes}</p>
-              </div>
-            )}
             {(classification.hazardous || classification.contains_pops) && (
               <div className="border-t border-border pt-3 space-y-1 text-sm">
                 <p className="font-semibold text-destructive">{classification.hazardous ? "Hazardous waste" : "POPs waste"}{classification.hazardous && classification.contains_pops ? " · Contains POPs" : ""}</p>
@@ -739,26 +776,15 @@ const DriverJobDetail = ({
           </CardContent>
         </Card>
 
-        {/* Contamination report entry point — always available from the ticket */}
+        {/* A real problem is available without competing with the main job action. */}
         {!isCompleted && (
-          <Card className="border-red-300 bg-red-500/5">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2 text-red-600 font-bold text-sm">
-                <AlertTriangle className="w-4 h-4" />
-                Found contamination?
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Log the waste type, photos, severity and capture the customer's on-site sign-off.
-              </p>
-              <Button
-                onClick={() => setShowContamination(true)}
-                className="w-full h-14 text-base font-bold bg-red-500 hover:bg-red-600 text-white rounded-xl gap-3"
-              >
-                <AlertTriangle className="w-5 h-5" />
-                Report Contamination
-              </Button>
-            </CardContent>
-          </Card>
+          <Button
+            variant="outline"
+            onClick={() => setShowContamination(true)}
+            className="driver-secondary w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/5"
+          >
+            <AlertTriangle className="h-5 w-5" /> Report contamination
+          </Button>
         )}
 
 
@@ -782,7 +808,7 @@ const DriverJobDetail = ({
                 <PhotoCapture
                   jobId={job.id}
                   photoType="third_party_ticket"
-                  label="Third Party Ticket"
+                  label="Third party ticket"
                 />
                 <p className="text-xs text-muted-foreground -mt-2">
                   Photograph any 3rd party weighbridge ticket for this load.
@@ -790,11 +816,11 @@ const DriverJobDetail = ({
               </CardContent>
             </Card>
 
-            {/* Driver Notes */}
+            {/* Driver notes */}
             {!isCompleted && (
               <Card>
                 <CardContent className="p-4 space-y-3">
-                  <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Driver Notes</h2>
+                  <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Driver notes</h2>
                   <Textarea
                     value={driverNotes}
                     onChange={(e) => setDriverNotes(e.target.value)}
@@ -810,7 +836,7 @@ const DriverJobDetail = ({
               <Card>
                 <CardContent className="p-4 space-y-4">
                   <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">
-                    Transfer Note Sign-off
+                    Transfer note sign-off
                   </h2>
                   {(classification.hazardous || classification.contains_pops) && (
                     <div className="space-y-2 rounded-md border border-border p-3">
@@ -850,14 +876,14 @@ const DriverJobDetail = ({
                   <Button
                     onClick={handleCompleteJob}
                     disabled={updating || (!!classification.hazardous && !classification.consignment_code?.trim() && !classification.missing_consignment_reason?.trim()) || (!!classification.consignment_code && !/^[A-Z0-9]{6}\/[A-Z0-9]{5}$/.test(classification.consignment_code.trim()))}
-                    className="w-full h-16 text-xl font-bold text-white rounded-xl gap-3 bg-emerald-500 hover:bg-emerald-600"
+                    className="driver-primary h-16 w-full gap-3 text-xl"
                   >
                     {updating ? (
                       <Loader2 className="w-6 h-6 animate-spin" />
                     ) : (
                       <Check className="w-6 h-6" />
                     )}
-                    Complete Job
+                    Complete job
                   </Button>
                 </CardContent>
               </Card>
@@ -871,7 +897,7 @@ const DriverJobDetail = ({
             <CardContent className="p-4 space-y-2">
               <div className="flex items-center gap-2 text-emerald-600 font-bold">
                 <Check className="w-5 h-5" />
-                Job Completed
+                Job completed
               </div>
               {job.completed_at && (
                 <p className="text-sm text-muted-foreground">
@@ -880,7 +906,7 @@ const DriverJobDetail = ({
               )}
               {job.driver_notes && (
                 <div className="pt-2 border-t">
-                  <p className="text-xs text-muted-foreground font-medium mb-1">Driver Notes</p>
+                  <p className="text-xs text-muted-foreground font-medium mb-1">Driver notes</p>
                   <p className="text-sm text-foreground">{job.driver_notes}</p>
                 </div>
               )}
@@ -912,37 +938,26 @@ const DriverJobDetail = ({
                 className="w-full h-12 rounded-xl gap-2 mt-2"
                 onClick={() => downloadWtnPdf({ ...job, driver_name: driverName })}
               >
-                Download Waste Transfer Note
+                Download waste transfer note
               </Button>
             </CardContent>
           </Card>
         )}
 
-        {/* ── Action Buttons ── */}
+        {/* ── Secondary action ── */}
         <div className="space-y-3">
-          {isAssigned && (
-            <Button
-              onClick={handleStartJob}
-              disabled={updating}
-              className="w-full h-16 text-xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl gap-3"
-            >
-              {updating ? <Loader2 className="w-6 h-6 animate-spin" /> : <Play className="w-6 h-6" />}
-              Start Job
-            </Button>
-          )}
-
           {isInProgress && (
             <Button
               onClick={handleWastedJourney}
               disabled={updating}
               variant="outline"
-              className="w-full h-14 text-lg font-semibold rounded-xl gap-3 border-red-300 text-red-600 hover:bg-red-50"
+              className="driver-secondary w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/5"
             >
-              <Square className="w-5 h-5" />
-              Wasted Journey
+              <Square className="h-5 w-5" /> Wasted journey
             </Button>
           )}
         </div>
+        {nav}
       </div>
     </div>
   );
@@ -950,66 +965,11 @@ const DriverJobDetail = ({
 
 const InfoItem = ({ label, value }: { label: string; value: string }) => (
   <div>
-    <p className="text-xs text-muted-foreground font-medium">{label}</p>
-    <p className="text-sm font-semibold text-foreground">{value}</p>
+    <p className="text-sm font-medium text-muted-foreground">{label}</p>
+    <p className="text-base font-semibold text-foreground">{value}</p>
   </div>
 );
 
-/* ─── Skiptrak Job Card (read-only) ───────────── */
-const SkiptrakDriverCard = ({ job, onClick }: { job: any; onClick: () => void }) => {
-  const mt = job.movement_type?.toLowerCase().trim() || "";
-  let jobType: JobType = "delivery";
-  if (mt.includes("exchange") || mt.includes("swap")) jobType = "exchange";
-  else if (mt.includes("collect") || mt.includes("removal") || mt.includes("uplift")) jobType = "collection";
-  else if (mt.includes("waste") || mt.includes("tip")) jobType = "waste_truck";
-  else if (mt.includes("wasted") || mt.includes("abortive") || mt.includes("failed")) jobType = "wasted_journey";
-  else if (mt.includes("deliver")) jobType = "delivery";
-
-  const colors = JOB_TYPE_COLORS[jobType];
-
-  return (
-    <Card
-      onClick={onClick}
-      className={cn("border-l-4 border-dashed cursor-pointer active:scale-[0.98] transition-transform", colors.border, colors.bg)}
-    >
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0 space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge className={cn("text-xs font-bold", colors.badge)}>
-                {job.movement_type || "Unknown"}
-              </Badge>
-              <Badge variant="secondary" className="text-[10px]">Skiptrak</Badge>
-            </div>
-            <h3 className="font-bold text-base text-foreground truncate">{job.customer || "Unknown"}</h3>
-            {job.site && (
-              <div className="text-sm text-muted-foreground flex items-start gap-1.5">
-                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span className="min-w-0">
-                  <span className="block truncate">{job.site}</span>
-                  {job.postcode && <span className="block text-xs font-mono">{job.postcode}</span>}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center gap-3 flex-wrap">
-              {job.container_type && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5 shrink-0" />
-                  {job.container_type}
-                </p>
-              )}
-              {job.weight_t != null && job.weight_t > 0 && (
-                <span className="text-xs text-muted-foreground">{job.weight_t}t</span>
-              )}
-            </div>
-            <span className="text-[11px] text-muted-foreground font-mono">#{job.job_number}</span>
-          </div>
-          <ChevronRight className="w-6 h-6 text-muted-foreground shrink-0 mt-1" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
 
 /* ─── Skiptrak photos + signatures ────────────── */
 const SkiptrakCaptureCard = ({
@@ -1027,6 +987,7 @@ const SkiptrakCaptureCard = ({
   const [customerSigName, setCustomerSigName] = useState("");
   const [driverSig, setDriverSig] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [completed, setCompleted] = useState(false);
 
   const prepare = async () => {
     setPreparing(true);
@@ -1046,6 +1007,7 @@ const SkiptrakCaptureCard = ({
       setCustomerSig(linked.customer_signature || null);
       setCustomerSigName(linked.customer_signoff_name || "");
       setDriverSig(linked.driver_signature || null);
+      setCompleted(linked.status === "completed");
     } catch (err) {
       console.error(err);
       toast.error("Couldn't open capture for this ticket");
@@ -1094,6 +1056,7 @@ const SkiptrakCaptureCard = ({
           completed_at: new Date().toISOString(),
         },
       });
+      setCompleted(true);
       toast.success("Job completed");
     } catch (err) {
       console.error(err);
@@ -1103,22 +1066,33 @@ const SkiptrakCaptureCard = ({
     }
   };
 
+  if (completed) {
+    return (
+      <Card className="border-primary/30 bg-primary-subtle">
+        <CardContent className="flex items-center gap-3 p-4 text-foreground">
+          <Check className="h-6 w-6 text-primary" />
+          <p className="text-lg font-semibold">Job completed</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (!linkedJobId) {
     return (
       <Card>
         <CardContent className="p-4 space-y-3">
-          <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">
-            Photos &amp; Signatures
+          <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+            Photos &amp; signatures
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Capture site photos and on-site sign-off against this Skiptrak ticket.
+          <p className="text-base text-muted-foreground">
+            Capture site photos and on-site sign-off against this ticket.
           </p>
           <Button
             onClick={prepare}
             disabled={preparing}
-            className="w-full h-14 text-base font-bold rounded-xl gap-3"
+            className="driver-primary w-full gap-2 text-base"
           >
-            <Camera className="w-5 h-5" />
+            <Camera className="h-5 w-5" />
             {preparing ? "Opening…" : "Add photos & signatures"}
           </Button>
         </CardContent>
@@ -1151,14 +1125,14 @@ const SkiptrakCaptureCard = ({
           <Button
             onClick={saveSignatures}
             disabled={saving}
-            className="w-full h-14 text-base font-bold rounded-xl"
+            className="driver-secondary w-full text-base"
           >
             {saving ? "Saving…" : "Save signatures"}
           </Button>
           <Button
             onClick={completeSkiptrakJob}
             disabled={saving}
-            className="w-full h-16 text-xl font-bold text-white rounded-xl gap-3 bg-emerald-500 hover:bg-emerald-600"
+            className="driver-primary h-16 w-full gap-3 text-xl"
           >
             {saving ? (
               <Loader2 className="w-6 h-6 animate-spin" />
@@ -1180,11 +1154,13 @@ const SkiptrakJobDetailView = ({
   driverId,
   driverName,
   onBack,
+  nav,
 }: {
   job: any;
   driverId: string;
   driverName: string;
   onBack: () => void;
+  nav?: React.ReactNode;
 }) => {
   const [showContamination, setShowContamination] = useState(false);
 
@@ -1220,17 +1196,19 @@ const SkiptrakJobDetailView = ({
   }
 
   return (
-    <div className="min-h-screen bg-background pb-6">
-      <div className="p-4 border-b-4 border-muted bg-muted/30">
-        <button onClick={onBack} className="flex items-center gap-2 text-muted-foreground mb-3 active:opacity-70">
+    <div data-job-palette={driverPalette(job)} className="min-h-screen bg-background pb-24">
+      <div className="driver-header p-4">
+        <button onClick={onBack} className="flex min-h-12 items-center gap-2 text-base text-muted-foreground active:opacity-70">
           <ChevronLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">Back to Jobs</span>
+          <span className="font-medium">Back to jobs</span>
         </button>
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="text-xs">Skiptrak</Badge>
-          <span className="text-xs text-muted-foreground font-mono">#{job.job_number}</span>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="driver-job-tag">{driverJobTypeLabel(job)}</span>
+          <DriverStatusChip state={driverStatus(job)} />
+          <span className="text-sm text-muted-foreground">#{job.job_number}</span>
         </div>
-        <h1 className="text-[28px] leading-9 font-bold text-foreground mt-2">{job.customer || "Unknown"}</h1>
+        <h1 className="mt-3 text-[28px] leading-9 font-bold text-foreground">{job.site || job.customer || "Unknown site"}</h1>
+        <p className="mt-1 text-base text-muted-foreground">{job.customer || "Unknown customer"}</p>
       </div>
       <div className="p-4 space-y-4">
         <Card>
@@ -1249,55 +1227,43 @@ const SkiptrakJobDetailView = ({
               <div className="flex items-start gap-3">
                 <Navigation className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Tipping Location</p>
+                  <p className="text-xs text-muted-foreground">Tipping location</p>
                   <p className="font-semibold text-foreground">{job.tipping_location}</p>
                 </div>
               </div>
             )}
             <Button
+              variant="outline"
               onClick={handleNavigate}
-              className="w-full h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl gap-3"
+              className="driver-secondary w-full gap-2 text-base"
               disabled={!job.site}
             >
-              <Navigation className="w-6 h-6" />
-              Navigate to Site
+              <Navigation className="h-5 w-5" /> Navigate
             </Button>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 space-y-3">
-            <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Job Details</h2>
+            <h2 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Job details</h2>
             <div className="grid grid-cols-2 gap-3">
               {job.movement_type && <InfoItem label="Movement" value={job.movement_type} />}
               {job.container_type && <InfoItem label="Container" value={job.container_type} />}
               {job.waste_description && <InfoItem label="Waste" value={job.waste_description} />}
-              {job.weight_t != null && <InfoItem label="Weight" value={`${job.weight_t}t`} />}
+              {formatDriverWeight(job.weight_t) && <InfoItem label="Weight" value={formatDriverWeight(job.weight_t)} />}
               {job.vehicle_registration && <InfoItem label="Vehicle" value={job.vehicle_registration} />}
-              {job.job_date && <InfoItem label="Date" value={job.job_date} />}
+              {job.job_date && <InfoItem label="Date" value={format(new Date(`${job.job_date}T12:00:00`), "EEE d MMM")} />}
             </div>
           </CardContent>
         </Card>
         <SkiptrakCaptureCard job={job} driverId={driverId} driverName={driverName} />
-        <Card className="border-destructive/30 bg-destructive/5">
-
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center gap-2 text-destructive font-bold text-sm">
-              <AlertTriangle className="w-4 h-4" />
-              Found contamination?
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Log the waste type, photos, severity and capture the customer's on-site sign-off.
-            </p>
-            <Button
-              onClick={() => setShowContamination(true)}
-              variant="destructive"
-              className="w-full h-14 text-base font-bold rounded-xl gap-3"
-            >
-              <AlertTriangle className="w-5 h-5" />
-              Report Contamination
-            </Button>
-          </CardContent>
-        </Card>
+        <Button
+          onClick={() => setShowContamination(true)}
+          variant="outline"
+          className="driver-secondary w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/5"
+        >
+          <AlertTriangle className="h-5 w-5" /> Report contamination
+        </Button>
+        {nav}
       </div>
     </div>
   );
@@ -1315,30 +1281,26 @@ const BottomNav = ({
 }) => {
   const items: { key: AppView; label: string; Icon: typeof Truck }[] =
     role === "yard"
-      ? [
-          { key: "contaminations", label: "Contaminations", Icon: AlertTriangle },
-          { key: "skiptracker", label: "Skip Tracker", Icon: Boxes },
-        ]
+      ? [{ key: "me", label: "Me", Icon: User }]
       : [
           { key: "jobs", label: "Jobs", Icon: Truck },
-          { key: "contaminations", label: "Contaminations", Icon: AlertTriangle },
-          { key: "skiptracker", label: "Skip Tracker", Icon: Boxes },
+          { key: "me", label: "Me", Icon: User },
         ];
-  const gridCols =
-    items.length === 1 ? "grid-cols-1" : items.length === 2 ? "grid-cols-2" : "grid-cols-3";
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 bg-zinc-900 border-t border-zinc-800">
-      <div className={cn("grid", gridCols)}>
+    <nav className="driver-bottom-nav fixed inset-x-0 bottom-0 z-40" aria-label="Driver app">
+      <div className={cn("grid", items.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
         {items.map(({ key, label, Icon }) => (
           <button
             key={key}
+            type="button"
             onClick={() => setView(key)}
+            aria-current={view === key ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 py-3 text-xs font-semibold active:opacity-70",
-              view === key ? "text-emerald-400" : "text-zinc-400",
+              "flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-semibold",
+              view === key ? "text-primary" : "text-muted-foreground",
             )}
           >
-            <Icon className="w-5 h-5" />
+            <Icon className="h-5 w-5" />
             {label}
           </button>
         ))}
@@ -1373,7 +1335,7 @@ const DriverDashboard = ({
     refetchInterval: 30000,
   });
 
-  // Fetch Skiptrak jobs matched by driver name (via edge function — bypasses RLS for anon driver sessions)
+  // Imported jobs stay read-only until the driver opens their existing capture flow.
   const { data: skiptrakJobs = [] } = useQuery({
     queryKey: ["driver-skiptrak-jobs", driver.driver_name, today],
     queryFn: async () => {
@@ -1386,8 +1348,6 @@ const DriverDashboard = ({
     refetchInterval: 60000,
   });
 
-  // A Skiptrak ticket gets a Route One record once the driver captures photos/signatures —
-  // show only the Route One job in that case so the ticket isn't listed twice.
   const routeJobNumbers = new Set(
     jobs.map((j: any) => String(j.job_number ?? "").trim().toUpperCase()).filter(Boolean),
   );
@@ -1397,8 +1357,8 @@ const DriverDashboard = ({
 
   const handleJobUpdated = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["driver-jobs", driver.id, today] });
-  }, [queryClient, driver.id, today]);
-
+    queryClient.invalidateQueries({ queryKey: ["driver-skiptrak-jobs", driver.driver_name, today] });
+  }, [queryClient, driver.id, driver.driver_name, today]);
 
   if (selectedSkiptrakJob) {
     return (
@@ -1406,7 +1366,11 @@ const DriverDashboard = ({
         job={selectedSkiptrakJob}
         driverId={driver.id}
         driverName={driver.driver_name}
-        onBack={() => setSelectedSkiptrakJob(null)}
+        onBack={() => {
+          setSelectedSkiptrakJob(null);
+          handleJobUpdated();
+        }}
+        nav={nav}
       />
     );
   }
@@ -1422,135 +1386,84 @@ const DriverDashboard = ({
           handleJobUpdated();
         }}
         onJobUpdated={handleJobUpdated}
+        nav={nav}
       />
     );
   }
 
-  const completedCount = jobs.filter((j) => j.status === "completed").length;
-  const inProgressJob = jobs.find((j) => j.status === "in_progress");
-  const totalJobs = jobs.length + visibleSkiptrakJobs.length;
+  const entries: DriverJobEntry[] = [
+    ...jobs.map((job) => ({ source: "routeone" as const, job })),
+    ...visibleSkiptrakJobs.map((job: any) => ({ source: "skiptrak" as const, job })),
+  ];
+  const stops = groupDriverStops(entries);
+  const nextStop = stops.find((stop) => stop.inProgress) || stops.find((stop) => !stop.done);
+  const otherStops = stops.filter((stop) => stop !== nextStop);
+  const totalJobs = entries.length;
+  const completedCount = entries.filter((entry) => entry.job.status === "completed").length;
+
+  const openEntry = (entry: DriverJobEntry) => {
+    if (entry.source === "routeone") setSelectedJob(entry.job as unknown as Job);
+    else setSelectedSkiptrakJob(entry.job);
+  };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      {/* Header */}
-      <div className="bg-zinc-900 text-white p-4 pb-5">
-        <div className="flex items-center justify-between mb-4">
+    <div className="min-h-screen bg-background pb-24">
+      <div className="driver-header p-4">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
-              <User className="w-5 h-5 text-emerald-400" />
-            </div>
+            <span className="driver-w1">W1</span>
             <div>
-              <p className="font-bold text-lg leading-tight">{driver.driver_name}</p>
-              {driver.route_one_vehicles && (
-                <p className="text-zinc-400 text-sm">
-                  {driver.route_one_vehicles.registration} · {driver.route_one_vehicles.vehicle_type}
-                </p>
-              )}
+              <p className="text-xl font-bold leading-tight">{format(viewDate, "EEE d MMM")}</p>
+              <p className="text-base text-muted-foreground">{driver.driver_name}</p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onLogout}
-            className="text-zinc-400 hover:text-white hover:bg-zinc-800 h-12 w-12"
-          >
-            <LogOut className="w-5 h-5" />
-          </Button>
-        </div>
-
-        {/* Day navigation — skip between days */}
-        <div className="flex items-center justify-between mb-3 bg-zinc-800 rounded-xl p-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setViewDate((d) => addDays(d, -1))}
-            className="text-zinc-300 hover:text-white hover:bg-zinc-700 h-11 w-11"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </Button>
-          <button
-            onClick={() => setViewDate(new Date())}
-            className="flex-1 text-center py-1 active:scale-[0.98] transition-transform"
-          >
-            <p className="font-semibold text-sm">{format(viewDate, "EEEE, d MMMM")}</p>
-            {!viewingToday && (
-              <p className="text-[11px] text-emerald-400 font-medium">Tap to return to today</p>
+          <div className="flex items-center gap-2">
+            {driver.route_one_vehicles && (
+              <div className="text-right">
+                <p className="reg-plate text-foreground">{driver.route_one_vehicles.registration}</p>
+                <p className="text-sm text-muted-foreground">{driver.route_one_vehicles.vehicle_type}</p>
+              </div>
             )}
+            <Button variant="ghost" size="icon" onClick={onLogout} className="h-12 w-12 text-muted-foreground" aria-label="Sign out">
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-muted p-1">
+          <Button variant="ghost" size="icon" onClick={() => setViewDate((d) => addDays(d, -1))} className="h-12 w-12" aria-label="Previous day">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <button type="button" onClick={() => setViewDate(new Date())} className="min-h-12 flex-1 text-center">
+            <span className="block text-base font-semibold">{format(viewDate, "EEEE d MMMM")}</span>
+            {!viewingToday && <span className="block text-sm font-medium text-primary">Return to today</span>}
           </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setViewDate((d) => addDays(d, 1))}
-            className="text-zinc-300 hover:text-white hover:bg-zinc-700 h-11 w-11"
-          >
-            <ChevronRight className="w-6 h-6" />
+          <Button variant="ghost" size="icon" onClick={() => setViewDate((d) => addDays(d, 1))} className="h-12 w-12" aria-label="Next day">
+            <ChevronRight className="h-6 w-6" />
           </Button>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-zinc-400 text-sm">{format(viewDate, "EEEE, d MMMM yyyy")}</p>
-            <p className="text-2xl font-bold mt-1">
-              {totalJobs} Job{totalJobs !== 1 ? "s" : ""} {viewingToday ? "Today" : format(viewDate, "d MMM")}
-            </p>
-          </div>
-          {jobs.length > 0 && (
-            <div className="text-right">
-              <p className="text-zinc-400 text-xs">Completed</p>
-              <p className="text-2xl font-bold text-emerald-400">
-                {completedCount}/{jobs.length}
-              </p>
-            </div>
-          )}
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <p className="text-xl font-bold">{totalJobs} job{totalJobs === 1 ? "" : "s"} · {stops.length} stop{stops.length === 1 ? "" : "s"}</p>
+          <span className="rounded-full bg-primary-subtle px-3 py-1 text-sm font-semibold text-primary">{completedCount} done</span>
         </div>
       </div>
 
-      {/* Active job banner */}
-      {inProgressJob && (
-        <div
-          onClick={() => setSelectedJob(inProgressJob)}
-          className="mx-4 mt-3 p-4 bg-blue-500 text-white rounded-xl flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-              <Play className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-bold">Job In Progress</p>
-              <p className="text-sm text-blue-100">{inProgressJob.customer_name}</p>
-            </div>
-          </div>
-          <ChevronRight className="w-6 h-6" />
-        </div>
-      )}
-
-      {/* Jobs List */}
-      <div className="p-4 space-y-3">
+      <div className="space-y-3 p-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : totalJobs === 0 ? (
-          <div className="text-center py-20 space-y-3">
-            <Truck className="w-16 h-16 text-muted-foreground mx-auto opacity-30" />
+          <div className="space-y-3 py-20 text-center">
+            <Truck className="mx-auto h-16 w-16 text-muted-foreground opacity-40" />
             <p className="text-xl font-semibold text-muted-foreground">No jobs assigned</p>
-            <p className="text-sm text-muted-foreground">Check back later for new assignments</p>
+            <p className="text-base text-muted-foreground">Check back later for new assignments</p>
           </div>
         ) : (
           <>
-            {jobs.map((job) => (
-              <DriverJobCard key={job.id} job={job} onClick={() => setSelectedJob(job)} />
-            ))}
-            {visibleSkiptrakJobs.length > 0 && jobs.length > 0 && (
-              <div className="flex items-center gap-3 py-2">
-                <div className="h-px flex-1 bg-border" />
-                <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Skiptrak Jobs</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-            )}
-            {visibleSkiptrakJobs.map((sj: any) => (
-              <SkiptrakDriverCard key={sj.job_number} job={sj} onClick={() => setSelectedSkiptrakJob(sj)} />
-            ))}
+            {nextStop && <DriverStopCard stop={nextStop} isNext onOpen={openEntry} />}
+            {otherStops.map((stop) => <DriverStopCard key={stop.key} stop={stop} isNext={false} onOpen={openEntry} />)}
           </>
         )}
       </div>
@@ -1559,37 +1472,79 @@ const DriverDashboard = ({
   );
 };
 
-/* ─── App Shell (combines Jobs + Contaminations) ── */
+/* ─── Me: existing contamination and skip tools in one field-mode tab ── */
+const DriverMePage = ({ user, onLogout, nav }: { user: AppUser; onLogout: () => void; nav?: React.ReactNode }) => {
+  const [section, setSection] = useState<"reports" | "skips" | "points">("reports");
+  const reporter = { id: user.id, name: user.name, type: user.role };
+  const sections = [
+    { key: "reports" as const, label: "My reports", Icon: AlertTriangle },
+    { key: "skips" as const, label: "Skips", Icon: Boxes },
+    { key: "points" as const, label: "Leaderboard", Icon: Trophy },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <div className="driver-header p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="driver-w1">W1</span>
+            <div>
+              <h1 className="text-[28px] leading-9 font-bold">Me</h1>
+              <p className="text-base text-muted-foreground">{user.name}</p>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onLogout} className="h-12 w-12 text-muted-foreground" aria-label="Sign out">
+            <LogOut className="h-5 w-5" />
+          </Button>
+        </div>
+      </div>
+      <div className="px-4 pt-4">
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1" role="tablist" aria-label="Me sections">
+          {sections.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={section === key}
+              onClick={() => setSection(key)}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-sm font-semibold",
+                section === key ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {section === "reports" && <DriverContaminationsHub reporter={reporter} userName={user.name} embedded section="reports" />}
+      {section === "skips" && <DriverSkipTracker reporter={reporter} userName={user.name} embedded />}
+      {section === "points" && (
+        <div className="space-y-6">
+          <div>
+            <h2 className="px-4 pt-1 text-lg font-semibold">Contamination points</h2>
+            <DriverContaminationsHub reporter={reporter} userName={user.name} embedded section="points" />
+          </div>
+          <div>
+            <h2 className="px-4 pt-1 text-lg font-semibold">Skip catalogue points</h2>
+            <DriverSkipTracker reporter={reporter} userName={user.name} embedded section="points" />
+          </div>
+        </div>
+      )}
+      {nav}
+    </div>
+  );
+};
+
+/* ─── App Shell ── */
 const AppShell = ({ user, onLogout }: { user: AppUser; onLogout: () => void }) => {
-  const [view, setView] = useState<AppView>(user.role === "yard" ? "contaminations" : "jobs");
+  const [view, setView] = useState<AppView>(user.role === "yard" ? "me" : "jobs");
   const nav = <BottomNav view={view} setView={setView} role={user.role} />;
 
   // Continuously share the driver's location with dispatch while logged in.
   useDriverLocationTracking(user.driver?.id, user.driver?.driver_name, user.role === "driver");
 
-
-  if (view === "contaminations") {
-    return (
-      <DriverContaminationsHub
-        reporter={{ id: user.id, name: user.name, type: user.role }}
-        userName={user.name}
-        onLogout={onLogout}
-        nav={nav}
-      />
-    );
-  }
-
-  if (view === "skiptracker") {
-    return (
-      <DriverSkipTracker
-        reporter={{ id: user.id, name: user.name, type: user.role }}
-        userName={user.name}
-        onLogout={onLogout}
-        nav={nav}
-      />
-    );
-  }
-
+  if (view === "me") return <DriverMePage user={user} onLogout={onLogout} nav={nav} />;
   return <DriverDashboard driver={user.driver!} onLogout={onLogout} nav={nav} />;
 };
 
@@ -1678,11 +1633,11 @@ const DriverAppPage = () => {
     setUser(null);
   };
 
-  if (!user) {
-    return <DriverLogin onLogin={setUser} />;
-  }
-
-  return <AppShell user={user} onLogout={handleLogout} />;
+  return (
+    <div className="brand-v2 driver-app">
+      {user ? <AppShell user={user} onLogout={handleLogout} /> : <DriverLogin onLogin={setUser} />}
+    </div>
+  );
 };
 
 export default DriverAppPage;

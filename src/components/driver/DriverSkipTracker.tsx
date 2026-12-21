@@ -313,7 +313,7 @@ const SkipTrackerFlow = ({
           <ChevronLeft className="w-5 h-5" />
           <span className="text-sm font-medium">Back</span>
         </button>
-        <h1 className="text-[28px] leading-9 font-bold text-foreground">Catalogue Skip / RoRo</h1>
+        <h1 className="text-[28px] leading-9 font-bold text-foreground">Catalogue a skip or RoRo</h1>
       </div>
 
       <div className="p-4 space-y-4">
@@ -672,17 +672,22 @@ const DriverSkipTracker = ({
   userName,
   onLogout,
   nav,
+  embedded = false,
+  section,
 }: {
   reporter: Reporter;
   userName?: string;
   onLogout?: () => void;
   nav?: React.ReactNode;
+  embedded?: boolean;
+  section?: Tab;
 }) => {
   const [cataloguing, setCataloguing] = useState(false);
   const [presetNumber, setPresetNumber] = useState<{ number: string; type: string } | null>(
     null,
   );
   const [tab, setTab] = useState<Tab>("logged");
+  const activeTab = embedded ? section ?? tab : tab;
   const [loggedSearch, setLoggedSearch] = useState("");
   const [loggedType, setLoggedType] = useState<"all" | "skip" | "roro">("all");
 
@@ -731,97 +736,97 @@ const DriverSkipTracker = ({
   const needsInfoCount = loggedList.filter(needsMoreInfo).length;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <div className="p-4 border-b-4 border-emerald-500 bg-emerald-500/10">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <Boxes className="w-6 h-6 text-emerald-500" />
-              <h1 className="text-[28px] leading-9 font-bold text-foreground">Skip Tracker</h1>
+    <div className={cn("bg-background", embedded ? "pb-6" : "min-h-screen pb-24")}>
+      {!embedded && (
+        <div className="border-b bg-card p-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <Boxes className="h-6 w-6 text-primary" />
+                <h1 className="text-[28px] leading-9 font-bold text-foreground">Skip tracker</h1>
+              </div>
+              <p className="mt-1 text-base text-muted-foreground">
+                {userName ? `${userName} · ` : ""}Catalogue skips & RoRos to earn points
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              {userName ? `${userName} · ` : ""}Catalogue skips & RoRos to earn points
-            </p>
+            {onLogout && (
+              <Button variant="ghost" size="icon" onClick={onLogout} className="h-12 w-12 shrink-0 text-muted-foreground">
+                <LogOut className="h-5 w-5" />
+              </Button>
+            )}
           </div>
-          {onLogout && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onLogout}
-              className="text-muted-foreground h-10 w-10 shrink-0"
-            >
-              <LogOut className="w-5 h-5" />
-            </Button>
-          )}
         </div>
-      </div>
+      )}
 
       <div className="p-4">
-        <Card className="bg-amber-500/10 border-amber-500/40">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="border-border">
+          <CardContent className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                <Award className="w-6 h-6 text-amber-500" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-subtle">
+                <Award className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <p className="text-3xl font-bold text-foreground">{myPoints}</p>
-                <p className="text-xs text-muted-foreground">This month's points</p>
+                <p className="text-sm text-muted-foreground">This month's points</p>
               </div>
             </div>
             {myRank >= 0 && (
               <div className="text-right">
                 <p className="text-2xl font-bold text-foreground">#{myRank + 1}</p>
-                <p className="text-xs text-muted-foreground">Leaderboard</p>
+                <p className="text-sm text-muted-foreground">Leaderboard</p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      <div className="px-4">
-        <Button
+      {(!embedded || activeTab !== "points") && (
+        <div className="px-4">
+          <Button
           onClick={() => {
             setPresetNumber(null);
             setCataloguing(true);
           }}
-          className="w-full h-16 text-lg font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl gap-3"
+          className="driver-primary h-16 w-full gap-3 text-lg"
         >
-          <Plus className="w-6 h-6" /> Catalogue Skip / RoRo
+          <Plus className="w-6 h-6" /> Catalogue a skip or RoRo
         </Button>
-      </div>
-
-      <div className="px-4 pt-4">
-        <div className="grid grid-cols-3 gap-2 p-1 bg-muted rounded-xl">
-          <button
-            onClick={() => setTab("logged")}
-            className={cn(
-              "h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors",
-              tab === "logged" ? "bg-background shadow text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <Boxes className="w-4 h-4" /> Catalogued
-          </button>
-          <button
-            onClick={() => setTab("reports")}
-            className={cn(
-              "h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors",
-              tab === "reports" ? "bg-background shadow text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <ClipboardList className="w-4 h-4" /> Mine
-          </button>
-          <button
-            onClick={() => setTab("points")}
-            className={cn(
-              "h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors",
-              tab === "points" ? "bg-background shadow text-foreground" : "text-muted-foreground",
-            )}
-          >
-            <Trophy className="w-4 h-4" /> Leaders
-          </button>
         </div>
-      </div>
+      )}
 
+      {(!embedded || section === undefined) && (
+        <div className="px-4 pt-4">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1">
+            <button
+              onClick={() => setTab("logged")}
+              className={cn(
+                "flex h-12 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold",
+                activeTab === "logged" ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <Boxes className="h-4 w-4" /> Catalogued
+            </button>
+            <button
+              onClick={() => setTab("reports")}
+              className={cn(
+                "flex h-12 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold",
+                activeTab === "reports" ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <ClipboardList className="h-4 w-4" /> Mine
+            </button>
+            <button
+              onClick={() => setTab("points")}
+              className={cn(
+                "flex h-12 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold",
+                activeTab === "points" ? "bg-background text-foreground shadow" : "text-muted-foreground",
+              )}
+            >
+              <Trophy className="h-4 w-4" /> Leaders
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="p-4 space-y-3">
         {isLoading && (
@@ -830,7 +835,7 @@ const DriverSkipTracker = ({
           </div>
         )}
 
-        {!isLoading && tab === "logged" && (
+        {!isLoading && activeTab === "logged" && (
           <>
             <p className="text-xs text-muted-foreground">
               These bins are already on the system — you only earn points for ones not listed
@@ -924,11 +929,11 @@ const DriverSkipTracker = ({
           </>
         )}
 
-        {!isLoading && tab === "reports" && (
+        {!isLoading && activeTab === "reports" && (
           <>
             {myReports.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-10">
-                No catalogues yet. Tap "Catalogue Skip / RoRo" to log your first one.
+                No catalogues yet. Tap "Catalogue a skip or RoRo" to log your first one.
               </p>
             ) : (
               myReports.map((r) => (
@@ -948,7 +953,7 @@ const DriverSkipTracker = ({
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       {r.condition && <span>{r.condition}</span>}
                       {r.photos && r.photos.length > 0 && (
-                        <span>{r.photos.length} photo(s)</span>
+                        <span>{r.photos.length} {r.photos.length === 1 ? "photo" : "photos"}</span>
                       )}
                       <span>{format(new Date(r.created_at), "d MMM yyyy")}</span>
                     </div>
@@ -959,7 +964,7 @@ const DriverSkipTracker = ({
           </>
         )}
 
-        {!isLoading && tab === "points" && (
+        {!isLoading && activeTab === "points" && (
           <>
             {leaderboard.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-10">
@@ -990,7 +995,7 @@ const DriverSkipTracker = ({
                           {e.reporter_name}{" "}
                           {isMe && <span className="text-xs text-amber-600">(You)</span>}
                         </p>
-                        <p className="text-xs text-muted-foreground">{e.reports} catalogue(s)</p>
+                        <p className="text-xs text-muted-foreground">{e.reports} {e.reports === 1 ? "catalogue" : "catalogues"}</p>
                       </div>
                       <div className="text-right">
                         <p className="font-bold text-foreground">{e.points}</p>
