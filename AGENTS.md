@@ -47,4 +47,3 @@ Waste products are reference-only; never rewrite tickets. WeighOne ticket deleti
 - Third-party (visitor/haulier) inductions use hs_documents category visitor_induction, signed only via public share links into hs_document_guest_signatures; signatures store the typed company plus a customer link (from a company-specific link, or a unique server-side name match), staff may only change that link, and validity is computed from signed_at in visitor-induction.ts.
 - Talk studio uses tbt guards and measured PDF pages; copied legacy talks stay read-only until switch-over.
 - tbt_talks.edit_locked is optional; only an unlocked, unsigned current version is editable in place.
-- Portal pages key their membership loads on the user id, never the session user object, so sign-in renewals and password changes do not reload the page or close open dialogs.
