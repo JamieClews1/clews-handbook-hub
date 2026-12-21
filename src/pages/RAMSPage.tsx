@@ -1,273 +1,217 @@
+import { useMemo } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Download, MoreHorizontal, Search } from "lucide-react";
 import { PageHeading } from "@/components/PageHeading";
-import { useEffect, useState } from "react";
-import { useNavigate, Link, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, FileText, AlertTriangle, ClipboardList, Loader2, CheckCircle, User, ClipboardSignature } from "lucide-react";
-import { format } from "date-fns";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ToastAction } from "@/components/ui/toast";
+import { useToast } from "@/hooks/use-toast";
+import { ChoicePill, PortalError, PortalLoading } from "@/components/customer-portal/PortalStates";
 import { RAMSBuilder } from "@/components/RAMSBuilder";
-import { Pencil, Plus } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RamsStatusChip, SignedBar } from "@/components/rams/RamsUi";
+import { useHsAccess } from "@/hooks/useHsAccess";
+import { ramsKeys, useRamsList, useRamsPeople, useRamsSignatures, type RamsRow } from "@/hooks/useRamsData";
+import { supabase } from "@/integrations/supabase/client";
+import { londonToday } from "@/lib/coshh";
 import { manageHref, readManageView } from "@/lib/hs-manage-view";
+import {
+  GROUP_LABEL, RAMS_GROUPS, RAMS_STATUS_LABEL, cleanRef, coverage, csvCell, filterRams, formatDay, groupsLabel, ramsStatus, sortByRef, type RamsFilter,
+} from "@/lib/rams";
 
-interface RAMS {
-  id: string;
-  reference_code: string;
-  title: string;
-  applicable_to: string[];
-  notice_to_drivers: string | null;
-  created_date: string;
-  review_date: string;
-  creator_signature: string | null;
-  creator_name: string | null;
-  signed_at: string | null;
-  is_mandatory: boolean;
-  user_types: string[];
-}
-
-interface RAMSSignature {
-  rams_id: string;
-  signed_at: string;
-}
+const FILTERS: RamsFilter[] = ["all", "attention", ...RAMS_GROUPS];
+const isFilter = (v: string | null): v is RamsFilter => !!v && ([...FILTERS, "archived"] as string[]).includes(v);
 
 const RAMSPage = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { user, loading } = useAuth();
-  const [ramsList, setRamsList] = useState<RAMS[]>([]);
-  const [loadingRAMS, setLoadingRAMS] = useState(true);
-  const [userSignatures, setUserSignatures] = useState<RAMSSignature[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isManagement, setIsManagement] = useState(false);
-  const [hasAutoNavigated, setHasAutoNavigated] = useState(false);
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [params, setParams] = useSearchParams();
+  const { user, loading: accessLoading, isAdmin, canManage } = useHsAccess();
+  const list = useRamsList();
+  const sigs = useRamsSignatures(canManage ? "all" : `own:${user?.id}`, !!user && !accessLoading);
+  const people = useRamsPeople(canManage);
+  const today = londonToday();
 
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth");
-    }
-  }, [user, loading, navigate]);
+  const { manage: editing, editId, startNew } = readManageView(params, isAdmin);
+  const filter: RamsFilter = isFilter(params.get("filter")) ? (params.get("filter") as RamsFilter) : "all";
+  const search = params.get("q") ?? "";
+  const setParam = (key: string, value: string | null) => setParams(prev => { const n = new URLSearchParams(prev); if (value) n.set(key, value); else n.delete(key); return n; }, { replace: true });
 
-  useEffect(() => {
-    if (user) {
-      fetchRAMSList();
-      fetchUserSignatures();
-      checkAdminRole();
-    }
-  }, [user]);
+  const rows = useMemo(() => sortByRef(list.data ?? []), [list.data]);
+  const live = rows.filter(r => !r.archived_at);
+  const statuses = new Map(rows.map(r => [r.id, ramsStatus(r, today)]));
+  const counts = { overdue: 0, due: 0, in_date: 0, draft: 0, archived: 0 } as Record<string, number>;
+  rows.forEach(r => { counts[statuses.get(r.id)!] += 1; });
+  const attention = counts.overdue + counts.due + counts.draft;
+  const visible = filterRams(rows, filter, search, today);
+  const cov = (r: RamsRow) => coverage(r, people.data ?? [], sigs.data ?? []);
+  const published = live.filter(r => r.status !== "draft");
+  const overall = canManage && people.data ? published.reduce((a, r) => { const c = cov(r); return { s: a.s + c.signed, t: a.t + c.total }; }, { s: 0, t: 0 }) : null;
+  const mySig = (r: RamsRow) => (sigs.data ?? []).find(s => s.rams_id === r.id && s.user_id === user?.id && s.version === r.version);
 
-  const checkAdminRole = async () => {
-    if (!user) return;
-    const { data: adminData } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('role', 'admin')
-      .maybeSingle();
-    setIsAdmin(!!adminData);
-
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('user_types')
-      .eq('id', user.id)
-      .single();
-    setIsManagement(profileData?.user_types?.includes('management') || false);
+  const archive = async (r: RamsRow, archived: boolean) => {
+    const { error } = await supabase.rpc("rams_set_archived", { p_id: r.id, p_archived: archived });
+    if (error) { toast({ title: "That didn't work", description: error.message, variant: "destructive" }); return; }
+    await qc.invalidateQueries({ queryKey: ramsKeys.list });
+    if (archived) toast({ title: `${cleanRef(r.reference_code)} archived`, description: "It's kept with its signatures for the audit trail.", action: <ToastAction altText="Undo archive" onClick={() => void archive(r, false)}>Undo</ToastAction> });
+    else toast({ title: `${cleanRef(r.reference_code)} restored` });
   };
 
-  // Auto-navigate to specific RAMS from URL query param
-  useEffect(() => {
-    if (searchParams.get("view") !== "edit" && !loadingRAMS && ramsList.length > 0 && !hasAutoNavigated) {
-      const ramsId = searchParams.get('id');
-      if (ramsId) {
-        const rams = ramsList.find(r => r.id === ramsId);
-        if (rams) {
-          setHasAutoNavigated(true);
-          navigate(`/rams/${rams.id}`);
-        }
-      }
-    }
-  }, [loadingRAMS, ramsList, searchParams, hasAutoNavigated, navigate]);
-
-  const fetchRAMSList = async () => {
-    setLoadingRAMS(true);
-    const { data, error } = await supabase
-      .from("rams")
-      .select("*");
-
-    if (!error) {
-      const sortedData = ((data as RAMS[]) || []).sort((a, b) => {
-        const numA = parseInt(a.reference_code.replace(/\D/g, '')) || 0;
-        const numB = parseInt(b.reference_code.replace(/\D/g, '')) || 0;
-        return numA - numB;
-      });
-      setRamsList(sortedData);
-    }
-    setLoadingRAMS(false);
+  const exportView = () => {
+    const header = ["Ref", "Title", "Applies to", "Review by", "Status", ...(canManage ? ["Signed", "In scope"] : [])];
+    const lines = visible.map(r => {
+      const c = cov(r);
+      return [cleanRef(r.reference_code), r.title, groupsLabel(r), formatDay(r.review_date), RAMS_STATUS_LABEL[statuses.get(r.id)!], ...(canManage ? [c.signed, c.total] : [])].map(csvCell).join(",");
+    });
+    const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `RAMS-${filter}-${today}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
 
-  const fetchUserSignatures = async () => {
-    if (!user) return;
-    
-    const { data, error } = await supabase
-      .from("rams_user_signatures")
-      .select("rams_id, signed_at")
-      .eq("user_id", user.id);
-
-    if (!error) {
-      setUserSignatures(data || []);
-    }
-  };
-
-  const isRamsSigned = (ramsId: string) => {
-    return userSignatures.some(sig => sig.rams_id === ramsId);
-  };
-
-  const getSignatureDate = (ramsId: string) => {
-    const sig = userSignatures.find(s => s.rams_id === ramsId);
-    return sig ? new Date(sig.signed_at) : null;
-  };
-
-  if (loading || loadingRAMS) {
+  if (editing) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
+      <div className="brand-v2 min-h-screen">
+        <main className="container mx-auto max-w-screen-2xl px-4 pb-24 pt-6">
+          <nav className="mb-4 text-sm text-muted-foreground"><Link to="/rams" className="hover:underline">RAMS</Link> › {startNew ? "New RAMS" : "Edit"}</nav>
+          <RAMSBuilder editorOnly initialEditId={editId} startNew={startNew}
+            onDone={id => { void qc.invalidateQueries({ queryKey: ["rams"] }); navigate(id ? `/rams/${id}` : "/rams"); }} />
+        </main>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  const subline = list.data ? `Risk assessments and method statements · ${live.length} in use · ${counts.overdue + counts.due} need review` : "Risk assessments and method statements";
 
-  const { manage: editing, editId, startNew } = readManageView(searchParams, isAdmin);
-  const setView = (v: string) => setSearchParams(v === "manage" ? { view: "manage" } : {});
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 pt-6">
-        <PageHeading title="RAMS" description="Risk assessments and method statements" actions={
-          <>
-            {(isAdmin || isManagement) && <Button asChild variant="outline"><Link to="/mass-sign-off"><ClipboardSignature className="h-4 w-4 mr-2" />Mass Sign-Off</Link></Button>}
-            {isAdmin && <Button asChild><Link to={manageHref("/rams", { startNew: true })}><Plus className="h-4 w-4 mr-2" />New RAMS</Link></Button>}
-          </>
-        } />
-        {isAdmin && (
-          <Tabs value={editing ? "manage" : "documents"} onValueChange={setView} className="mt-4">
-            <TabsList>
-              <TabsTrigger value="documents">Documents</TabsTrigger>
-              <TabsTrigger value="manage">Manage</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        )}
-      </div>
-      {editing ? <main className="container max-w-screen-2xl mx-auto px-4 py-6"><RAMSBuilder initialEditId={editId} startNew={startNew} onInitialApplied={() => setSearchParams({ view: "manage" }, { replace: true })} /></main> : <>
-      <main className="container mx-auto px-4 py-6">
-        <div className="max-w-4xl mx-auto">
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-                What are RAMS?
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-muted-foreground">
-              <p>
-                <strong>Risk Assessments and Method Statements (RAMS)</strong> are essential documents 
-                that outline potential hazards and the safe procedures for carrying out work activities.
-              </p>
-              <p>
-                These documents help ensure that all employees understand the risks involved in their 
-                work and the steps they need to take to protect themselves and others.
-              </p>
-            </CardContent>
-          </Card>
+    <div className="brand-v2 min-h-screen">
+      <main className="container mx-auto max-w-screen-2xl px-4 pb-24 pt-6">
+        <PageHeading title="RAMS" description={subline} actions={<>
+          {canManage && <Button asChild variant="outline"><Link to="/mass-sign-off?type=rams">Start sign-off</Link></Button>}
+          {isAdmin && <Button asChild><Link to={manageHref("/rams", { startNew: true })}>New RAMS</Link></Button>}
+        </>} />
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ClipboardList className="h-5 w-5 text-primary" />
-                Available Documents
-              </CardTitle>
-              <CardDescription>
-                Click a document to view details and sign
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loadingRAMS ? (
-                <div className="text-center py-8">
-                  <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-primary" />
-                  <p className="text-muted-foreground">Loading RAMS...</p>
-                </div>
-              ) : ramsList.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No RAMS documents available.</p>
-                  <p className="text-sm mt-2">Contact your line manager for documentation.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {ramsList.map((rams) => {
-                    const signed = isRamsSigned(rams.id);
-                    const signedDate = getSignatureDate(rams.id);
-                    return (
-                      <div key={rams.id}>
-                        <div
-                          className={`p-4 rounded-lg border cursor-pointer transition-all ${
-                            signed
-                              ? 'border-primary/30 bg-primary/5 hover:bg-primary/10'
-                              : 'hover:bg-accent/50 hover:border-primary/50'
-                          }`}
-                          onClick={() => navigate(`/rams/${rams.id}`)}
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-bold text-lg">{rams.reference_code}</span>
-                                {rams.is_mandatory && (
-                                  <Badge variant="destructive" className="text-xs">Mandatory</Badge>
-                                )}
-                                {signed && (
-                                  <Badge variant="default" className="text-xs gap-1">
-                                    <CheckCircle className="h-3 w-3" />
-                                    Signed
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="text-muted-foreground">{rams.title}</p>
-                              <div className="flex gap-1 flex-wrap">
-                                {rams.user_types.map(type => (
-                                  <Badge key={type} variant="secondary" className="text-xs">{type}</Badge>
-                                ))}
-                              </div>
-                              {signed && signedDate && (
-                                <p className="text-xs text-muted-foreground">
-                                  Signed on {format(signedDate, "PPP")}
-                                </p>
-                              )}
-                            </div>
-                            {isAdmin && (
-                              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigate(manageHref("/rams", { editId: rams.id })); }}>
-                                <Pencil className="h-4 w-4 mr-1" />Edit
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        {list.isLoading || accessLoading ? <PortalLoading rows={6} label="Loading RAMS" /> : list.error ? <PortalError message={(list.error as Error).message} onRetry={() => void list.refetch()} /> : <>
+          {canManage && counts.overdue >= 5 && (
+            <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-destructive/20 bg-destructive-subtle p-4" aria-label="Overdue reviews">
+              <div>
+                <p className="font-semibold text-destructive">{counts.overdue === live.length ? `All ${counts.overdue} RAMS are past their review date` : `${counts.overdue} RAMS are past their review date`}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Staff can't sign them until a manager reviews them. Most need no changes: review them together and confirm each one.</p>
+              </div>
+              <Button asChild><Link to="/rams/review">Review in bulk</Link></Button>
+            </section>
+          )}
+
+          {canManage && (
+            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Tile figure={counts.overdue} label="Review overdue" note={counts.overdue ? "Can't be signed until reviewed" : "Nothing overdue"} tone={counts.overdue ? "danger" : undefined} onClick={() => setParam("filter", "attention")} />
+              <Tile figure={counts.due} label="Review due in 30 days" note={counts.due ? "Still open for signing" : "Nothing coming up"} />
+              <Tile figure={counts.in_date} label="In date" note="Each review lasts 12 months" />
+              <Tile figure={overall && overall.t ? `${Math.round((overall.s / overall.t) * 100)}%` : "—"} label="Signed by the people they apply to" note={overall ? `${overall.s} of ${overall.t} sign-offs across published RAMS` : "Loading"} />
+            </div>
+          )}
+
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {FILTERS.map(f => (
+              <ChoicePill key={f} selected={filter === f} onClick={() => setParam("filter", f === "all" ? null : f)} className="min-h-9 py-1.5">
+                {f === "all" ? `All ${live.length}` : f === "attention" ? `Needs attention ${attention}` : GROUP_LABEL[f]}
+              </ChoicePill>
+            ))}
+            {canManage && counts.archived > 0 && <ChoicePill selected={filter === "archived"} onClick={() => setParam("filter", "archived")}>Archived {counts.archived}</ChoicePill>}
+            <div className="ml-auto flex items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input aria-label="Search RAMS" placeholder="Search RAMS" className="w-56 pl-9" value={search} onChange={e => setParam("q", e.target.value || null)} />
+              </div>
+              <Button variant="outline" onClick={exportView}><Download className="h-4 w-4" />Export</Button>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-[10px] border border-border bg-card">
+            <table className="hidden w-full text-left md:table">
+              <thead className="portal-table-head text-sm">
+                <tr><th className="px-4 py-3 font-semibold">Ref</th><th className="px-4 py-3 font-semibold">Title</th><th className="px-4 py-3 font-semibold">Applies to</th><th className="px-4 py-3 font-semibold">Review by</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 font-semibold">{canManage ? "Signed" : "You"}</th><th className="w-12 px-2 py-3"><span className="sr-only">Actions</span></th></tr>
+              </thead>
+              <tbody>
+                {visible.map(r => {
+                  const s = statuses.get(r.id)!;
+                  const c = canManage ? cov(r) : null;
+                  const mine = mySig(r);
+                  return (
+                    <tr key={r.id} className="cursor-pointer border-t border-border hover:bg-muted/40" onClick={() => navigate(`/rams/${r.id}`)}>
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums"><Link to={`/rams/${r.id}`} onClick={e => e.stopPropagation()} className="hover:underline">{cleanRef(r.reference_code)}</Link></td>
+                      <td className="px-4 py-3">{r.title.trim()}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{groupsLabel(r)}{r.is_mandatory && <span className="block text-sm">Required</span>}</td>
+                      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{r.status === "draft" ? "—" : formatDay(r.review_date)}</td>
+                      <td className="px-4 py-3"><RamsStatusChip status={s} /></td>
+                      <td className="px-4 py-3">{c ? (people.data ? <SignedBar signed={c.signed} total={c.total} /> : "…") : <span className="text-sm text-muted-foreground">{mine ? `Signed ${formatDay(mine.signed_at)}` : "To sign"}</span>}</td>
+                      <td className="px-2 py-3" onClick={e => e.stopPropagation()}><RowMenu r={r} isAdmin={isAdmin} canManage={canManage} onArchive={archive} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-border md:hidden">
+              {visible.map(r => {
+                const c = canManage ? cov(r) : null;
+                const mine = mySig(r);
+                return (
+                  <li key={r.id} className="flex items-start gap-3 p-4">
+                    <Link to={`/rams/${r.id}`} className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2"><span className="font-semibold tabular-nums">{cleanRef(r.reference_code)}</span><RamsStatusChip status={statuses.get(r.id)!} /></div>
+                      <p className="mt-1">{r.title.trim()}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{groupsLabel(r)} · Review by {formatDay(r.review_date)}</p>
+                      <div className="mt-2">{c ? (people.data && <SignedBar signed={c.signed} total={c.total} />) : <span className="text-sm text-muted-foreground">{mine ? `Signed ${formatDay(mine.signed_at)}` : "To sign"}</span>}</div>
+                    </Link>
+                    <RowMenu r={r} isAdmin={isAdmin} canManage={canManage} onArchive={archive} />
+                  </li>
+                );
+              })}
+            </ul>
+            {visible.length === 0 && <p className="p-6 text-center text-muted-foreground">{search ? `No RAMS match "${search}".` : "No RAMS in this view."}</p>}
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">Showing {visible.length} of {filter === "archived" ? counts.archived : live.length}. What RAMS are and how to use them is in Help.</p>
+        </>}
       </main>
-      </>}
     </div>
   );
 };
+
+function Tile({ figure, label, note, tone, onClick }: { figure: number | string; label: string; note: string; tone?: "danger"; onClick?: () => void }) {
+  const body = (<>
+    <p className={`text-[28px] font-semibold leading-9 tabular-nums ${tone === "danger" ? "text-destructive" : ""}`}>{figure}</p>
+    <p className="mt-1 font-semibold">{label}</p>
+    <p className="mt-0.5 text-sm text-muted-foreground">{note}</p>
+  </>);
+  return onClick
+    ? <button type="button" onClick={onClick} className="rounded-[10px] border border-border bg-card p-4 text-left hover:bg-muted/40">{body}</button>
+    : <div className="rounded-[10px] border border-border bg-card p-4">{body}</div>;
+}
+
+function RowMenu({ r, isAdmin, canManage, onArchive }: { r: RamsRow; isAdmin: boolean; canManage: boolean; onArchive: (r: RamsRow, archived: boolean) => void }) {
+  const navigate = useNavigate();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={`Actions for ${cleanRef(r.reference_code)}`}><MoreHorizontal className="h-4 w-4" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => navigate(`/rams/${r.id}`)}>Open</DropdownMenuItem>
+        {isAdmin && !r.archived_at && <DropdownMenuItem onSelect={() => navigate(`/rams/${r.id}?edit=1`)}>Edit</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => navigate(`/rams/${r.id}?download=1`)}>Download PDF</DropdownMenuItem>
+        {canManage && <>
+          <DropdownMenuSeparator />
+          {r.archived_at
+            ? <DropdownMenuItem onSelect={() => onArchive(r, false)}>Restore</DropdownMenuItem>
+            : <DropdownMenuItem onSelect={() => onArchive(r, true)}>Archive</DropdownMenuItem>}
+        </>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export default RAMSPage;

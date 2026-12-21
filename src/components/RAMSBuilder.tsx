@@ -106,9 +106,12 @@ interface RAMSBuilderProps {
   startNew?: boolean;
   /** Called once the requested document/new form has been opened, so the page can tidy its address. */
   onInitialApplied?: () => void;
+  /** Show only the editor (the RAMS page owns the list); called after save or cancel with the RAMS to return to. */
+  editorOnly?: boolean;
+  onDone?: (ramsId: string | null) => void;
 }
 
-export const RAMSBuilder = ({ initialEditId, startNew, onInitialApplied }: RAMSBuilderProps = {}) => {
+export const RAMSBuilder = ({ initialEditId, startNew, onInitialApplied, editorOnly, onDone }: RAMSBuilderProps = {}) => {
   const { toast } = useToast();
   const appliedInitial = useRef("");
   const [listLoaded, setListLoaded] = useState(false);
@@ -315,6 +318,7 @@ export const RAMSBuilder = ({ initialEditId, startNew, onInitialApplied }: RAMSB
 
       setShowTranslationDialog(false);
       setIsEditing(false);
+      if (editorOnly) { onDone?.(ramsId); return; }
       fetchRAMSList();
       if (ramsId) {
         const { data } = await supabase.from("rams").select("*").eq("id", ramsId).single();
@@ -802,6 +806,46 @@ export const RAMSBuilder = ({ initialEditId, startNew, onInitialApplied }: RAMSB
     doc.save(`RAMS-Expiry-Report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
     toast({ title: "Success", description: "Expiry report downloaded" });
   };
+
+  if (editorOnly) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{selectedRAMS ? `Edit ${selectedRAMS.reference_code.trim()}` : "New RAMS"}</CardTitle>
+            <CardDescription>{selectedRAMS ? "Changes are saved to the draft. Publish it from the RAMS record when it's ready." : "New RAMS are saved as a draft. Publish from the RAMS record when every hazard has been checked."}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isEditing ? (
+              <RAMSForm
+                form={editForm}
+                setForm={setEditForm}
+                hazards={editHazards}
+                updateHazard={updateHazard}
+                addHazardRow={addHazardRow}
+                removeHazardRow={removeHazardRow}
+                toggleUserType={toggleUserType}
+                handleApplicableToChange={handleApplicableToChange}
+                onSave={handleSaveClick}
+                onCancel={() => { setIsEditing(false); onDone?.(selectedRAMS?.id ?? null); }}
+                getRiskColor={getRiskColor}
+              />
+            ) : (
+              <p className="text-muted-foreground">Opening the editor…</p>
+            )}
+          </CardContent>
+        </Card>
+        <TranslationSaveDialog
+          open={showTranslationDialog}
+          onOpenChange={setShowTranslationDialog}
+          onConfirm={handleSaveWithTranslation}
+          isTranslating={isTranslating}
+          documentType="RAMS"
+          isNew={!selectedRAMS}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -1,0 +1,2 @@
+DROP POLICY "Staff can view RAMS history" ON public.rams_history;
+CREATE POLICY "Staff can view RAMS history" ON public.rams_history FOR SELECT TO authenticated USING ((SELECT public.is_staff((SELECT auth.uid()))));

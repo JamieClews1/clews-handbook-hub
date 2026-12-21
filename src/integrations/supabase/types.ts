@@ -8692,6 +8692,7 @@ export type Database = {
           full_name: string | null
           id: string
           is_archived: boolean
+          is_shared_login: boolean
           left_at: string | null
           signature_image: string | null
           updated_at: string
@@ -8707,6 +8708,7 @@ export type Database = {
           full_name?: string | null
           id: string
           is_archived?: boolean
+          is_shared_login?: boolean
           left_at?: string | null
           signature_image?: string | null
           updated_at?: string
@@ -8721,6 +8723,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_archived?: boolean
+          is_shared_login?: boolean
           left_at?: string | null
           signature_image?: string | null
           updated_at?: string
@@ -8858,6 +8861,8 @@ export type Database = {
       rams: {
         Row: {
           applicable_to: string[] | null
+          archived_at: string | null
+          archived_by: string | null
           assigned_users: string[] | null
           created_at: string
           created_date: string
@@ -8865,23 +8870,30 @@ export type Database = {
           creator_signature: string | null
           id: string
           is_mandatory: boolean
+          last_reviewed_at: string | null
+          last_reviewed_by: string | null
           notice_to_drivers: string | null
           notice_to_drivers_pl: string | null
           notice_to_drivers_ro: string | null
           notice_to_drivers_uk: string | null
           reference_code: string
           review_date: string
+          review_period_months: number
           signed_at: string | null
+          status: string
           title: string
           title_pl: string | null
           title_ro: string | null
           title_uk: string | null
           updated_at: string
           user_types: string[]
+          version: number
         }
         ComputedFields: never
         Insert: {
           applicable_to?: string[] | null
+          archived_at?: string | null
+          archived_by?: string | null
           assigned_users?: string[] | null
           created_at?: string
           created_date?: string
@@ -8889,22 +8901,29 @@ export type Database = {
           creator_signature?: string | null
           id?: string
           is_mandatory?: boolean
+          last_reviewed_at?: string | null
+          last_reviewed_by?: string | null
           notice_to_drivers?: string | null
           notice_to_drivers_pl?: string | null
           notice_to_drivers_ro?: string | null
           notice_to_drivers_uk?: string | null
           reference_code: string
           review_date?: string
+          review_period_months?: number
           signed_at?: string | null
+          status?: string
           title: string
           title_pl?: string | null
           title_ro?: string | null
           title_uk?: string | null
           updated_at?: string
           user_types?: string[]
+          version?: number
         }
         Update: {
           applicable_to?: string[] | null
+          archived_at?: string | null
+          archived_by?: string | null
           assigned_users?: string[] | null
           created_at?: string
           created_date?: string
@@ -8912,19 +8931,24 @@ export type Database = {
           creator_signature?: string | null
           id?: string
           is_mandatory?: boolean
+          last_reviewed_at?: string | null
+          last_reviewed_by?: string | null
           notice_to_drivers?: string | null
           notice_to_drivers_pl?: string | null
           notice_to_drivers_ro?: string | null
           notice_to_drivers_uk?: string | null
           reference_code?: string
           review_date?: string
+          review_period_months?: number
           signed_at?: string | null
+          status?: string
           title?: string
           title_pl?: string | null
           title_ro?: string | null
           title_uk?: string | null
           updated_at?: string
           user_types?: string[]
+          version?: number
         }
         Relationships: []
       }
@@ -9033,31 +9057,85 @@ export type Database = {
           },
         ]
       }
+      rams_history: {
+        Row: {
+          actor_id: string | null
+          actor_name: string | null
+          created_at: string
+          event: string
+          id: string
+          note: string | null
+          rams_id: string
+          snapshot: Json | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_name?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          note?: string | null
+          rams_id: string
+          snapshot?: Json | null
+          version: number
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          note?: string | null
+          rams_id?: string
+          snapshot?: Json | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rams_history_rams_id_fkey"
+            columns: ["rams_id"]
+            isOneToOne: false
+            referencedRelation: "rams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rams_user_signatures: {
         Row: {
           created_at: string
+          device: string | null
           id: string
+          language: string | null
           rams_id: string
           signature_image: string | null
           signed_at: string
           user_id: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          device?: string | null
           id?: string
+          language?: string | null
           rams_id: string
           signature_image?: string | null
           signed_at?: string
           user_id: string
+          version?: number
         }
         Update: {
           created_at?: string
+          device?: string | null
           id?: string
+          language?: string | null
           rams_id?: string
           signature_image?: string | null
           signed_at?: string
           user_id?: string
+          version?: number
         }
         Relationships: [
           {
@@ -14164,6 +14242,24 @@ export type Database = {
         }
         Returns: Json
       }
+      rams_can_manage: { Args: { _uid: string }; Returns: boolean }
+      rams_log: {
+        Args: {
+          _event: string
+          _note: string
+          _rams_id: string
+          _snapshot?: Json
+          _version: number
+        }
+        Returns: undefined
+      }
+      rams_mark_reviewed: { Args: { p_ids: string[] }; Returns: number }
+      rams_publish: { Args: { p_id: string }; Returns: string }
+      rams_set_archived: {
+        Args: { p_archived: boolean; p_id: string }
+        Returns: undefined
+      }
+      rams_start_new_version: { Args: { p_id: string }; Returns: number }
       rebuild_site_history_bank: {
         Args: Record<PropertyKey, never>
         Returns: number

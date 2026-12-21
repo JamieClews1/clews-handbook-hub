@@ -31,16 +31,17 @@ export function PortalError({ message, onRetry }: { message: string; onRetry: ()
   );
 }
 
-export function StatusChip({ children, tone = "default", className }: { children: React.ReactNode; tone?: "default" | "warning" | "neutral"; className?: string }) {
+export function StatusChip({ children, tone = "default", className }: { children: React.ReactNode; tone?: "default" | "warning" | "neutral" | "danger"; className?: string }) {
   return (
     <span className={cn(
       "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold",
       tone === "warning" && "border-warning/20 bg-warning-subtle text-warning-text",
       tone === "neutral" && "border-border bg-muted text-muted-foreground",
+      tone === "danger" && "border-destructive/20 bg-destructive-subtle text-destructive",
       tone === "default" && "border-primary/15 bg-primary-subtle text-foreground",
       className,
     )}>
-      <span className={cn("h-2 w-2 rounded-full", tone === "warning" ? "bg-warning" : tone === "neutral" ? "bg-muted-foreground" : "bg-primary")} />
+      <span className={cn("h-2 w-2 rounded-full", tone === "warning" ? "bg-warning" : tone === "danger" ? "bg-destructive" : tone === "neutral" ? "bg-muted-foreground" : "bg-primary")} />
       {children}
     </span>
   );
