@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { londonToday } from "@/lib/coshh";
 import { useEffect, useRef } from "react";
 import { QUICK_LINKS, STAFF_NAV_GROUPS, navigationAllowed, navigationActive, type StaffNavItem } from "@/lib/staff-navigation";
 import { Link, useLocation } from "react-router-dom";
@@ -24,9 +27,9 @@ import { useFinanceAccess } from "@/hooks/useFinanceAccess";
 import { useCompanyPlAccess } from "@/hooks/useCompanyPlAccess";
 import { cn } from "@/lib/utils";
 
-function NavGroup({ title, icon: Icon, items, initialOpen, storageKey, collapsed, currentPath, hidden, isSuperAdmin }: {
+function NavGroup({ title, icon: Icon, items, initialOpen, storageKey, collapsed, currentPath, hidden, isSuperAdmin, ramsOverdue }: {
   title: string; icon: LucideIcon; items: StaffNavItem[]; initialOpen: boolean; storageKey: string; collapsed: boolean;
-  currentPath: string; hidden: Set<string>; isSuperAdmin: boolean;
+  currentPath: string; hidden: Set<string>; isSuperAdmin: boolean; ramsOverdue?: number;
 }) {
   const [open, setOpen] = useSidebarGroupState(storageKey, initialOpen);
   const { isMobile, setOpenMobile } = useSidebar();
@@ -55,7 +58,7 @@ function NavGroup({ title, icon: Icon, items, initialOpen, storageKey, collapsed
                   <SidebarMenuButton asChild isActive={navigationActive(item.path, currentPath)} tooltip={item.label}>
                     <Link to={item.path} onClick={() => { if (isMobile) setOpenMobile(false); }}>
                       <item.icon className="h-[18px] w-[18px]" />
-                      {!collapsed && <><span>{item.label}</span>{item.key && hidden.has(item.key) && <span className="ml-auto text-xs">Hidden</span>}</>}
+                      {!collapsed && <><span>{item.label}</span>{item.path === "/rams" && !!ramsOverdue && <span className="ml-auto rounded-full bg-destructive px-1.5 text-xs text-destructive-foreground" aria-label={`${ramsOverdue} RAMS overdue`}>{ramsOverdue}</span>}{item.key && hidden.has(item.key) && <span className="ml-auto text-xs">Hidden</span>}</>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -78,6 +81,11 @@ export function AppSidebar() {
   const { canAccess: canAccessFinance } = useFinanceAccess();
   const { canAccessPl } = useCompanyPlAccess();
   const access = { isAdmin, canAccessFinance, canAccessPl, restrictedAllows };
+  const overdue = useQuery({ queryKey: ["rams", "overdue-count", londonToday()], enabled: !!user, queryFn: async () => {
+    const { count, error } = await supabase.from("rams").select("id", { count: "exact", head: true }).is("archived_at", null).eq("status", "published").lt("review_date", londonToday());
+    if (error) throw error;
+    return count ?? 0;
+  }});
   const groups = STAFF_NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(item => navigationAllowed(item, access)) }));
   return (
     <Sidebar collapsible="icon" className="border-r-0">
@@ -99,7 +107,7 @@ export function AppSidebar() {
           </SidebarMenu></SidebarGroupContent>
         </SidebarGroup>
         {groups.map((group) => (
-          <NavGroup key={group.key} {...group} storageKey={group.key} initialOpen={group.items.some((item) => navigationActive(item.path, pathname))} collapsed={collapsed} currentPath={pathname} hidden={hidden} isSuperAdmin={isSuperAdmin} />
+          <NavGroup key={group.key} {...group} storageKey={group.key} initialOpen={group.items.some((item) => navigationActive(item.path, pathname))} collapsed={collapsed} currentPath={pathname} hidden={hidden} isSuperAdmin={isSuperAdmin} ramsOverdue={overdue.data} />
         ))}
       </SidebarContent>
       <SidebarFooter className="p-0"><VersionBadge /></SidebarFooter>

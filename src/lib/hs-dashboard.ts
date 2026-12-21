@@ -173,6 +173,9 @@ export function buildHsDashboard(input: HsInput) {
 
   // ---- RAMS
   const ramsLate = input.rams.filter(r => r.review_date && r.review_date < today).length;
+  for (const r of input.rams) {
+    if (r.review_date && r.review_date < today) act.push({ label: `${r.label} review`, module: "RAMS", due: `Since ${formatMonth(r.review_date)}`, tone: "overdue", owner: "Management", cta: "Review", href: `/rams/${r.id}`, rank: daysBetween(r.review_date, today) });
+  }
 
   // ---- Walk around
   const openJobs = input.walkJobs.filter(j => j.status !== "done");
@@ -206,7 +209,7 @@ export function buildHsDashboard(input: HsInput) {
     { key: "talks", label: "Toolbox Talks", headline: talkTotals.percent === null ? "Nothing to sign" : `${talkTotals.percent}% signed`, detail: `${talkTotals.done} of ${talkTotals.required} · ${mandatoryTalks.owed} mandatory outstanding`, rag: ragFor(talkTotals.percent), href: "/toolbox-talks", progress: talkTotals.percent },
     { key: "coshh", label: "COSHH", headline: coshhOverdue.length ? `${coshhOverdue.length} overdue` : `${assessed.length} current`, detail: coshhOverdue.length ? `${reviewYears.length ? `Review due since ${reviewYears[0]}${reviewYears.length > 1 ? `–${reviewYears[reviewYears.length - 1].slice(2)}` : ""}` : "No review dates"} · ${coshhBriefed.done} of ${coshhBriefed.required} briefings` : `${coshhBriefed.done} of ${coshhBriefed.required} briefings signed`, rag: coshhOverdue.length ? "red" : ragFor(coshhBriefed.percent), href: "/coshh", progress: null },
     { key: "inductions", label: "Site Inductions", headline: inductionTotals.percent === null ? "Nothing to sign" : `${inductionTotals.percent}% inducted`, detail: `${plural(inductions.length, "induction")} · ${inductionTotals.owed} sign-offs outstanding`, rag: ragFor(inductionTotals.percent), href: "/site-inductions", progress: inductionTotals.percent },
-    { key: "rams", label: "RAMS", headline: `${input.rams.length} listed`, detail: `${ramsLate} past review date · ${ramsMandatory.percent === null ? "no mandatory sign-offs" : `${ramsMandatory.percent}% of mandatory signed`}`, rag: ramsLate ? "amber" : ragFor(ramsMandatory.percent), href: "/rams", progress: ramsMandatory.percent },
+    { key: "rams", label: "RAMS", headline: `${input.rams.length} listed`, detail: `${ramsLate} past review date · ${ramsMandatory.percent === null ? "no mandatory sign-offs" : `${ramsMandatory.percent}% of mandatory signed`}`, rag: ramsLate ? "red" : ragFor(ramsMandatory.percent), href: "/rams", progress: ramsMandatory.percent },
     { key: "walk", label: "Walk Around", headline: `${plural(openJobs.length, "open job")}`, detail: `${lateJobs.length} overdue · ${nextWalk ? `next check ${formatDate(nextWalk)}` : "no check submitted"}`, rag: lateJobs.length ? "red" : openJobs.length ? "amber" : "green", href: "/walk-around-checks/jobs", progress: null },
     { key: "contractors", label: "Contractors", headline: plural(validVisitors, "visitor"), detail: input.visitorSignatures.length ? `inducted in the last ${VISITOR_VALID_MONTHS} months · ${expiredVisitors} expired` : "No visitor inductions signed yet", rag: validVisitors ? "green" : "amber", href: "/site-inductions", progress: null },
   ];

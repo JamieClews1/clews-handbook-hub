@@ -47,7 +47,7 @@ export function StatusChip({ children, tone = "default", className }: { children
   );
 }
 
-export function ChoicePill({ selected, children, onClick, ...props }: { selected: boolean; children: React.ReactNode; onClick: () => void } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick">) {
+export function ChoicePill({ selected, children, onClick, className, ...props }: { selected: boolean; children: React.ReactNode; onClick: () => void } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick">) {
   return (
     <button
       type="button"
@@ -56,6 +56,7 @@ export function ChoicePill({ selected, children, onClick, ...props }: { selected
       className={cn(
         "min-h-11 rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected ? "border-primary bg-primary-subtle text-foreground ring-1 ring-primary" : "border-border bg-card text-foreground hover:bg-muted",
+        className,
       )}
       {...props}
     >

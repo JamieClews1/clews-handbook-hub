@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Loader2, MoreHorizontal } from "lucide-react";
@@ -22,6 +22,7 @@ import {
 export interface RecordRams {
   id: string; reference_code: string; title: string; applicable_to: string[]; user_types: string[]; assigned_users?: string[] | null;
   notice_to_drivers: string | null; created_date: string; review_date: string; is_mandatory: boolean;
+  content_review_note?: string | null;
   status: string; version: number; archived_at: string | null; review_period_months: number; last_reviewed_at: string | null;
 }
 export interface RecordHazard {
@@ -39,6 +40,7 @@ interface Props {
   onLanguage: (code: string) => void;
   onDownload: () => void;
   downloading: boolean;
+  selfSignBlocked?: string | null;
   mySignedAt: string | null;
   onSign: () => void;
   isAdmin: boolean;
@@ -98,6 +100,12 @@ export function RamsRecordView(p: Props) {
     const ok = await run("edit", () => supabase.rpc("rams_start_new_version", { p_id: rams.id }), `Version ${rams.version + 1} started as a draft`);
     if (ok) navigate(manageHref("/rams", { editId: rams.id }));
   };
+  useEffect(() => {
+    if (params.get("edit") === "1" && p.isAdmin) {
+      if (rams.status === "draft") navigate(manageHref("/rams", { editId: rams.id }));
+      else setConfirmEdit(true);
+    }
+  }, [params, p.isAdmin, rams.status, rams.id]);
   const openEditor = () => (rams.status === "draft" ? navigate(manageHref("/rams", { editId: rams.id })) : setConfirmEdit(true));
   const publish = () => run("publish", () => supabase.rpc("rams_publish", { p_id: rams.id }), `${ref} published`);
   const archive = async (archived: boolean) => {
@@ -138,6 +146,8 @@ export function RamsRecordView(p: Props) {
         </div>
       </div>
 
+      {rams.content_review_note && <div role="alert" className="mt-4 rounded-[10px] border border-destructive/20 bg-destructive-subtle p-4"><p className="font-semibold text-destructive">Content needs correction</p><p className="mt-1 text-sm">{rams.content_review_note}</p></div>}
+      {p.selfSignBlocked && <p className="mt-3 text-sm text-muted-foreground">{p.selfSignBlocked}</p>}
       {/* One primary action per role */}
       {status === "overdue" ? (
         <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-destructive/20 bg-destructive-subtle p-4">
@@ -148,7 +158,7 @@ export function RamsRecordView(p: Props) {
               : blocked}</p>
           </div>
           {p.canManage && <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void markReviewed()} disabled={!!busy}>{busy === "review" && <Loader2 className="h-4 w-4 animate-spin" />}Mark as reviewed</Button>
+            <Button variant="outline" onClick={() => void markReviewed()} disabled={!!busy || !!rams.content_review_note}>{busy === "review" && <Loader2 className="h-4 w-4 animate-spin" />}Mark as reviewed</Button>
             {p.isAdmin && <Button onClick={() => setConfirmEdit(true)} disabled={!!busy}>Review and edit</Button>}
           </div>}
         </section>
@@ -160,7 +170,7 @@ export function RamsRecordView(p: Props) {
           </div>
           {p.canManage && <div className="flex flex-wrap gap-2">
             {p.isAdmin && <Button variant="outline" onClick={openEditor}>Edit draft</Button>}
-            <Button onClick={() => void publish()} disabled={!!busy}>{busy === "publish" && <Loader2 className="h-4 w-4 animate-spin" />}Publish</Button>
+            <Button onClick={() => void publish()} disabled={!!busy || !!rams.content_review_note}>{busy === "publish" && <Loader2 className="h-4 w-4 animate-spin" />}Publish</Button>
           </div>}
         </section>
       ) : status === "archived" ? (
@@ -176,8 +186,8 @@ export function RamsRecordView(p: Props) {
           <div className="flex flex-wrap gap-2">
             {p.canManage && status === "due" && <Button variant="outline" onClick={() => void markReviewed()} disabled={!!busy}>Mark as reviewed</Button>}
             {p.canManage
-              ? <>{!p.mySignedAt && <Button variant="outline" onClick={p.onSign}>Sign</Button>}<Button asChild><Link to={`/mass-sign-off?type=rams&id=${rams.id}`}>Start sign-off</Link></Button></>
-              : !p.mySignedAt && <Button onClick={p.onSign} disabled={!canSign(status)}>Sign {ref}</Button>}
+              ? <>{!p.mySignedAt && <Button variant="outline" onClick={p.onSign} disabled={!!p.selfSignBlocked}>Sign</Button>}<Button asChild><Link to={`/mass-sign-off?type=rams&id=${rams.id}`}>Start sign-off</Link></Button></>
+              : !p.mySignedAt && <Button onClick={p.onSign} disabled={!canSign(status) || !!p.selfSignBlocked}>Sign {ref}</Button>}
           </div>
         </section>
       )}

@@ -100,8 +100,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Navigation Bar */}
-          <header className="h-14 flex items-center justify-between border-b border-border bg-card px-4 shrink-0 sticky top-0 z-40">
-            <div className="flex items-center gap-3">
+          <header className="h-14 flex items-center justify-between border-b border-border bg-card px-2 sm:px-4 shrink-0 sticky top-0 z-40">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-3">
               <SidebarTrigger className="text-muted-foreground" />
               {officeMode && (
                 <Button asChild variant="outline" size="sm" className="gap-1.5">

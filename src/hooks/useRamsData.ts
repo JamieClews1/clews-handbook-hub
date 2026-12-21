@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { RamsPerson, RamsSignatureRow } from "@/lib/rams";
 
-export const RAMS_LIST_COLUMNS = "id, reference_code, title, applicable_to, user_types, assigned_users, is_mandatory, review_date, created_date, status, version, archived_at, last_reviewed_at, review_period_months, updated_at";
+export const RAMS_LIST_COLUMNS = "id, reference_code, title, applicable_to, user_types, assigned_users, is_mandatory, review_date, created_date, status, version, archived_at, last_reviewed_at, review_period_months, updated_at, content_review_note";
 
 export interface RamsRow {
   id: string; reference_code: string; title: string; applicable_to: string[]; user_types: string[]; assigned_users: string[] | null;
+  content_review_note: string | null;
   is_mandatory: boolean; review_date: string; created_date: string; status: string; version: number; archived_at: string | null;
   last_reviewed_at: string | null; review_period_months: number; updated_at: string;
 }

@@ -1,3 +1,5 @@
+import { BAND_CLASS } from "@/components/rams/RamsUi";
+import { riskBand } from "@/lib/rams";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -667,12 +669,7 @@ export const RAMSBuilder = ({ initialEditId, startNew, onInitialApplied, editorO
     }
   };
 
-  const getRiskColor = (risk: number) => {
-    if (risk <= 4) return "bg-green-500";
-    if (risk <= 8) return "bg-yellow-500";
-    if (risk <= 12) return "bg-orange-500";
-    return "bg-red-500";
-  };
+  const getRiskColor = (risk: number) => BAND_CLASS[riskBand(risk)];
 
   const getExpiryStatus = (reviewDate: string): { color: string; label: string; daysRemaining: number } => {
     const today = new Date();
@@ -1048,7 +1045,7 @@ const RAMSForm = ({
   const [showSignaturePad, setShowSignaturePad] = useState(false);
 
   return (
-    <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2">
+    <div className="space-y-6">
       {/* Basic Info */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -1371,8 +1368,8 @@ const RAMSView = ({ rams, hazards, getRiskColor }: RAMSViewProps) => {
   const handleDownloadPDF = () => {
     const getRiskColorRGB = (risk: number): [number, number, number] => {
       if (risk <= 4) return [34, 197, 94];
-      if (risk <= 8) return [234, 179, 8];
-      if (risk <= 12) return [249, 115, 22];
+      if (risk <= 9) return [234, 179, 8];
+      if (risk <= 15) return [249, 115, 22];
       return [239, 68, 68];
     };
 
@@ -1570,7 +1567,7 @@ const RAMSView = ({ rams, hazards, getRiskColor }: RAMSViewProps) => {
   };
 
   return (
-    <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2">
+    <div className="space-y-6">
       <div className="flex justify-end">
         <Button onClick={handleDownloadPDF} variant="outline" className="gap-2">
           <Download className="h-4 w-4" />

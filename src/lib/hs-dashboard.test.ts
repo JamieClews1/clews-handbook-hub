@@ -58,3 +58,8 @@ describe("Health & Safety overview", () => {
     assert.equal(d.modules.find(m => m.key === "walk")?.headline, "2 open jobs");
   });
 });
+
+it("overdue RAMS appear in Needs attention and link to their record", () => {
+  const d = buildHsDashboard(empty({ rams: [{ id: "ra2", label: "RA 02 Office", review_date: "2026-11-11" }] }));
+  assert.ok(d.act.some(a => a.module === "RAMS" && a.href === "/rams/ra2" && a.tone === "overdue"));
+});

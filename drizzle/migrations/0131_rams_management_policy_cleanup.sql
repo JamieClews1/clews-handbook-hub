@@ -1,0 +1,10 @@
+DROP POLICY "Admins can update rams" ON public.rams;
+DROP POLICY "Management can update RAMS" ON public.rams;
+CREATE POLICY "Managers can update RAMS" ON public.rams FOR UPDATE TO authenticated USING ((SELECT public.rams_can_manage((SELECT auth.uid())))) WITH CHECK ((SELECT public.rams_can_manage((SELECT auth.uid()))));
+DROP POLICY "Management can manage RAMS hazards" ON public.rams_hazards;
+DROP POLICY "Admins can insert rams_hazards" ON public.rams_hazards;
+DROP POLICY "Admins can update rams_hazards" ON public.rams_hazards;
+DROP POLICY "Admins can delete rams_hazards" ON public.rams_hazards;
+CREATE POLICY "Managers can insert RAMS hazards" ON public.rams_hazards FOR INSERT TO authenticated WITH CHECK ((SELECT public.rams_can_manage((SELECT auth.uid()))));
+CREATE POLICY "Managers can update RAMS hazards" ON public.rams_hazards FOR UPDATE TO authenticated USING ((SELECT public.rams_can_manage((SELECT auth.uid())))) WITH CHECK ((SELECT public.rams_can_manage((SELECT auth.uid()))));
+CREATE POLICY "Managers can delete RAMS hazards" ON public.rams_hazards FOR DELETE TO authenticated USING ((SELECT public.rams_can_manage((SELECT auth.uid()))));

@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
-import { useNavigate, Link, useParams } from "react-router-dom";
+import { RamsRecordView } from "@/components/rams/RamsRecordView";
+import { useHsAccess } from "@/hooks/useHsAccess";
+import { canSign, ramsStatus, riskBand } from "@/lib/rams";
+import { useEffect, useState, useRef } from "react";
+import { useNavigate, Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +19,7 @@ import { SignaturePad } from "@/components/SignaturePad";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 interface RAMS {
+  status: string; version: number; archived_at: string | null; review_period_months: number; last_reviewed_at: string | null; assigned_users?: string[] | null;
   id: string;
   reference_code: string;
   title: string;
@@ -131,9 +135,12 @@ const htmlToPlainText = (html: string): string => {
 
 const RAMSDetailPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const autoDownload = useRef(false);
   const { id } = useParams<{ id: string }>();
   const { user, loading } = useAuth();
   const { toast } = useToast();
+  const access = useHsAccess();
   
   const [rams, setRams] = useState<RAMS | null>(null);
   const [hazards, setHazards] = useState<Hazard[]>([]);
@@ -265,16 +272,18 @@ const RAMSDetailPage = () => {
     
     const { data } = await supabase
       .from("rams_user_signatures")
-      .select("signed_at")
+      .select("signed_at, version")
       .eq("user_id", user.id)
       .eq("rams_id", id)
+      .order("version", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
-    setSignedAt(data?.signed_at || null);
+    setSignedAt(data?.version === (rams?.version ?? 1) ? data.signed_at : null);
   };
 
   const handleSignRAMS = async () => {
-    if (!rams || !signatureData || !user) return;
+    if (!rams || !signatureData || !user || !canSign(ramsStatus(rams))) return;
     
     setIsSigning(true);
     try {
@@ -284,6 +293,8 @@ const RAMSDetailPage = () => {
           rams_id: rams.id,
           user_id: user.id,
           signature_image: signatureData,
+          language,
+          device: window.innerWidth < 768 ? "Phone" : window.innerWidth < 1100 ? "Tablet" : "Computer",
         });
 
       if (error) throw error;
@@ -324,9 +335,9 @@ const RAMSDetailPage = () => {
 
   const getRiskColor = (risk: number): [number, number, number] => {
     if (risk <= 4) return [34, 197, 94];
-    if (risk <= 8) return [234, 179, 8];
-    if (risk <= 12) return [249, 115, 22];
-    return [239, 68, 68];
+    if (risk <= 9) return [234, 179, 8];
+    if (risk <= 15) return [239, 68, 68];
+    return [153, 27, 27];
   };
 
   const handleDownloadPDF = async () => {
@@ -630,6 +641,15 @@ const RAMSDetailPage = () => {
     }
   };
 
+  useEffect(() => {
+    if (searchParams.get("download") === "1" && rams && hazards.length && !autoDownload.current) {
+      autoDownload.current = true;
+      void handleDownloadPDF();
+    }
+  }, [rams, hazards, searchParams]);
+
+  useEffect(() => { if (rams) void fetchUserSignature(); }, [rams?.version]);
+
   if (loading || loadingData) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -648,224 +668,22 @@ const RAMSDetailPage = () => {
   const signed = !!signedAt;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border shadow-sm">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:block">
-              <h1 className="text-lg font-semibold text-foreground">{rams.reference_code}</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger className="w-[140px]">
-                <Languages className="h-4 w-4 mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LANGUAGES.map(lang => (
-                  <SelectItem key={lang.code} value={lang.code}>{lang.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Link to="/rams">
-              <Button variant="outline" size="sm" className="gap-2">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back to RAMS</span>
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Document Header Section */}
-      <div className="bg-gradient-to-br from-accent to-primary py-8">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <Badge variant="secondary" className="text-sm">{rams.reference_code}</Badge>
-            {rams.is_mandatory && (
-              <Badge variant="destructive">Mandatory</Badge>
-            )}
-            {signed && (
-              <Badge variant="outline" className="bg-green-500/20 text-green-100 border-green-400/50">
-                <CheckCircle className="h-3 w-3 mr-1" />
-                Signed
-              </Badge>
-            )}
-            {rams.user_types.map(type => (
-              <Badge key={type} variant="secondary" className="text-xs">{type}</Badge>
-            ))}
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-primary-foreground mb-2">
-            {translatedContent?.title || rams.title}
-          </h2>
-          <p className="text-primary-foreground/80">
-            Created: {format(new Date(rams.created_date), "PPP")} | Review: {format(new Date(rams.review_date), "PPP")}
-          </p>
-        </div>
-      </div>
-
-      {/* Content */}
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto space-y-6">
-          {/* Action Buttons */}
-          <div className="flex gap-3 flex-wrap">
-            <Button 
-              onClick={handleDownloadPDF}
-              disabled={isDownloading}
-              variant="outline"
-              className="gap-2"
-            >
-              {isDownloading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              Download PDF ({LANGUAGES.find(l => l.code === language)?.label})
-            </Button>
-            {!signed && (
-              <Button onClick={() => setShowSignDialog(true)} className="gap-2">
-                <PenTool className="h-4 w-4" />
-                Sign This RAMS
-              </Button>
-            )}
-            {isAdmin && (
-              <Button variant="outline" className="gap-2" onClick={() => navigate(manageHref("/rams", { editId: rams.id }))}>
-                <Pencil className="h-4 w-4" />
-                Edit RAMS
-              </Button>
-            )}
-            {isAdmin && (
-              <Button 
-                variant="outline"
-                className="gap-2"
-                onClick={() => navigate(`/mass-sign-off?type=rams&id=${rams.id}`)}
-              >
-                <ClipboardSignature className="h-4 w-4" />
-                Mass Sign Off
-              </Button>
-            )}
-          </div>
-
-          {/* Signed Status */}
-          {signed && (
-            <div className="flex items-center gap-2 p-4 bg-primary/10 rounded-lg border border-primary/30">
-              <CheckCircle className="h-5 w-5 text-primary" />
-              <span className="font-medium text-primary">
-                You signed this RAMS on {format(new Date(signedAt!), "PPP")}
-              </span>
-            </div>
-          )}
-
-          {/* Applicable To */}
-          {rams.applicable_to && rams.applicable_to.length > 0 && (
-            <Card>
-              <CardContent className="pt-6">
-                <h4 className="font-semibold mb-3">Applicable To:</h4>
-                <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                  {rams.applicable_to.map((item, i) => (
-                    <li key={i}>{translatedContent?.applicableTo?.[i] || item}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Notice to Drivers */}
-          {rams.notice_to_drivers && (
-            <div className="bg-yellow-50 dark:bg-yellow-900/20 p-6 rounded-lg border border-yellow-200">
-              <h4 className="font-semibold mb-2">Notice to Drivers:</h4>
-              <p className="text-muted-foreground">{translatedContent?.noticeToDrivers || rams.notice_to_drivers}</p>
-            </div>
-          )}
-
-          {/* Risk Assessment */}
-          {hazards.length > 0 && (
-            <div className="space-y-4">
-              <h4 className="font-semibold text-xl">Risk Assessment ({hazards.length} hazards)</h4>
-              {hazards.map((hazard, idx) => (
-                <Card key={hazard.id} className="p-6">
-                  <h5 className="font-semibold text-lg mb-4">{translatedContent?.hazards?.[idx]?.activity || hazard.activity}</h5>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="text-muted-foreground font-medium">Potential Hazard:</span>
-                      <p className="mt-1">{translatedContent?.hazards?.[idx]?.potentialHazard || hazard.potential_hazard}</p>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground font-medium">Who at Risk:</span>
-                      <p className="mt-1">{translatedContent?.hazards?.[idx]?.whoAtRisk || hazard.who_at_risk}</p>
-                    </div>
-                  </div>
-                  {/* Initial and Residual Risk - shown together on one row */}
-                  <div className="flex gap-4 mt-4 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">Initial:</span>
-                      <Badge 
-                        className="text-white"
-                        style={{ 
-                          backgroundColor: `rgb(${getRiskColor(hazard.initial_likelihood * hazard.initial_severity).join(',')})` 
-                        }}
-                      >
-                        {hazard.initial_likelihood}×{hazard.initial_severity}={hazard.initial_likelihood * hazard.initial_severity}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">Residual:</span>
-                      <Badge 
-                        className="text-white"
-                        style={{ 
-                          backgroundColor: `rgb(${getRiskColor(hazard.residual_likelihood * hazard.residual_severity).join(',')})` 
-                        }}
-                      >
-                        {hazard.residual_likelihood}×{hazard.residual_severity}={hazard.residual_likelihood * hazard.residual_severity}
-                      </Badge>
-                    </div>
-                  </div>
-                  {/* Control Measures - shown after risk ratings */}
-                  <div className="mt-4">
-                    <span className="text-muted-foreground text-sm font-medium">Control Measures:</span>
-                    <div 
-                      className="text-sm mt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1"
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(translatedContent?.hazards?.[idx]?.controlMeasures || hazard.control_measures) }}
-                    />
-                  </div>
-                  {hazard.notes && (
-                    <div className="mt-3 text-sm text-muted-foreground italic">
-                      <span>Note: </span>
-                      <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(translatedContent?.hazards?.[idx]?.notes || hazard.notes) }} />
-                    </div>
-                  )}
-                </Card>
-              ))}
-
-              {/* Risk Key */}
-              <Card className="p-4 bg-muted/50">
-                <h5 className="font-semibold mb-3 text-sm">Risk Key</h5>
-                <p className="text-xs text-muted-foreground mb-3">Risk = Likelihood × Severity</p>
-                <div className="flex flex-wrap gap-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgb(34, 197, 94)' }}></div>
-                    <span className="text-sm">Low (1-4)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgb(234, 179, 8)' }}></div>
-                    <span className="text-sm">Medium (5-8)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgb(249, 115, 22)' }}></div>
-                    <span className="text-sm">High (9-12)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgb(239, 68, 68)' }}></div>
-                    <span className="text-sm">Very High (13+)</span>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          )}
-        </div>
-      </main>
+    <div className="brand-v2 min-h-screen">
+      <RamsRecordView
+        rams={rams} title={translatedContent?.title || rams.title}
+        notice={translatedContent?.noticeToDrivers || rams.notice_to_drivers || ""}
+        hazards={hazards.map((h, i) => ({ ...h,
+          potentialHazard: translatedContent?.hazards[i]?.potentialHazard || h.potential_hazard,
+          whoAtRisk: translatedContent?.hazards[i]?.whoAtRisk || h.who_at_risk,
+          controlMeasures: translatedContent?.hazards[i]?.controlMeasures || h.control_measures,
+          activity: translatedContent?.hazards[i]?.activity || h.activity,
+          notes: translatedContent?.hazards[i]?.notes || h.notes || "",
+        }))}
+        language={language} languages={LANGUAGES.filter(l => l.code === 'EN' || !!rams[`title_${l.code.toLowerCase()}` as keyof RAMS])}
+        onLanguage={setLanguage} onDownload={handleDownloadPDF} downloading={isDownloading}
+        selfSignBlocked={access.isSharedLogin ? "Shared logins cannot sign. Sign in with your own account." : null} mySignedAt={signedAt} onSign={() => setShowSignDialog(true)} isAdmin={access.canManage}
+        canManage={access.canManage} onChanged={() => { void fetchRAMS(); void fetchUserSignature(); }}
+      />
 
       {/* Sign RAMS Dialog */}
       <Dialog open={showSignDialog} onOpenChange={setShowSignDialog}>

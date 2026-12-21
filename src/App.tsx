@@ -11,6 +11,7 @@ import Index from "./pages/Index";
 import HelpPage from "./pages/HelpPage";
 import HandbookPage from "./pages/HandbookPage";
 import RAMSPage from "./pages/RAMSPage";
+import RAMSReviewPage from "./pages/RAMSReviewPage";
 import SiteInductionsPage from "./pages/SiteInductionsPage";
 import FireSafetyPage from "./pages/FireSafetyPage";
 import HealthSafetyDashboardPage from "./pages/HealthSafetyDashboardPage";
@@ -183,6 +184,7 @@ const App = () => (
             <Route path="/ai-assistant/:conversationId" element={<Staff><AIAssistantPage /></Staff>} />
             <Route path="/handbook" element={<AppLayout><HandbookPage /></AppLayout>} />
             <Route path="/rams" element={<Staff><RAMSPage /></Staff>} />
+            <Route path="/rams/review" element={<Staff><RAMSReviewPage /></Staff>} />
             <Route path="/rams/:id" element={<Staff><RAMSDetailPage /></Staff>} />
             <Route path="/toolbox-talks" element={<Staff><ToolboxTalksPage /></Staff>} />
             <Route path="/toolbox-talks/:id" element={<Staff><ToolboxTalkDetailPage /></Staff>} />

@@ -34,7 +34,7 @@ const RAMSPage = () => {
   const people = useRamsPeople(canManage);
   const today = londonToday();
 
-  const { manage: editing, editId, startNew } = readManageView(params, isAdmin);
+  const { manage: editing, editId, startNew } = readManageView(params, canManage);
   const filter: RamsFilter = isFilter(params.get("filter")) ? (params.get("filter") as RamsFilter) : "all";
   const search = params.get("q") ?? "";
   const setParam = (key: string, value: string | null) => setParams(prev => { const n = new URLSearchParams(prev); if (value) n.set(key, value); else n.delete(key); return n; }, { replace: true });
@@ -122,17 +122,17 @@ const RAMSPage = () => {
               </ChoicePill>
             ))}
             {canManage && counts.archived > 0 && <ChoicePill selected={filter === "archived"} onClick={() => setParam("filter", "archived")}>Archived {counts.archived}</ChoicePill>}
-            <div className="ml-auto flex items-center gap-2">
-              <div className="relative">
+            <div className="ml-auto flex w-full min-w-0 items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input aria-label="Search RAMS" placeholder="Search RAMS" className="w-56 pl-9" value={search} onChange={e => setParam("q", e.target.value || null)} />
+                <Input aria-label="Search RAMS" placeholder="Search RAMS" className="w-full pl-9 sm:w-56" value={search} onChange={e => setParam("q", e.target.value || null)} />
               </div>
               <Button variant="outline" onClick={exportView}><Download className="h-4 w-4" />Export</Button>
             </div>
           </div>
 
           <div className="overflow-hidden rounded-[10px] border border-border bg-card">
-            <table className="hidden w-full text-left md:table">
+            <table className="hidden w-full text-left lg:table">
               <thead className="portal-table-head text-sm">
                 <tr><th className="px-4 py-3 font-semibold">Ref</th><th className="px-4 py-3 font-semibold">Title</th><th className="px-4 py-3 font-semibold">Applies to</th><th className="px-4 py-3 font-semibold">Review by</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 font-semibold">{canManage ? "Signed" : "You"}</th><th className="w-12 px-2 py-3"><span className="sr-only">Actions</span></th></tr>
               </thead>
@@ -144,18 +144,18 @@ const RAMSPage = () => {
                   return (
                     <tr key={r.id} className="cursor-pointer border-t border-border hover:bg-muted/40" onClick={() => navigate(`/rams/${r.id}`)}>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums"><Link to={`/rams/${r.id}`} onClick={e => e.stopPropagation()} className="hover:underline">{cleanRef(r.reference_code)}</Link></td>
-                      <td className="px-4 py-3">{r.title.trim()}</td>
+                      <td className="px-4 py-3">{r.title.trim()}{r.content_review_note && <p className="mt-1 text-sm text-destructive">Content needs correction</p>}</td>
                       <td className="px-4 py-3 text-muted-foreground">{groupsLabel(r)}{r.is_mandatory && <span className="block text-sm">Required</span>}</td>
                       <td className="whitespace-nowrap px-4 py-3 tabular-nums">{r.status === "draft" ? "—" : formatDay(r.review_date)}</td>
                       <td className="px-4 py-3"><RamsStatusChip status={s} /></td>
                       <td className="px-4 py-3">{c ? (people.data ? <SignedBar signed={c.signed} total={c.total} /> : "…") : <span className="text-sm text-muted-foreground">{mine ? `Signed ${formatDay(mine.signed_at)}` : "To sign"}</span>}</td>
-                      <td className="px-2 py-3" onClick={e => e.stopPropagation()}><RowMenu r={r} isAdmin={isAdmin} canManage={canManage} onArchive={archive} /></td>
+                      <td className="px-2 py-3" onClick={e => e.stopPropagation()}><RowMenu r={r} isAdmin={canManage} canManage={canManage} onArchive={archive} /></td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <ul className="divide-y divide-border md:hidden">
+            <ul className="divide-y divide-border lg:hidden">
               {visible.map(r => {
                 const c = canManage ? cov(r) : null;
                 const mine = mySig(r);
@@ -167,7 +167,7 @@ const RAMSPage = () => {
                       <p className="mt-1 text-sm text-muted-foreground">{groupsLabel(r)} · Review by {formatDay(r.review_date)}</p>
                       <div className="mt-2">{c ? (people.data && <SignedBar signed={c.signed} total={c.total} />) : <span className="text-sm text-muted-foreground">{mine ? `Signed ${formatDay(mine.signed_at)}` : "To sign"}</span>}</div>
                     </Link>
-                    <RowMenu r={r} isAdmin={isAdmin} canManage={canManage} onArchive={archive} />
+                    <RowMenu r={r} isAdmin={canManage} canManage={canManage} onArchive={archive} />
                   </li>
                 );
               })}

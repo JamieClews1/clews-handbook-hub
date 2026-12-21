@@ -8864,6 +8864,7 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           assigned_users: string[] | null
+          content_review_note: string | null
           created_at: string
           created_date: string
           creator_name: string | null
@@ -8895,6 +8896,7 @@ export type Database = {
           archived_at?: string | null
           archived_by?: string | null
           assigned_users?: string[] | null
+          content_review_note?: string | null
           created_at?: string
           created_date?: string
           creator_name?: string | null
@@ -8925,6 +8927,7 @@ export type Database = {
           archived_at?: string | null
           archived_by?: string | null
           assigned_users?: string[] | null
+          content_review_note?: string | null
           created_at?: string
           created_date?: string
           creator_name?: string | null

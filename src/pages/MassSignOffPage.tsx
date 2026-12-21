@@ -1,3 +1,4 @@
+import { blockedReason, canSign, ramsStatus, peopleInScope, primaryGroup } from "@/lib/rams";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { massSignOffBackPath } from "@/lib/tbt/routes";
 
 interface UserProfile {
+  is_shared_login?: boolean; is_archived?: boolean; left_at?: string | null;
   id: string;
   email: string;
   full_name: string | null;
@@ -23,6 +25,7 @@ interface UserProfile {
 }
 
 interface Document {
+  review_date?: string | null; status?: string; archived_at?: string | null; version?: number; assigned_users?: string[] | null;
   id: string;
   title: string;
   reference_code?: string;
@@ -103,7 +106,7 @@ const MassSignOffPage = () => {
       
       const { data: ramsData } = await supabase
         .from("rams")
-        .select("id, title, reference_code, user_types")
+        .select("id, title, reference_code, user_types, review_date, status, archived_at, version, assigned_users").is("archived_at", null)
         .order("title");
 
       if (ramsData) {
@@ -144,7 +147,7 @@ const MassSignOffPage = () => {
 
       const { data: usersData } = await supabase
         .from("profiles")
-        .select("id, email, full_name, user_types")
+        .select("id, email, full_name, user_types, is_shared_login, is_archived, left_at")
         .not("is_archived", "is", true)
         .is("left_at", null)
         .order("full_name");
@@ -202,7 +205,7 @@ const MassSignOffPage = () => {
       if (activeTab === "rams") {
         const { data } = await supabase
           .from("rams_user_signatures")
-          .select("user_id, rams_id")
+          .select("user_id, rams_id").eq("version", rams.find(r => r.id === selectedDocId)?.version ?? 1)
           .eq("rams_id", selectedDocId);
 
         if (data) {
@@ -233,6 +236,7 @@ const MassSignOffPage = () => {
   }, [selectedDocId, activeTab]);
 
   const handleUserTap = (userProfile: UserProfile) => {
+    if (activeTab === "rams" && selectedDoc && !canSign(ramsStatus({ review_date: selectedDoc.review_date ?? null, status: selectedDoc.status, archived_at: selectedDoc.archived_at }))) return;
     const alreadySigned = existingSignatures.some(
       sig => sig.user_id === userProfile.id && sig.document_id === selectedDocId
     );
@@ -264,6 +268,7 @@ const MassSignOffPage = () => {
           user_id: signingUser.id,
           rams_id: selectedDocId,
           signature_image: signatureData,
+          language: "EN", device: window.innerWidth < 768 ? "Phone" : window.innerWidth < 1100 ? "Tablet" : "Computer",
         });
       error = result.error;
     } else if (activeTab === "induction") {
@@ -324,7 +329,12 @@ const MassSignOffPage = () => {
     return normalized === 'driver' ? 'driver' : normalized;
   };
 
-  const groupedUsers = users.reduce((acc, userProfile) => {
+  const ramsBlocked = activeTab === "rams" && selectedDoc ? blockedReason({ reference_code: selectedDoc.reference_code ?? "RAMS" }, ramsStatus({ review_date: selectedDoc.review_date ?? null, status: selectedDoc.status, archived_at: selectedDoc.archived_at })) : null;
+  const groupedUsers = activeTab === "rams" && selectedDoc ? peopleInScope(selectedDoc, users).reduce((acc, p) => {
+    const group = primaryGroup(selectedDoc, p);
+    (acc[group] ??= []).push(p as UserProfile);
+    return acc;
+  }, {} as Record<string, UserProfile[]>) : users.reduce((acc, userProfile) => {
     if (!userProfile.user_types || userProfile.user_types.length === 0) return acc;
     
     if (selectedDoc) {
@@ -446,7 +456,12 @@ const MassSignOffPage = () => {
           )}
         </Card>
 
-        {selectedDocId ? (
+        {ramsBlocked ? (
+          <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive-subtle p-5">
+            <p className="font-semibold text-destructive">{ramsBlocked}</p>
+            <Button asChild variant="outline" className="mt-3"><Link to={`/rams/${selectedDocId}`}>Open RAMS to review</Link></Button>
+          </div>
+        ) : selectedDocId ? (
           <div className="space-y-6">
             {Object.entries(groupedUsers).map(([type, typeUsers]) => (
               <div key={type}>

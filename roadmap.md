@@ -148,3 +148,6 @@
 - [ ] COSHH: public share link / QR for guests and adding COSHH to Mass Sign-Off are not built; dashboard has no site filter (single site) or near-miss categories (reports carry no category).
 - [ ] Paid invoices: Finance and My Portal show a Paid mark, with Mark as paid / not paid in Finance (18 Dec 2026). Still to build: upload of a Sage paid-invoice list; waits on a sample Sage file from Jamie.
 - [x] Customer portal file sharing: private staff-to-customer uploads/downloads in Documents; Suez outstanding-invoices v2 report added; staff/customer access, isolation, download and phone layout verified.
+
+- [x] RAMS: review rules, single list, record, bulk review and approved clean-up; existing sign-off overdue/shared-login blocks, version evidence, review/publish/archive/Undo and desktop/tablet/phone verified with temporary records only.
+- [ ] RAMS retained RA 03: proper manual handling content waits for Jamie; new sign-off session and New RAMS flow are outside this round.

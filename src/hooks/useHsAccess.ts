@@ -12,14 +12,14 @@ export function useHsAccess() {
     queryFn: async () => {
       const [roles, profile] = await Promise.all([
         supabase.from("user_roles").select("role").eq("user_id", user!.id).eq("role", "admin").maybeSingle(),
-        supabase.from("profiles").select("full_name, user_types, signature_image").eq("id", user!.id).maybeSingle(),
+        supabase.from("profiles").select("full_name, user_types, signature_image, is_shared_login").eq("id", user!.id).maybeSingle(),
       ]);
       if (roles.error) throw roles.error;
       if (profile.error) throw profile.error;
       const isAdmin = !!roles.data;
       const isManagement = (profile.data?.user_types ?? []).includes("management");
-      return { isAdmin, isManagement, canManage: isAdmin || isManagement, fullName: profile.data?.full_name ?? null, savedSignature: profile.data?.signature_image ?? null };
+      return { isSharedLogin: !!profile.data?.is_shared_login, isAdmin, isManagement, canManage: isAdmin || isManagement, fullName: profile.data?.full_name ?? null, savedSignature: profile.data?.signature_image ?? null };
     },
   });
-  return { user, loading: query.isLoading, error: query.error, isAdmin: !!query.data?.isAdmin, canManage: !!query.data?.canManage, fullName: query.data?.fullName ?? null, savedSignature: query.data?.savedSignature ?? null };
+  return { isSharedLogin: !!query.data?.isSharedLogin, user, loading: query.isLoading, error: query.error, isAdmin: !!query.data?.isAdmin, canManage: !!query.data?.canManage, fullName: query.data?.fullName ?? null, savedSignature: query.data?.savedSignature ?? null };
 }

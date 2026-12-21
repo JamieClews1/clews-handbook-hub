@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -411,7 +412,7 @@ export const AdminContent = () => {
         </TabsContent>
 
         <TabsContent value="rams">
-          <RAMSBuilder />
+          <Button asChild><Link to="/rams">Open RAMS</Link></Button>
         </TabsContent>
 
         <TabsContent value="hr-contact">
