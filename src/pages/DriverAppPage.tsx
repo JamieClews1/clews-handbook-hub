@@ -1405,7 +1405,7 @@ const DriverDashboard = ({
       <div className="driver-header p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="driver-w1">W1</span>
+            <img src="/logo.png" alt="WasteOne W1 logo" className="h-10 w-10 shrink-0 rounded-lg object-contain" />
             <div>
               <p className="text-xl font-bold leading-tight">{format(viewDate, "EEE d MMM")}</p>
               <p className="text-base text-muted-foreground">{driver.driver_name}</p>
@@ -1481,7 +1481,7 @@ const DriverMePage = ({ user, onLogout, nav }: { user: AppUser; onLogout: () => 
       <div className="driver-header p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="driver-w1">W1</span>
+            <img src="/logo.png" alt="WasteOne W1 logo" className="h-10 w-10 shrink-0 rounded-lg object-contain" />
             <div>
               <h1 className="text-[28px] leading-9 font-bold">Me</h1>
               <p className="text-base text-muted-foreground">{user.name}</p>
