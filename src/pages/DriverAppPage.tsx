@@ -228,13 +228,7 @@ const DriverLogin = ({ onLogin }: { onLogin: (user: AppUser) => void }) => {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-7">
         <div className="text-center space-y-2">
-          <div className="mb-2 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-primary-subtle">
-            {mode === "driver" ? (
-              <Truck className="h-10 w-10 text-primary" />
-            ) : (
-              <User className="h-10 w-10 text-primary" />
-            )}
-          </div>
+          <img src="/logo.png" alt="WasteOne W1 logo" className="mx-auto mb-2 h-20 w-20 rounded-2xl object-contain" />
           <h1 className="text-3xl font-bold text-foreground">WasteOne Driver</h1>
           <p className="text-lg text-muted-foreground">{mode === "driver" ? "Driver sign in" : "Yard staff sign in"}</p>
         </div>
