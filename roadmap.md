@@ -156,3 +156,5 @@
 
 - [x] RAMS: review rules, single list, record, bulk review and approved clean-up; existing sign-off overdue/shared-login blocks, version evidence, review/publish/archive/Undo and desktop/tablet/phone verified with temporary records only.
 - [ ] RAMS retained RA 03: proper manual handling content waits for Jamie; new sign-off session and New RAMS flow are outside this round.
+
+- [x] Rental chase emails now state the date the charges apply from: the coming Wednesday, worked out automatically for each email. 10 tests pass and the live draft on /performance-hub/rentals was checked signed-in.

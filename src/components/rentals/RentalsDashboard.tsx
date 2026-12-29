@@ -28,7 +28,7 @@ import RentalNotes from "./RentalNotes";
 import { agreementCoversBin, trackedAgreementBins, agreedRentalRate } from "@/lib/rental-agreements";
 import RentalsInfoDialog from "@/components/rentals/RentalsInfoDialog";
 import RentalSettingsDialog from "@/components/rentals/RentalSettingsDialog";
-import { binWasteTypeLabel, renderChaseTemplate, rentalRateLabel, siteWithPostcode } from "@/lib/rental-chase-email";
+import { binWasteTypeLabel, chargesFromLabel, renderChaseTemplate, rentalRateLabel, siteWithPostcode } from "@/lib/rental-chase-email";
 import { useLatestDataDate } from "@/hooks/useLatestDataDate";
 import { eligibleRentalAssignees } from "@/lib/rental-assignees";
 import { loadSeenMap, notesBadgeLabel, unreadNoteCount, type NoteStamp, type SeenMap } from "@/lib/rental-notes-unread";
@@ -800,6 +800,7 @@ export default function RentalsDashboard() {
             emailBin,
             settings.rental_free_days,
             rentalRateLabel(emailBin, settings.rental_skip_rate, settings.rental_roro_rate),
+            chargesFromLabel(),
           )}
           userId={user?.id ?? null}
           onClose={() => setEmailBin(null)}

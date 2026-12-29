@@ -2,9 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   binWasteTypeLabel,
+  chargesFromLabel,
+  formatChargesFrom,
+  nextWednesday,
   renderChaseTemplate,
   rentalRateLabel,
   siteWithPostcode,
+  DEFAULT_CHASE_EMAIL_TEMPLATE,
   type OverRentalBin,
 } from "./rental-chase-email";
 
@@ -30,12 +34,19 @@ describe("Rental chase email wording", () => {
       bin(),
       30,
       "£18.00 + VAT per week",
+      "Wednesday 30 December 2026",
     );
     assert.equal(body, "A .8 yd Skip holding Mixed general waste at Unit 5, Kings Road, NN11 7HJ.");
   });
 
   it("says plainly when no waste type was recorded instead of guessing", () => {
-    const body = renderChaseTemplate("Holding {wasteType}.", bin({ wasteTypes: [] }), 30, "£18.00 + VAT per week");
+    const body = renderChaseTemplate(
+      "Holding {wasteType}.",
+      bin({ wasteTypes: [] }),
+      30,
+      "£18.00 + VAT per week",
+      "Wednesday 30 December 2026",
+    );
     assert.equal(body, "Holding waste (type not recorded).");
   });
 
@@ -52,8 +63,32 @@ describe("Rental chase email wording", () => {
       bin({ site: "Kings Road NN11 7HJ", postcode: "NN11 7HJ" }),
       30,
       "£42.00 + VAT per week",
+      "Wednesday 30 December 2026",
     );
     assert.equal(body, "Kings Road NN11 7HJ — £42.00 + VAT per week — 47 days over 30.");
+  });
+
+  it("states the date the charges apply from", () => {
+    const body = renderChaseTemplate(
+      "Rental charges of {rate} apply for this container from {chargesFrom}.",
+      bin(),
+      30,
+      "£18.00 + VAT per week",
+      "Wednesday 30 December 2026",
+    );
+    assert.equal(body, "Rental charges of £18.00 + VAT per week apply for this container from Wednesday 30 December 2026.");
+  });
+
+  it("names the start date in the default wording", () => {
+    assert.ok(DEFAULT_CHASE_EMAIL_TEMPLATE.includes("{chargesFrom}"));
+    const body = renderChaseTemplate(
+      "",
+      bin(),
+      30,
+      "£18.00 + VAT per week",
+      "Wednesday 30 December 2026",
+    );
+    assert.ok(body.includes("apply for this container from Wednesday 30 December 2026"));
   });
 });
 
@@ -67,5 +102,17 @@ describe("Rental chase email helpers", () => {
   it("prices RoRo at the RoRo rate and skips at the skip rate", () => {
     assert.equal(rentalRateLabel(bin({ category: "skip" }), 18, 42), "£18.00 + VAT per week");
     assert.equal(rentalRateLabel(bin({ category: "roro" }), 18, 42), "£42.00 + VAT per week");
+  });
+
+  it("uses the next Wednesday, counting today when today is Wednesday", () => {
+    // Tuesday 29 December 2026 -> Wednesday 30 December 2026
+    assert.equal(chargesFromLabel(new Date("2026-12-29T10:27:00Z")), "Wednesday 30 December 2026");
+    assert.equal(chargesFromLabel(new Date("2026-12-30T08:00:00Z")), "Wednesday 30 December 2026");
+    // Thursday 31 December 2026 -> Wednesday 6 January 2027
+    assert.equal(chargesFromLabel(new Date("2026-12-31T23:59:00Z")), "Wednesday 6 January 2027");
+  });
+
+  it("keeps the calendar day when building the next Wednesday", () => {
+    assert.equal(formatChargesFrom(nextWednesday(new Date("2026-12-29T23:59:00Z"))), "Wednesday 30 December 2026");
   });
 });
