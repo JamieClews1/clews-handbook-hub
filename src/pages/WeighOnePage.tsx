@@ -71,6 +71,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { TicketCertificateButton } from "@/components/certificates/TicketCertificateButton";
+import type { CertificateTicket } from "@/lib/certificate-of-destruction";
 import { londonCalendarKey } from "@/lib/ui-calendar";
 import { buttonVariants } from "@/components/ui/button";
 import { useTestModeActive, TestModeSettingsCard, TestBadge, TestModeBanner, isTestRecord } from "@/lib/test-mode";
@@ -1538,6 +1539,17 @@ const WeighOnePage = () => {
     return renderWtnSheet(wtnTemplate?.html || DEFAULT_WTN_TEMPLATE, vars, `WTN ${t.ticket_number}`, { includePrices: includePrices && hasWeighbridgePricing(t.job_type), testMode: t.is_test === true });
   };
 
+  /** Certificate of destruction details for a weighbridge ticket. */
+  const certificateTicketFor = (t: WeighbridgeTransaction): CertificateTicket => ({
+    ticketNumber: t.ticket_number != null ? String(t.ticket_number) : null,
+    date: londonCalendarKey(new Date(t.second_weigh_at || t.first_weigh_at || t.created_at)),
+    customerName: t.customer,
+    siteName: t.site,
+    wasteDescription: t.waste_description,
+    ewc: t.ewc_code,
+    weightTonnes: t.net_weight_kg != null ? t.net_weight_kg / 1000 : null,
+  });
+
   const printTicket = async (
     ticket: WeighbridgeTransaction | (() => Promise<WeighbridgeTransaction>),
     additionalItems: AdditionalItem[] = [],
@@ -2738,22 +2750,16 @@ const WeighOnePage = () => {
               <Button className="w-full gap-2" variant="outline" onClick={() => duplicateTicket(selectedTransaction)}>
                 <Copy className="h-4 w-4" /> Duplicate ticket
               </Button>
-              <TicketCertificateButton
-                className="w-full gap-2"
-                ticket={{
-                  ticketNumber: selectedTransaction.ticket_number != null ? String(selectedTransaction.ticket_number) : null,
-                  date: londonCalendarKey(new Date(selectedTransaction.second_weigh_at || selectedTransaction.first_weigh_at || selectedTransaction.created_at)),
-                  customerName: selectedTransaction.customer,
-                  siteName: selectedTransaction.site,
-                  wasteDescription: selectedTransaction.waste_description,
-                  ewc: selectedTransaction.ewc_code,
-                  weightTonnes: selectedTransaction.net_weight_kg != null ? selectedTransaction.net_weight_kg / 1000 : null,
-                }}
-              />
+              {selectedTransaction.status !== "completed" && (
+                <TicketCertificateButton className="w-full gap-2" ticket={certificateTicketFor(selectedTransaction)} />
+              )}
               {selectedTransaction.status === "completed" && (
-                <Button className="w-full gap-2" variant="outline" onClick={() => downloadTicket(selectedTransaction, selectedAdditionalItems, hasWeighbridgePricing(selectedTransaction.job_type))}>
-                  <Download className="h-4 w-4" /> Download ticket (PDF)
-                </Button>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button className="w-full gap-2" variant="outline" onClick={() => downloadTicket(selectedTransaction, selectedAdditionalItems, hasWeighbridgePricing(selectedTransaction.job_type))}>
+                    <Download className="h-4 w-4" /> Download ticket (PDF)
+                  </Button>
+                  <TicketCertificateButton className="w-full gap-2" ticket={certificateTicketFor(selectedTransaction)} />
+                </div>
               )}
               {selectedTransaction.status === "completed" && !hasWeighbridgePricing(selectedTransaction.job_type) && (
                 <Button className="w-full gap-2" onClick={() => printTicket(selectedTransaction, selectedAdditionalItems, false)}>
@@ -2883,7 +2889,7 @@ const WeighOnePage = () => {
               Net weight {fmtWeight(completedTicket.ticket.net_weight_kg)} t · {completedTicket.ticket.vehicle_reg}
             </p>
           )}
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-4">
             <Button
               variant="outline"
               className="gap-2"
@@ -2897,6 +2903,7 @@ const WeighOnePage = () => {
             >
               <Download className="h-4 w-4" /> {downloadingTicket ? "Preparing…" : "Download"}
             </Button>
+            {completedTicket && <TicketCertificateButton className="w-full gap-2" ticket={certificateTicketFor(completedTicket.ticket)} />}
             <Button
               className="gap-2"
               onClick={() => completedTicket && printTicket(completedTicket.ticket, completedTicket.items, hasWeighbridgePricing(completedTicket.ticket.job_type))}

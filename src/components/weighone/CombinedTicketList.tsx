@@ -154,9 +154,11 @@ export function CombinedTicketList({ tablet = false, banksmanJobs = [] }: { tabl
               </Button>
               {open && <div className="space-y-3 bg-muted/30 p-3"><p>Driver: {ticket.driver || "—"}</p>
                 {ticket.source === "routeone" && <JobPhotosSection jobId={ticket.id} />}
-                {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
-                {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
-                <TicketCertificateButton ticket={certificateTicket(ticket)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
+                  {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
+                  <TicketCertificateButton ticket={certificateTicket(ticket)} />
+                </div>
                 <BanksmanTicketReport job={banksmanJobs.find(j => j.weighbridge_transaction_id === ticket.transactionId)} />
                  {ticket.transactionId && <WeighbridgeAttachments transactionId={ticket.transactionId} />}
                 {ticket.raw && typeof ticket.raw === "object" && !Array.isArray(ticket.raw) && <dl className="grid gap-3 sm:grid-cols-2">{Object.entries(ticket.raw).filter(([, value]) => value != null && value !== "").map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl>}
@@ -187,9 +189,11 @@ export function CombinedTicketList({ tablet = false, banksmanJobs = [] }: { tabl
                 {open && <TableRow><TableCell colSpan={10} className="bg-muted/30">
                   <div className="space-y-3 p-2"><p><span className="text-muted-foreground">Driver: </span>{ticket.driver || "—"}</p>
                     {ticket.source === "routeone" && <JobPhotosSection jobId={ticket.id} />}
-                    {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
-                    {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
-                    <TicketCertificateButton ticket={certificateTicket(ticket)} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
+                      {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
+                      <TicketCertificateButton ticket={certificateTicket(ticket)} />
+                    </div>
                     <BanksmanTicketReport job={banksmanJobs.find(j => j.weighbridge_transaction_id === ticket.transactionId)} />
                  {ticket.transactionId && <WeighbridgeAttachments transactionId={ticket.transactionId} />}
                     {ticket.raw && typeof ticket.raw === "object" && !Array.isArray(ticket.raw) ? <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Object.entries(ticket.raw).filter(([, value]) => value != null && value !== "").map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl> : null}
