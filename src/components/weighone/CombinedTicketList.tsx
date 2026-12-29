@@ -16,6 +16,8 @@ import { JobPhotosSection } from "@/components/route-one/JobPhotosSection";
 import { WeighbridgeAttachments } from "./WeighbridgeAttachments";
 import { MidweighPrintButton } from "./MidweighPrintButton";
 import { SkiptrakPrintButton } from "./SkiptrakPrintButton";
+import { TicketCertificateButton } from "@/components/certificates/TicketCertificateButton";
+import type { CertificateTicket } from "@/lib/certificate-of-destruction";
 import type { Database } from "@/integrations/supabase/types";
 import { londonCalendarKey, ticketDateLabel, ticketPage, ticketStateLabel } from "@/lib/ui-calendar";
 
@@ -23,6 +25,12 @@ type RouteJob = Database["public"]["Tables"]["route_one_jobs"]["Row"];
 type HubJob = Database["public"]["Tables"]["data_hub_jobs"]["Row"];
 
 const dateLabel = ticketDateLabel;
+
+const certificateTicket = (ticket: CombinedTicket): CertificateTicket => ({
+  ticketNumber: ticket.ticket, date: ticket.date, customerName: ticket.customer,
+  siteName: ticket.siteAddress && ticket.site && !ticket.siteAddress.includes(ticket.site) ? `${ticket.site}, ${ticket.siteAddress}` : ticket.siteAddress || ticket.site,
+  sitePostcode: ticket.postcode, wasteDescription: ticket.waste, ewc: ticket.ewc, weightTonnes: ticket.weightTonnes,
+});
 
 /** First non-empty string among raw spreadsheet columns (used for postcode/address search). */
 const rawStr = (raw: unknown, ...keys: string[]) => {
@@ -148,6 +156,7 @@ export function CombinedTicketList({ tablet = false, banksmanJobs = [] }: { tabl
                 {ticket.source === "routeone" && <JobPhotosSection jobId={ticket.id} />}
                 {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
                 {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
+                <TicketCertificateButton ticket={certificateTicket(ticket)} />
                 <BanksmanTicketReport job={banksmanJobs.find(j => j.weighbridge_transaction_id === ticket.transactionId)} />
                  {ticket.transactionId && <WeighbridgeAttachments transactionId={ticket.transactionId} />}
                 {ticket.raw && typeof ticket.raw === "object" && !Array.isArray(ticket.raw) && <dl className="grid gap-3 sm:grid-cols-2">{Object.entries(ticket.raw).filter(([, value]) => value != null && value !== "").map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl>}
@@ -164,7 +173,7 @@ export function CombinedTicketList({ tablet = false, banksmanJobs = [] }: { tabl
               const open = expanded === key;
               return <Fragment key={key}>
                 <TableRow className="cursor-pointer select-none hover:bg-muted/40" onClick={() => setExpanded(open ? null : key)}>
-                  <TableCell className="font-mono font-semibold">{ticket.ticket}</TableCell>
+                  <TableCell className="font-mono font-semibold"><div className="flex items-center gap-1 whitespace-nowrap">{ticket.ticket}<TicketCertificateButton ticket={certificateTicket(ticket)} iconOnly variant="ghost" className="h-8 w-8 text-primary" /></div></TableCell>
                   <TableCell><Badge variant={ticket.source !== "midweigh" ? "secondary" : "outline"}>{ticket.source === "midweigh" ? "Midweigh" : ticket.source === "skiptrak" ? "RouteOne · Skiptrak" : "RouteOne"}</Badge></TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{dateLabel(ticket.date)}</TableCell>
                   <TableCell className="min-w-44"><p>{ticket.customer || "—"}</p><p className="text-xs text-muted-foreground">{ticket.site}</p></TableCell>
@@ -180,6 +189,7 @@ export function CombinedTicketList({ tablet = false, banksmanJobs = [] }: { tabl
                     {ticket.source === "routeone" && <JobPhotosSection jobId={ticket.id} />}
                     {ticket.source === "midweigh" && <MidweighPrintButton id={ticket.id} />}
                     {ticket.source === "skiptrak" && <SkiptrakPrintButton id={ticket.id} />}
+                    <TicketCertificateButton ticket={certificateTicket(ticket)} />
                     <BanksmanTicketReport job={banksmanJobs.find(j => j.weighbridge_transaction_id === ticket.transactionId)} />
                  {ticket.transactionId && <WeighbridgeAttachments transactionId={ticket.transactionId} />}
                     {ticket.raw && typeof ticket.raw === "object" && !Array.isArray(ticket.raw) ? <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Object.entries(ticket.raw).filter(([, value]) => value != null && value !== "").map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl> : null}

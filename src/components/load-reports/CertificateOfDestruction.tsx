@@ -15,16 +15,24 @@ import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
 import clewsLogo from "@/assets/clews-logo.png";
 import { formatLoadReportDate, formatLoadReportDateLocale } from "@/lib/load-report-dates";
+import { Checkbox } from "@/components/ui/checkbox";
+import { certificateFileName, readSavedSignatory, SIGNATORY_STORAGE_KEY } from "@/lib/certificate-of-destruction";
 
 interface CertificateOfDestructionProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reportDate: string;
-  totalWeightKg: number;
-  totalPallets: number;
-  reportId: string;
+  /** Net weight in KG; null when the ticket has no recorded weight. */
+  totalWeightKg: number | null;
+  /** Load reports only; tickets leave this out and the line is hidden. */
+  totalPallets?: number | null;
+  /** Load report id — when given, pallet descriptions are read from the report. */
+  reportId?: string;
   jobNumber?: string;
   customerName?: string;
+  siteName?: string;
+  wasteDescription?: string;
+  ewc?: string;
   onGenerated?: () => void;
 }
 
@@ -37,6 +45,9 @@ export const CertificateOfDestruction = ({
   reportId,
   jobNumber,
   customerName,
+  siteName,
+  wasteDescription,
+  ewc,
   onGenerated,
 }: CertificateOfDestructionProps) => {
   const { toast } = useToast();
@@ -48,14 +59,21 @@ export const CertificateOfDestruction = ({
   const [signerName, setSignerName] = useState("");
   const [signerPosition, setSignerPosition] = useState("");
   const [palletDescriptions, setPalletDescriptions] = useState<string[]>([]);
+  const [remember, setRemember] = useState(true);
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  const weightLabel = totalWeightKg == null ? "Not recorded" : `${totalWeightKg.toLocaleString()} KG`;
+  const showPallets = totalPallets != null && (Boolean(reportId) || totalPallets > 0);
 
   // Reset form and fetch line items when dialog opens
   useEffect(() => {
     if (open) {
-      setDestructionMethod("");
-      setSignerName("");
-      setSignerPosition("");
-      setHasSignature(false);
+      // Details saved on this device prefill the form so a certificate is one click.
+      const saved = readSavedSignatory(typeof window !== "undefined" ? window.localStorage : null);
+      setDestructionMethod(saved?.method ?? "");
+      setSignerName(saved?.name ?? "");
+      setSignerPosition(saved?.position ?? "");
+      setSavedSignature(saved?.signature ?? null);
+      setHasSignature(Boolean(saved?.signature));
       setPalletDescriptions([]);
 
       // Fetch line items and staci pallet entries for descriptions
@@ -116,9 +134,14 @@ export const CertificateOfDestruction = ({
       ctx.lineJoin = "round";
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (savedSignature) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = savedSignature;
+      }
     }, 100);
     return () => clearTimeout(timer);
-  }, [open]);
+  }, [open, savedSignature]);
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -157,6 +180,7 @@ export const CertificateOfDestruction = ({
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     setHasSignature(false);
+    setSavedSignature(null);
   };
 
   const canDownload = destructionMethod.trim() && signerName.trim() && signerPosition.trim() && hasSignature;
@@ -220,8 +244,11 @@ export const CertificateOfDestruction = ({
       addField("Date:", formattedDate);
       if (customerName) addField("Customer:", customerName);
       if (jobNumber) addField("Job Number:", jobNumber);
-      addField("Total Weight:", `${totalWeightKg.toLocaleString()} KG`);
-      addField("No. of Pallets:", totalPallets.toLocaleString());
+      if (siteName) addField("Site:", pdf.splitTextToSize(siteName, pageWidth - margin * 2 - 55)[0]);
+      if (wasteDescription) addField("Waste:", pdf.splitTextToSize(wasteDescription, pageWidth - margin * 2 - 55)[0]);
+      if (ewc) addField("EWC Code:", ewc);
+      addField("Total Weight:", weightLabel);
+      if (showPallets) addField("No. of Pallets:", (totalPallets ?? 0).toLocaleString());
       y += 2;
 
       // Pallet descriptions
@@ -272,8 +299,9 @@ export const CertificateOfDestruction = ({
       y += 4;
 
       const canvas = canvasRef.current;
+      let sigData: string | null = null;
       if (canvas) {
-        const sigData = canvas.toDataURL("image/png");
+        sigData = canvas.toDataURL("image/png");
         pdf.addImage(sigData, "PNG", margin, y, 60, 25);
         y += 30;
       }
@@ -289,8 +317,16 @@ export const CertificateOfDestruction = ({
       pdf.setTextColor(120, 120, 120);
       pdf.text("Clews Recycling Limited — Certificate of Destruction", pageWidth / 2, y, { align: "center" });
 
-      const fileName = `COD-${jobNumber || "report"}-${reportDate}.pdf`;
+      const fileName = certificateFileName(jobNumber, reportDate);
       pdf.save(fileName);
+
+      try {
+        if (remember) {
+          window.localStorage.setItem(SIGNATORY_STORAGE_KEY, JSON.stringify({ method: destructionMethod, name: signerName, position: signerPosition, signature: sigData }));
+        } else {
+          window.localStorage.removeItem(SIGNATORY_STORAGE_KEY);
+        }
+      } catch { /* storage full or blocked: the certificate is still downloaded */ }
 
       toast({
         title: "Certificate downloaded",
@@ -339,14 +375,28 @@ export const CertificateOfDestruction = ({
                 <span className="font-medium">{jobNumber}</span>
               </div>
             )}
+            {siteName && (
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Site:</span>
+                <span className="font-medium text-right">{siteName}</span>
+              </div>
+            )}
+            {wasteDescription && (
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Waste:</span>
+                <span className="font-medium text-right">{wasteDescription}{ewc ? ` · ${ewc}` : ""}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Weight:</span>
-              <span className="font-medium">{totalWeightKg.toLocaleString()} KG</span>
+              <span className="font-medium">{weightLabel}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">No. of Pallets:</span>
-              <span className="font-medium">{totalPallets.toLocaleString()}</span>
-            </div>
+            {showPallets && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">No. of Pallets:</span>
+                <span className="font-medium">{(totalPallets ?? 0).toLocaleString()}</span>
+              </div>
+            )}
             {palletDescriptions.length > 0 && (
               <div className="pt-1">
                 <span className="text-muted-foreground text-xs">Description of Pallets:</span>
@@ -416,6 +466,11 @@ export const CertificateOfDestruction = ({
               />
             </div>
           </div>
+
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} className="mt-0.5" />
+            <span>Remember method, name, position and signature on this device, so the next certificate only needs one click</span>
+          </label>
 
           {/* Download */}
           <Button

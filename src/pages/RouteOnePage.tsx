@@ -62,6 +62,8 @@ import { PermitBadge } from "@/components/permits/PermitBadge";
 import { JobPodSection } from "@/components/route-one/JobPodSection";
 import { JobPhotosSection } from "@/components/route-one/JobPhotosSection";
 import { SkiptrakSiteDetails } from "@/components/route-one/SkiptrakSiteDetails";
+import { RouteOneJobSearch } from "@/components/route-one/RouteOneJobSearch";
+import { TicketCertificateButton } from "@/components/certificates/TicketCertificateButton";
 import { WtnJobSignatures } from "@/components/wtn";
 import { BespokeRateEditor } from "@/components/route-one/BespokeRateEditor";
 import { CostItemsSettings } from "@/components/route-one/CostItemsSettings";
@@ -956,8 +958,13 @@ const RouteOnePage = () => {
 
           {/* Actions */}
           <div className="routeone-toolbar-actions flex items-center gap-2 shrink-0 ml-auto order-2">
+          <RouteOneJobSearch
+            onOpenNative={(job) => openEditDialog(job)}
+            onOpenSkiptrak={(job) => setViewingSkiptrakJob(job)}
+            onGoToDay={(date) => { setSelectedDate(new Date(`${date.slice(0, 10)}T12:00:00`)); setViewMode("day"); }}
+          />
           {viewMode === "day" && <>
-            <Button variant="ghost" size="icon" aria-label="Search jobs" title="Search jobs" onClick={() => setBoardSearchOpen(v => !v)}><Search className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" aria-label="Filter the board" title="Filter the board" onClick={() => setBoardSearchOpen(v => !v)}><Search className="h-4 w-4" /></Button>
             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More day actions" title="More day actions"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setPrintDayOpen(true)}><Printer className="h-4 w-4 mr-2" />Job sheets</DropdownMenuItem>
@@ -1124,7 +1131,7 @@ const RouteOnePage = () => {
                 {editingJob && <>
                 {(editingJob.customer_signature || editingJob.driver_signature || editingJob.disposer_signature) && <div className="grid grid-cols-3 gap-3">{[[editingJob.job_type === "waste_out_skip" ? "Producer" : "Customer", editingJob.customer_signature], ["Driver", editingJob.driver_signature], ["Disposal site", editingJob.disposer_signature]].map(([label, signature]) => signature && <div key={label}><p className="text-xs text-muted-foreground">{label}</p><img src={signature} alt={`${label} signature`} className="h-16 w-full border border-border rounded bg-background object-contain" /></div>)}</div>}
                 <WtnJobSignatures jobNumber={editingJob.job_number} /><JobPhotosSection jobId={editingJob.id} /><JobPodSection jobNumber={editingJob.job_number} />
-                <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => downloadWtnPdf(editingJob)}><FileDown className="h-4 w-4 mr-2" />Download WTN</Button><Button variant="outline" size="sm" onClick={() => setTicketJob(editingJob)}><Send className="h-4 w-4 mr-2" />Send ticket</Button>{editingJob.status === "completed" && <Button variant="outline" size="sm" onClick={() => invoiceFromSource({ jobId: editingJob.id })}><PoundSterling className="h-4 w-4 mr-2" />Create invoice</Button>}</div></>}
+                <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => downloadWtnPdf(editingJob)}><FileDown className="h-4 w-4 mr-2" />Download WTN</Button><Button variant="outline" size="sm" onClick={() => setTicketJob(editingJob)}><Send className="h-4 w-4 mr-2" />Send ticket</Button><TicketCertificateButton ticket={{ ticketNumber: editingJob.weighbridge_ticket_number || editingJob.job_number, date: editingJob.scheduled_date, customerName: editingJob.customer_name, siteName: editingJob.site_name || editingJob.site_address, sitePostcode: editingJob.site_postcode, wasteDescription: editingJob.waste_type, ewc: editingJob.ewc_code, weightTonnes: editingJob.outbound_weight_t }} />{editingJob.status === "completed" && <Button variant="outline" size="sm" onClick={() => invoiceFromSource({ jobId: editingJob.id })}><PoundSterling className="h-4 w-4 mr-2" />Create invoice</Button>}</div></>}
               </TabsContent>
             </div>
           </Tabs>
@@ -1250,6 +1257,7 @@ const RouteOnePage = () => {
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => printWtnPdf(skiptrakWtnJob(viewingSkiptrakJob))}><Printer className="h-4 w-4 mr-2" />Print ticket</Button>
                 <Button variant="outline" size="sm" onClick={() => downloadWtnPdf(skiptrakWtnJob(viewingSkiptrakJob))}><FileDown className="h-4 w-4 mr-2" />Download ticket</Button>
+                <TicketCertificateButton ticket={{ ticketNumber: viewingSkiptrakJob.job_number, date: viewingSkiptrakJob.job_date, customerName: viewingSkiptrakJob.customer, siteName: viewingSkiptrakJob.site, sitePostcode: viewingSkiptrakJob.postcode, wasteDescription: viewingSkiptrakJob.waste_description, ewc: viewingSkiptrakJob.ewc, weightTonnes: viewingSkiptrakJob.weight_t }} />
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={exchangeLoading} onClick={() => startImportedExchange(viewingSkiptrakJob)}><Repeat2 className="h-4 w-4 mr-2" />{exchangeLoading ? "Loading…" : "New exchange"}</Button>

@@ -70,6 +70,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { TicketCertificateButton } from "@/components/certificates/TicketCertificateButton";
+import { londonCalendarKey } from "@/lib/ui-calendar";
 import { buttonVariants } from "@/components/ui/button";
 import { useTestModeActive, TestModeSettingsCard, TestBadge, TestModeBanner, isTestRecord } from "@/lib/test-mode";
 import { planTicketDeletion, ticketDeletionUnlinks, type TicketDeletionLinks } from "@/lib/weighone-ticket-delete";
@@ -2736,6 +2738,18 @@ const WeighOnePage = () => {
               <Button className="w-full gap-2" variant="outline" onClick={() => duplicateTicket(selectedTransaction)}>
                 <Copy className="h-4 w-4" /> Duplicate ticket
               </Button>
+              <TicketCertificateButton
+                className="w-full gap-2"
+                ticket={{
+                  ticketNumber: selectedTransaction.ticket_number != null ? String(selectedTransaction.ticket_number) : null,
+                  date: londonCalendarKey(new Date(selectedTransaction.second_weigh_at || selectedTransaction.first_weigh_at || selectedTransaction.created_at)),
+                  customerName: selectedTransaction.customer,
+                  siteName: selectedTransaction.site,
+                  wasteDescription: selectedTransaction.waste_description,
+                  ewc: selectedTransaction.ewc_code,
+                  weightTonnes: selectedTransaction.net_weight_kg != null ? selectedTransaction.net_weight_kg / 1000 : null,
+                }}
+              />
               {selectedTransaction.status === "completed" && (
                 <Button className="w-full gap-2" variant="outline" onClick={() => downloadTicket(selectedTransaction, selectedAdditionalItems, hasWeighbridgePricing(selectedTransaction.job_type))}>
                   <Download className="h-4 w-4" /> Download ticket (PDF)
