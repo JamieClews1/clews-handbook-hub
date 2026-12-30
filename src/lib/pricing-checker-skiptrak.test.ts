@@ -190,12 +190,12 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(split.included.map((j) => j.job_number)).toEqual(['2', '3']);
     expect(checkSkiptrakPrices(jobs, list, [], [], { '1': 4, '2': 3 }).map((r) => r.job).sort()).toEqual(['2', '3']);
   });
-  it('starts the automatic Skiptrak view on 1 December 2026', () => expect(SKIPTRAK_FROM).toBe('2026-12-01'));
+  it('starts the automatic Skiptrak view on 4 January 2027', () => expect(SKIPTRAK_FROM).toBe('2027-01-04'));
   it('puts the most recent jobs first', () => {
     const results = checkSkiptrakPrices([
-      job({ job_number: '2', job_date: '2026-12-01' }),
-      job({ job_number: '9', job_date: '2026-12-03' }),
-      job({ job_number: '10', job_date: '2026-12-03' }),
+      job({ job_number: '2', job_date: '2027-01-04' }),
+      job({ job_number: '9', job_date: '2027-01-06' }),
+      job({ job_number: '10', job_date: '2027-01-06' }),
     ], list);
     expect(results.map((r) => r.job)).toEqual(['10', '9', '2']);
   });

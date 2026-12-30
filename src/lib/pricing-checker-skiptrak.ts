@@ -7,7 +7,7 @@ import { decimal, key, pennies, type AuditResult, type ExtraRule } from './prici
 import { calculateSurcharge, classifyVehicle, findRate, isEligibleMovement, type FuelSurchargeRate, type PostcodeZoneRow, type RawJob, type SurchargeZone } from './fuel-surcharge';
 
 // The automatic Skiptrak audit starts here; earlier jobs stay out of this view.
-export const SKIPTRAK_FROM = '2026-12-01';
+export const SKIPTRAK_FROM = '2027-01-04';
 
 export type SkiptrakJob = {
   job_number: string; job_date: string | null; customer: string | null; site: string | null; postcode: string | null;
