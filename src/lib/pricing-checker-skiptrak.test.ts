@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+import { BESPOKE_PRICING, checkSkiptrakPrices, splitBespokeCustomers, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
 
 const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
 const list: PriceList = {
@@ -134,5 +134,14 @@ describe('Skiptrak jobs against the portal price list', () => {
       job({ job_number: '10', job_date: '2026-12-03' }),
     ], list);
     expect(results.map((r) => r.job)).toEqual(['10', '9', '2']);
+  });
+});
+
+describe('bespoke-pricing customers', () => {
+  it('leaves out every job for a customer marked bespoke and checks everyone else', () => {
+    const jobs = [job({ job_number: '1', customer: 'Forward Waste Management Ltd' }), job({ job_number: '2', customer: 'forward waste management ltd ' }), job({ job_number: '3', customer: 'Acme Ltd' })];
+    const overrides = [{ customer: 'Forward Waste Management Ltd', card_id: BESPOKE_PRICING }];
+    assert.deepEqual(splitBespokeCustomers(jobs, overrides).ignored.map((j) => j.job_number), ['1', '2']);
+    assert.deepEqual(checkSkiptrakPrices(jobs, list, [], overrides).map((r) => r.job), ['3']);
   });
 });

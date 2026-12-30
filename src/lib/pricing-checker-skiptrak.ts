@@ -157,10 +157,18 @@ export function expectedFuelSurcharge(j: SkiptrakJob, rates: FuelSurchargeRate[]
 /** A customer whose jobs must be checked against one chosen price list (e.g. a residential customer
 * whose Skiptrak jobs are recorded as Commercial). */
 export type PriceListOverride = { customer: string; card_id: string };
+/** card_id marking a customer as bespoke: their pricing is not recorded in the portal, so their jobs are ignored. */
+export const BESPOKE_PRICING = 'bespoke';
+export function splitBespokeCustomers(jobs: SkiptrakJob[], overrides: PriceListOverride[] = []): { included: SkiptrakJob[]; ignored: SkiptrakJob[] } {
+  const bespoke = new Set(overrides.filter((o) => o.card_id === BESPOKE_PRICING).map((o) => key(o.customer)).filter(Boolean));
+  const included: SkiptrakJob[] = [], ignored: SkiptrakJob[] = [];
+  for (const j of jobs) (bespoke.has(key(j.customer ?? '')) ? ignored : included).push(j);
+  return { included, ignored };
+}
 
 export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = [], overrides: PriceListOverride[] = []): SkiptrakResult[] {
-  const { included } = splitRecurringSkips(jobs);
-  const forced = new Map(overrides.map((o): [string, string] => [key(o.customer), o.card_id]).filter(([k]) => k));
+  const { included } = splitRecurringSkips(splitBespokeCustomers(jobs, overrides).included);
+  const forced = new Map(overrides.filter((o) => o.card_id !== BESPOKE_PRICING).map((o): [string, string] => [key(o.customer), o.card_id]).filter(([k]) => k));
   const fuelRates = (list.fuel_rates || []).map(fuelRate);
   const fuelZones = (list.fuel_zones || []) as PostcodeZoneRow[];
   // Each broker group keeps its own run of yearly cards; the shared window helper would otherwise

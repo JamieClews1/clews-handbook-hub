@@ -165,3 +165,5 @@
 - [x] Grant Sharon (sharon@clewsrecycling.co.uk), Jamie’s company account and Ryan use/access-management rights, enforced by dedicated Cloud policies and RPCs. Verified real empty page/access list and anonymous access RPC refusal; inspected RLS and grants. No live test records added.
 - [x] Verify desktop/mobile and browser-intercepted uploads, matching reuse, reviews/reload, extras and Excel download; validate exported amounts/notes and 875 passing tests (8 skipped). Actual upload/review persistence was not exercised because no sample/test data may be created.
 - [x] Pricing Checker: include the expected fuel surcharge in the price checked for each job (user choice 30 Dec 2026)
+- [x] Pricing Checker: ignore bespoke-pricing customers (marked on Customer price lists; Forward Waste Management Ltd set) — 2 December jobs now ignored
+- [ ] Pricing Checker: split-zone postcodes (NN6 7 Crick/DIRFT vs elsewhere) such as job 53470 — waiting on the user's choice whether to resolve the zone from the address
