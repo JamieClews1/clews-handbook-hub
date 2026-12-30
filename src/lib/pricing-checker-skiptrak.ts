@@ -24,6 +24,28 @@ export type PriceList = {
 };
 export type SkiptrakResult = AuditResult & { site: string; service: string; invoice: string };
 
+/** A recurring skip is the same customer, site and container wording seen more than three times. */
+export const RECURRING_SKIP_THRESHOLD = 3;
+export function recurringSkipKey(j: Pick<SkiptrakJob, 'customer' | 'site' | 'container_type'>): string | null {
+  const site = key(j.site ?? ''), container = key(j.container_type ?? '');
+  if (!site || !container) return null;
+  return JSON.stringify([key(j.customer ?? ''), site, container]);
+}
+export function splitRecurringSkips(jobs: SkiptrakJob[]): { included: SkiptrakJob[]; ignored: SkiptrakJob[] } {
+  const counts = new Map<string, number>();
+  for (const j of jobs) {
+    const k = recurringSkipKey(j);
+    if (k) counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const included: SkiptrakJob[] = [], ignored: SkiptrakJob[] = [];
+  for (const j of jobs) {
+    const k = recurringSkipKey(j);
+    if (k && (counts.get(k) || 0) > RECURRING_SKIP_THRESHOLD) ignored.push(j);
+    else included.push(j);
+  }
+  return { included, ignored };
+}
+
 type Kind = 'skip' | 'roro' | 'artic' | null;
 type Group = 'general' | 'plasterboard' | 'wood' | 'green' | 'hardcore' | 'soil' | 'inert' | 'card' | 'plastic' | 'metal';
 
@@ -103,6 +125,7 @@ const BROKER_GROUPS: { customer: RegExp; card: RegExp }[] = [
 const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
 
 export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = []): SkiptrakResult[] {
+  const { included } = splitRecurringSkips(jobs);
   // Each broker group keeps its own run of yearly cards; the shared window helper would otherwise
   // treat two different brokers' cards starting the same day as one replacing the other.
   const windows = computeCardWindows(list.cards.filter((c) => c.is_active).map((c) => c.customer_type === 'broker'
@@ -117,7 +140,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
 
   const dupKey = (j: SkiptrakJob, c: number) => JSON.stringify([key(j.customer ?? ''), j.job_date, key(j.site ?? ''), key(j.container_type ?? ''), key(j.movement_type ?? ''), key(j.waste_description ?? ''), c]);
   const duplicates = new Map<string, number>();
-  for (const j of jobs) { const c = pennies(j.haulage ?? ''); if (c !== null && c > 0) duplicates.set(dupKey(j, c), (duplicates.get(dupKey(j, c)) || 0) + 1); }
+  for (const j of included) { const c = pennies(j.haulage ?? ''); if (c !== null && c > 0) duplicates.set(dupKey(j, c), (duplicates.get(dupKey(j, c)) || 0) + 1); }
 
   type Found = { correct: number; note: string } | { cant: string } | null;
   /** Unique priced row on one card for this job; null when the card has no row for it. */
@@ -151,7 +174,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     return { correct, note: `${where}: ${gbp(correct)}${card.vat_inclusive ? ` ex VAT (list price £${value.price} includes VAT)` : ''}.` };
   };
 
-  return jobs.map((j, i) => {
+  return included.map((j, i) => {
     // A blank haulage cost counts as no haulage (same rule as the customer portal cost split).
     const date = j.job_date ?? '', charged = String(j.haulage ?? '').trim() === '' ? 0 : pennies(j.haulage ?? ''), types: string[] = [], reasons: string[] = [];
     const mv = key(j.movement_type ?? ''), c = parseContainer(j.container_type), name = key(j.customer ?? '');

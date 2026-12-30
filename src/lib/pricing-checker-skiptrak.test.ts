@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
 
 const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
 const list: PriceList = {
@@ -83,6 +83,22 @@ describe('Skiptrak jobs against the portal price list', () => {
   it('flags zero haulage and duplicates', () => {
     expect(one({ haulage: '0' }).types).toEqual(['Invalid price', 'Wrong price']);
     expect(checkSkiptrakPrices([job({}), job({ job_number: '2' })], list).every((r) => r.types.includes('Possible duplicate'))).toBe(true);
+  });
+  it('ignores every job for a skip done more than three times', () => {
+    const recurring = ['1', '2', '3', '4'].map((job_number) => job({ job_number }));
+    const other = job({ job_number: '5', site: 'Another site' });
+    expect(splitRecurringSkips(recurring).ignored.length).toBe(4);
+    expect(splitRecurringSkips(recurring.slice(0, 3)).included.length).toBe(3);
+    expect(checkSkiptrakPrices([...recurring, other], list).map((r) => r.job)).toEqual(['5']);
+  });
+  it('does not combine different customers, sites, containers or blank locations', () => {
+    const jobs = [
+      ...['1', '2', '3', '4'].map((job_number) => job({ job_number, site: '' })),
+      ...['5', '6', '7', '8'].map((job_number) => job({ job_number, customer: `Other customer ${job_number}` })),
+      ...['9', '10', '11'].map((job_number) => job({ job_number, site: 'Other site' })),
+      job({ job_number: '12', site: 'Other site', container_type: '8 yard' }),
+    ];
+    expect(splitRecurringSkips(jobs).ignored.length).toBe(0);
   });
   it('starts the automatic Skiptrak view on 1 December 2026', () => expect(SKIPTRAK_FROM).toBe('2026-12-01'));
   it('puts the most recent jobs first', () => {
