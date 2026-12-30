@@ -92,6 +92,15 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(checkSkiptrakPrices([job({ added: '20.00' })], fuelList)[0])
       .toMatchObject({ charged: 34100, difference: -443 });
   });
+  it('assumes Trade for a job Skiptrak marks Domestic unless the charge is exactly the residential price', () => {
+    const both: PriceList = { ...list,
+      rows: [...list.rows, { id: 'r12', card_id: 'R', section: 'Skip Hire (inc VAT)', label: '12 cubic yard — General Waste / Construction & Demolition (same for enclosed)', unit: null, display_order: 2 }],
+      values: [...list.values, { row_id: 'r12', zone_id: 'R-Z1', status: 'price', price: '420.0' }] };
+    const dom = (haulage: string) => checkSkiptrakPrices([job({ dom_comm: 'DOMESTIC', haulage })], both)[0];
+    expect(dom('341')).toMatchObject({ correct: 34100, difference: 0, types: [] });
+    expect(dom('350')).toMatchObject({ correct: 35000, difference: 0, types: [] });
+    expect(dom('300')).toMatchObject({ correct: 34100, difference: -4100, types: ['Wrong price'] });
+  });
   it('adds no fuel surcharge to Reconomy jobs but keeps it for Biffa on the major broker list', () => {
     expect(checkSkiptrakPrices([job({ customer: 'Reconomy (UK) Limited', haulage: '260' })], fuelList)[0])
       .toMatchObject({ correct: 26000, charged: 26000, difference: 0, types: [] });

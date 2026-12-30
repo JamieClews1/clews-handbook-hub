@@ -170,3 +170,4 @@
 - [x] Pricing Checker: ignore jobs whose recorded waste type is absent from all portal price lists, with a visible exclusion count (26 in preview). Missing waste evidence remains checkable as an error. 894 tests pass; signed-in preview verified without writes.
 - [x] Pricing Checker: ignore jobs whose customer, site and container have been done more than 3 times at the same haulage price across all Skiptrak history (agreed price by repetition); count shown on the page.
 - [x] Pricing Checker: no fuel surcharge expected on Reconomy jobs; Biffa stays on the major broker list with fuel surcharge.
+- [x] Pricing Checker: jobs Skiptrak marks Domestic are assumed Trade unless the charge is exactly the residential price.

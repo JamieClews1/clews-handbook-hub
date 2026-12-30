@@ -274,11 +274,24 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
         }
         if (!found) {
           const broker = BROKER_GROUPS.find((b) => b.customer.test(j.customer ?? ''));
+          const from = (match: (card: PriceListCard) => boolean): Exclude<Found, null> => {
+            const cards = valid.filter(match);
+            if (cards.length !== 1) return { cant: cards.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
+            return priceOn(cards[0], j, wasted) ?? { cant: `${cards[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+          };
           // A broker is priced on its broker list even when Skiptrak marks the job Domestic.
-          const standard = valid.filter((card) => broker ? card.customer_type === 'broker' && broker.card.test(card.name)
-            : key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential' : card.customer_type === 'trade');
-          if (standard.length !== 1) found = { cant: standard.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
-          else found = priceOn(standard[0], j, wasted) ?? { cant: `${standard[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+          if (broker) found = from((card) => card.customer_type === 'broker' && broker.card.test(card.name));
+          else {
+            const trade = from((card) => card.customer_type === 'trade');
+            if (key(j.dom_comm ?? '') !== 'domestic') found = trade;
+            else {
+              // Skiptrak's Domestic mark is not reliable: most of those skips are on Trade rates. The
+              // Residential list is used only when the lift price charged is exactly its price.
+              const res = from((card) => card.customer_type === 'residential');
+              found = 'correct' in res && res.correct === charged && !('correct' in trade && trade.correct === charged) ? res
+                : 'correct' in trade ? trade : res;
+            }
+          }
         }
       }
       if ('cant' in found) cant = found.cant; else { correct = found.correct; reasons.push(found.note); }
