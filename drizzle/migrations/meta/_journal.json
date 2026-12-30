@@ -946,6 +946,13 @@
       "when": 1798626716327,
       "tag": "0134_pricing_checker_fuel_surcharge_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1798628421821,
+      "tag": "0135_pricing_checker_repeat_price_lookup",
+      "breakpoints": true
     }
   ]
 }

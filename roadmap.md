@@ -168,3 +168,4 @@
 - [x] Pricing Checker: ignore bespoke-pricing customers (marked on Customer price lists; Forward Waste Management Ltd set) — 2 December jobs now ignored
 - [x] Pricing Checker: NN6 7 uses Zone 1 for Crick/DIRFT addresses, Zone 3 otherwise. Preview job 53470 now shows Zone 1 and a £20 difference rather than Not recorded.
 - [x] Pricing Checker: ignore jobs whose recorded waste type is absent from all portal price lists, with a visible exclusion count (26 in preview). Missing waste evidence remains checkable as an error. 894 tests pass; signed-in preview verified without writes.
+- [x] Pricing Checker: ignore jobs whose customer, site and container have been done more than 3 times at the same haulage price across all Skiptrak history (agreed price by repetition); count shown on the page.

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BESPOKE_PRICING, checkSkiptrakPrices, splitBespokeCustomers, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitUnlistedWaste, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+import { BESPOKE_PRICING, checkSkiptrakPrices, splitBespokeCustomers, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitUnlistedWaste, splitRecurringSkips, splitRepeatedPrices, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
 
 const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
 const list: PriceList = {
@@ -138,6 +138,13 @@ describe('Skiptrak jobs against the portal price list', () => {
       job({ job_number: '12', site: 'Other site', container_type: '8 yard' }),
     ];
     expect(splitRecurringSkips(jobs).ignored.length).toBe(0);
+  });
+  it('ignores a job done more than three times at that price, and keeps one done three times or fewer', () => {
+    const jobs = [job({ job_number: '1' }), job({ job_number: '2' }), job({ job_number: '3' })];
+    const split = splitRepeatedPrices(jobs, { '1': 4, '2': 3 });
+    expect(split.ignored.map((j) => j.job_number)).toEqual(['1']);
+    expect(split.included.map((j) => j.job_number)).toEqual(['2', '3']);
+    expect(checkSkiptrakPrices(jobs, list, [], [], { '1': 4, '2': 3 }).map((r) => r.job).sort()).toEqual(['2', '3']);
   });
   it('starts the automatic Skiptrak view on 1 December 2026', () => expect(SKIPTRAK_FROM).toBe('2026-12-01'));
   it('puts the most recent jobs first', () => {

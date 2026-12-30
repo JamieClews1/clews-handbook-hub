@@ -14441,6 +14441,10 @@ export type Database = {
           waste_description: string
         }[]
       }
+      pricing_checker_skiptrak_repeat_prices: {
+        Args: { p_from: string }
+        Returns: Json
+      }
       publish_scheduled_toolbox_talks: {
         Args: Record<PropertyKey, never>
         Returns: number

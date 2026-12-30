@@ -154,6 +154,16 @@ export function expectedFuelSurcharge(j: SkiptrakJob, rates: FuelSurchargeRate[]
   return { amount, detail: `${calc.vehicle_category}${calc.zone && calc.zone !== 'NA' ? ` · ${calc.zone}` : ''}` };
 }
 
+/** Job number -> how many Skiptrak jobs in all history share its customer, site, container and haulage price. */
+export type RepeatPrices = Record<string, number>;
+/** A price is taken as agreed once the same skip has been done at it more than three times. */
+export const REPEAT_PRICE_THRESHOLD = 3;
+export function splitRepeatedPrices(jobs: SkiptrakJob[], repeats: RepeatPrices = {}): { included: SkiptrakJob[]; ignored: SkiptrakJob[] } {
+  const included: SkiptrakJob[] = [], ignored: SkiptrakJob[] = [];
+  for (const j of jobs) (Number(repeats[j.job_number] || 0) > REPEAT_PRICE_THRESHOLD ? ignored : included).push(j);
+  return { included, ignored };
+}
+
 /** A customer whose jobs must be checked against one chosen price list (e.g. a residential customer
 * whose Skiptrak jobs are recorded as Commercial). */
 export type PriceListOverride = { customer: string; card_id: string };
@@ -180,8 +190,8 @@ export function splitUnlistedWaste(jobs: SkiptrakJob[], list: PriceList): { incl
   return { included, ignored };
 }
 
-export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = [], overrides: PriceListOverride[] = []): SkiptrakResult[] {
-  const { included } = splitUnlistedWaste(splitRecurringSkips(splitBespokeCustomers(jobs, overrides).included).included, list);
+export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = [], overrides: PriceListOverride[] = [], repeats: RepeatPrices = {}): SkiptrakResult[] {
+  const { included } = splitUnlistedWaste(splitRepeatedPrices(splitRecurringSkips(splitBespokeCustomers(jobs, overrides).included).included, repeats).included, list);
   const forced = new Map(overrides.filter((o) => o.card_id !== BESPOKE_PRICING).map((o): [string, string] => [key(o.customer), o.card_id]).filter(([k]) => k));
   const fuelRates = (list.fuel_rates || []).map(fuelRate);
   const fuelZones = (list.fuel_zones || []) as PostcodeZoneRow[];
