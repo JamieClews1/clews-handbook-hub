@@ -92,6 +92,14 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(checkSkiptrakPrices([job({ added: '20.00' })], fuelList)[0])
       .toMatchObject({ charged: 34100, difference: -443 });
   });
+  it('adds no fuel surcharge to Reconomy jobs but keeps it for Biffa on the major broker list', () => {
+    expect(checkSkiptrakPrices([job({ customer: 'Reconomy (UK) Limited', haulage: '260' })], fuelList)[0])
+      .toMatchObject({ correct: 26000, charged: 26000, difference: 0, types: [] });
+    expect(checkSkiptrakPrices([job({ customer: 'Biffa Waste', haulage: '260', added: '4.43' })], fuelList)[0])
+      .toMatchObject({ correct: 26443, charged: 26443, difference: 0, types: [] });
+  });
+  it('prices a broker on its broker list even when Skiptrak marks the job Domestic', () =>
+    expect(one({ customer: 'Biffa Waste', dom_comm: 'DOMESTIC', haulage: '260' })).toMatchObject({ correct: 26000, difference: 0, types: [] }));
   it('uses the price list chosen for a customer', () => {
     const cox = { customer: 'J E Cox and sons', container_type: '.8 yd Skip DOM', ewc: '20 03 01', haulage: '313.33' };
     expect(checkSkiptrakPrices([job(cox)], list, [], [{ customer: 'j e cox and sons', card_id: 'R' }])[0])

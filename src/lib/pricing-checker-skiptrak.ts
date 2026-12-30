@@ -126,6 +126,8 @@ const BROKER_GROUPS: { customer: RegExp; card: RegExp }[] = [
   { customer: /reconomy|biffa|go green|suez|select a skip/i, card: /reconomy/i },
 ];
 const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
+/** Customers whose agreed rates carry no fuel surcharge, so none is expected on their jobs. */
+export const NO_FUEL_SURCHARGE = /reconomy/i;
 
 /** The portal's own fuel surcharge rules, applied to one Skiptrak job. */
 const fuelRate = (r: NonNullable<PriceList['fuel_rates']>[number]): FuelSurchargeRate => ({
@@ -272,8 +274,9 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
         }
         if (!found) {
           const broker = BROKER_GROUPS.find((b) => b.customer.test(j.customer ?? ''));
-          const standard = valid.filter((card) => key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential'
-            : broker ? card.customer_type === 'broker' && broker.card.test(card.name) : card.customer_type === 'trade');
+          // A broker is priced on its broker list even when Skiptrak marks the job Domestic.
+          const standard = valid.filter((card) => broker ? card.customer_type === 'broker' && broker.card.test(card.name)
+            : key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential' : card.customer_type === 'trade');
           if (standard.length !== 1) found = { cant: standard.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
           else found = priceOn(standard[0], j, wasted) ?? { cant: `${standard[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
         }
@@ -285,7 +288,9 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     // The fuel surcharge is part of the price checked: the expected side carries the surcharge the
     // portal's own rules give this job, and the charged side carries it back only when the job's
     // recorded added cost is exactly that surcharge. Other extras stay out.
-    const fuel = expectedFuelSurcharge(j, fuelRates, fuelZones);
+    const noFuel = NO_FUEL_SURCHARGE.test(j.customer ?? '');
+    const fuel = noFuel ? { amount: 0, detail: '' } : expectedFuelSurcharge(j, fuelRates, fuelZones);
+    if (noFuel && !collect) reasons.push('Reconomy jobs carry no fuel surcharge, so none is added to the price list.');
     const chargedFuel = fuel.amount > 0 && pennies(j.added ?? '') === fuel.amount ? fuel.amount : 0;
     const chargedTotal = charged === null ? null : charged + chargedFuel;
     const correctTotal = correct === null ? null : correct + fuel.amount;
