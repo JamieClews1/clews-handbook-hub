@@ -1,0 +1,32 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {checkPrices,auditTotals,rateCharge,pennies,calendarDate,validateRow,type AuditRow,type ExtraRule} from './pricing-checker';
+const job=(over={})=>({row:2,fields:{job:'123',date:'2026-12-30',customer:'Acme',service:'Exchange',skip:'8yd',waste:'General',charged:'100.00',extras:'20',...over}});
+const price=(over={})=>({row:2,fields:{customer:'',service:'Exchange',skip:'8yd',waste:'General',rate:'100',unit:'per job',from:'2026-01-01',to:'',...over}});
+const check=(j={},p:AuditRow[]=[price()],rules:ExtraRule[]=[])=>checkPrices([job(j)],p,rules)[0];
+describe('Pricing Checker exact rules',()=>{
+ it('compares exactly to the penny, not with a tolerance',()=>assert.equal(check({charged:'100.01'}).difference,1));
+ it('uses customer-specific prices before standard prices',()=>assert.equal(check({},[price(),price({customer:'Acme',rate:'80'})]).correct,8000));
+ it('uses one per-job charge regardless of quantity',()=>assert.equal(check({quantity:'2'}).correct,10000));
+ it('rounds per-tonne charges half-up to the penny',()=>assert.equal(rateCharge('19.50','1.23'),2399));
+ it('does not use floating point for half pennies',()=>assert.equal(rateCharge('1.005'),101));
+ it('ignores extras in base price differences and totals',()=>assert.equal(check({extras:'999'}).difference,0));
+ it('uses dates inclusively',()=>assert.equal(check({},[price({from:'2026-12-30',to:'2026-12-30'})]).correct,10000));
+ it('flags a price from before the change',()=>assert.ok(check({},[price({rate:'110',from:'2026-12-01'}),price({to:'2026-11-30'})]).types.includes('Old price')));
+ it('never marks missing prices correct',()=>{const r=check({},[]);assert.equal(r.canCheck,false);assert.ok(r.types.includes("Can't check"));});
+ it('does not guess when prices overlap',()=>assert.equal(check({},[price(),price()]).correct,null));
+ it('requires a weight for per-tonne prices',()=>assert.equal(check({},[price({unit:'per tonne'})]).canCheck,false));
+ it('accepts a recorded zero weight without inventing one',()=>assert.equal(check({weight:'0',charged:'0'},[price({unit:'per tonne'})]).correct,0));
+ for(const charged of ['','0','-1'])it(`flags invalid charged price ${charged}`,()=>assert.ok(check({charged}).types.includes('Invalid price')));
+ it('detects same customer/date/service/price duplicates',()=>assert.ok(checkPrices([job(),{...job(),row:3}],[price()]).every(r=>r.types.includes('Possible duplicate'))));
+ it('does not conflate different customers in duplicates',()=>assert.ok(checkPrices([job(),{...job({customer:'Other'}),row:3}],[price()]).every(r=>!r.types.includes('Possible duplicate'))));
+ it('flags missing expected extras separately',()=>{const r=check({extras:'0'},[price()],[{id:'1',name:'Fuel',customer:'Acme',service:'',skip:'',waste:'',amount:'20'}]);assert.ok(r.types.includes('Missing extra'));assert.equal(r.difference,0);});
+ it('calculates under and over totals once per job',()=>{const rs=checkPrices([job({charged:'90'}),{...job({charged:'120'}),row:3}],[price()]);assert.deepEqual(auditTotals(rs),{checked:2,wrong:2,cant:0,under:1000,over:2000});});
+ it('orders largest absolute differences first',()=>assert.equal(checkPrices([job({charged:'99'}),{...job({charged:'150'}),row:3}],[price()])[0].row,3));
+ it('rejects invalid dates and rates',()=>{assert.equal(calendarDate('31/02/2026'),null);assert.ok(validateRow('prices',price({rate:'-1'}).fields).length);});
+ it('retains blank charged prices for flagging',()=>assert.deepEqual(validateRow('jobs',job({charged:''}).fields),[]));
+ it('rejects sub-penny charged values',()=>assert.equal(pennies('1.001'),null));
+});
+it('does not mix different skips or waste types when indexing prices',()=>{
+ assert.equal(check({},[price({skip:'12yd',rate:'10'}),price({waste:'Wood',rate:'20'}),price()]).correct,10000);
+});

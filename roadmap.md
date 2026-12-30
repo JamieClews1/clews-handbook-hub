@@ -160,4 +160,6 @@
 - [x] Rental chase emails now state the date the charges apply from: the coming Wednesday, worked out automatically for each email. 10 tests pass and the live draft on /performance-hub/rentals was checked signed-in.
 
 ## Pricing Checker (30 Dec 2026)
-- [ ] Build separate Rentals-style exact-price audit page, uploads/mapping, configurable extras, reviews/notes and Excel export; no operational price writes or sample/live test data. Initial approved users: Sharon, Jamie and Ryan; shared workspace. Waiting on extras inclusion, per-job quantity and who approves additional users before implementation.
+- [x] Add empty Rentals-style shared price-audit workspace: CSV/Excel uploads and saved matching, unreadable rows, exact/date-effective prices, separate extra flags, filtering, review notes and Excel export. Existing jobs/prices/logins unchanged.
+- [x] Grant Sharon (sharon@clewsrecycling.co.uk), Jamie’s company account and Ryan use/access-management rights, enforced by dedicated Cloud policies and RPCs. Verified real empty page/access list and anonymous access RPC refusal; inspected RLS and grants. No live test records added.
+- [x] Verify desktop/mobile and browser-intercepted uploads, matching reuse, reviews/reload, extras and Excel download; validate exported amounts/notes and 875 passing tests (8 skipped). Actual upload/review persistence was not exercised because no sample/test data may be created.

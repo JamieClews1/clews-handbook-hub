@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useAuth } from "@/hooks/useAuth";
 import { useFinanceAccess } from "@/hooks/useFinanceAccess";
+import { usePricingCheckerAccess } from "@/hooks/usePricingCheckerAccess";
 import { useCompanyPlAccess } from "@/hooks/useCompanyPlAccess";
 import { usePortalSectionVisibility } from "@/hooks/usePortalSectionVisibility";
 import { isSuperAdminEmail } from "@/lib/super-admin";
@@ -28,6 +29,7 @@ export function PageCommandPalette() {
   const { isAdmin, user } = useAuth();
   const { canAccess } = useFinanceAccess();
   const { canAccessPl } = useCompanyPlAccess();
+  const { allowed: canAccessPricingChecker } = usePricingCheckerAccess();
   const { hidden, restrictedAllows } = usePortalSectionVisibility();
   const superAdmin = isSuperAdminEmail(user?.email);
 
@@ -43,7 +45,7 @@ export function PageCommandPalette() {
   }, []);
 
   const available = [
-    ...STAFF_NAV_GROUPS.flatMap(group => group.items.filter(item => navigationAllowed(item, { isAdmin, canAccessFinance: canAccess, canAccessPl, restrictedAllows })).map(item => ({ name: `${group.title} · ${item.label}`, path: item.path, key: item.key }))),
+    ...STAFF_NAV_GROUPS.flatMap(group => group.items.filter(item => navigationAllowed(item, { isAdmin, canAccessFinance: canAccess, canAccessPl, canAccessPricingChecker, restrictedAllows })).map(item => ({ name: `${group.title} · ${item.label}`, path: item.path, key: item.key }))),
     ...otherPages,
   ].filter(page => !page.key || !hidden.has(page.key) || superAdmin);
 

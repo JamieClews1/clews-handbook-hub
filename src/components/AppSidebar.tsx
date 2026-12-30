@@ -24,6 +24,7 @@ import { usePortalSectionVisibility } from "@/hooks/usePortalSectionVisibility";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import { useSidebarGroupState } from "@/hooks/useSidebarGroupState";
 import { useFinanceAccess } from "@/hooks/useFinanceAccess";
+import { usePricingCheckerAccess } from "@/hooks/usePricingCheckerAccess";
 import { useCompanyPlAccess } from "@/hooks/useCompanyPlAccess";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +81,8 @@ export function AppSidebar() {
   const isSuperAdmin = isSuperAdminEmail(user?.email);
   const { canAccess: canAccessFinance } = useFinanceAccess();
   const { canAccessPl } = useCompanyPlAccess();
-  const access = { isAdmin, canAccessFinance, canAccessPl, restrictedAllows };
+  const { allowed: canAccessPricingChecker } = usePricingCheckerAccess();
+  const access = { isAdmin, canAccessFinance, canAccessPl, canAccessPricingChecker, restrictedAllows };
   const overdue = useQuery({ queryKey: ["rams", "overdue-count", londonToday()], enabled: !!user, queryFn: async () => {
     const { count, error } = await supabase.from("rams").select("id", { count: "exact", head: true }).is("archived_at", null).eq("status", "published").lt("review_date", londonToday());
     if (error) throw error;

@@ -18,13 +18,14 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   options: CustomerOption[];
+  itemLabel?: string;
 };
 
 /**
  * Searchable "filter by customer" control for the Rentals lists.
  * `value` is "all" for no filter, otherwise a customer name.
  */
-export default function CustomerFilterSelect({ value, onChange, options }: Props) {
+export default function CustomerFilterSelect({ value, onChange, options, itemLabel = "bin" }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -72,7 +73,7 @@ export default function CustomerFilterSelect({ value, onChange, options }: Props
                 <Check className={cn("mr-2 h-4 w-4 shrink-0", value === "all" ? "opacity-100" : "opacity-0")} />
                 <span className="min-w-0 flex-1 truncate">All Customers</span>
                 <span className="shrink-0 whitespace-nowrap pl-3 text-xs text-muted-foreground">
-                  {options.reduce((total, o) => total + o.count, 0)} bins
+                  {options.reduce((total, o) => total + o.count, 0)} {itemLabel}s
                 </span>
               </CommandItem>
               {sorted.map((o) => (
@@ -84,7 +85,7 @@ export default function CustomerFilterSelect({ value, onChange, options }: Props
                   <Check className={cn("mr-2 h-4 w-4 shrink-0", value === o.name ? "opacity-100" : "opacity-0")} />
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>
                   <span className="shrink-0 whitespace-nowrap pl-3 text-xs text-muted-foreground">
-                    {o.count} {o.count === 1 ? "bin" : "bins"}
+                    {o.count} {o.count === 1 ? itemLabel : `${itemLabel}s`}
                   </span>
                 </CommandItem>
               ))}

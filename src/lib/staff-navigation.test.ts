@@ -79,3 +79,8 @@ it("Walk Around Checks is no longer a separate section and its job list selects 
   assert.deepEqual(all.filter(i => navigationActive(i.path, "/walk-around-checks/jobs")).map(i => i.path), ["/walk-around-checks/jobs"]);
   assert.deepEqual(all.filter(i => navigationActive(i.path, "/walk-around-checks/abc")).map(i => i.path), ["/walk-around-checks"]);
 });
+it('Pricing Checker is explicit-grant only even for admins or visibility overrides',()=>{
+ const item=all.find(i=>i.path==='/pricing-checker'); assert.ok(item);
+ assert.equal(navigationAllowed(item,{...staff,isAdmin:true,canAccessFinance:true,restrictedAllows:()=>true}),false);
+ assert.equal(navigationAllowed(item,{...staff,canAccessPricingChecker:true}),true);
+});

@@ -8321,6 +8321,134 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_checker_access: {
+        Row: {
+          can_manage: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_manage?: boolean
+          user_id: string
+        }
+        Update: {
+          can_manage?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_checker_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_checker_reviews: {
+        Row: {
+          decision: string
+          note: string
+          row_number: number
+          updated_at: string
+          updated_by: string
+          upload_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          note?: string
+          row_number: number
+          updated_at?: string
+          updated_by?: string
+          upload_id: string
+        }
+        Update: {
+          decision?: string
+          note?: string
+          row_number?: number
+          updated_at?: string
+          updated_by?: string
+          upload_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_checker_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_checker_reviews_upload_id_fkey"
+            columns: ["upload_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_checker_uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_checker_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      pricing_checker_uploads: {
+        Row: {
+          created_at: string
+          created_by: string
+          filename: string
+          id: string
+          kind: string
+          mapping: NonNullable<Json>
+          rows: NonNullable<Json>
+          unreadable: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          filename: string
+          id?: string
+          kind: string
+          mapping?: NonNullable<Json>
+          rows?: NonNullable<Json>
+          unreadable?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          filename?: string
+          id?: string
+          kind?: string
+          mapping?: NonNullable<Json>
+          rows?: NonNullable<Json>
+          unreadable?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_checker_uploads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_entries: {
         Row: {
           created_at: string
@@ -14050,6 +14178,10 @@ export type Database = {
         Args: { _user_id?: string }
         Returns: boolean
       }
+      can_manage_pricing_checker: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       can_portal_user_access_data_hub_job: {
         Args: { _job_customer: string; _job_site: string; _user_id: string }
         Returns: boolean
@@ -14187,6 +14319,10 @@ export type Database = {
         }[]
       }
       has_company_pl_access: { Args: { _user_id?: string }; Returns: boolean }
+      has_pricing_checker_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -14225,6 +14361,19 @@ export type Database = {
         }[]
       }
       next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string }
+      pricing_checker_list_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_manage: boolean
+          email: string
+          full_name: string
+          user_id: string
+        }[]
+      }
+      pricing_checker_set_access: {
+        Args: { p_allowed: boolean; p_email: string }
+        Returns: undefined
+      }
       publish_scheduled_toolbox_talks: {
         Args: Record<PropertyKey, never>
         Returns: number

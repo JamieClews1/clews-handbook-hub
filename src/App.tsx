@@ -68,6 +68,7 @@ import InsightsRecoveryPage from "./pages/InsightsRecoveryPage";
 import InsightsSettingsPage from "./pages/InsightsSettingsPage";
 import LiveJobsPage from "./pages/LiveJobsPage";
 import RentalsPage from "./pages/RentalsPage";
+import PricingCheckerPage from "./pages/PricingCheckerPage";
 import PermitsPage from "./pages/PermitsPage";
 import RebateValuesPage from "./pages/RebateValuesPage";
 import CustomerReportingPage from "./pages/CustomerReportingPage";
@@ -243,6 +244,7 @@ const App = () => (
 
             <Route path="/performance-hub/live-jobs" element={<Staff><LiveJobsPage /></Staff>} />
             <Route path="/performance-hub/rentals" element={<Staff><RentalsPage /></Staff>} />
+            <Route path="/pricing-checker" element={<Staff><PricingCheckerPage /></Staff>} />
             <Route path="/permits" element={<Staff><PermitsPage /></Staff>} />
             <Route path="/data-hub/uploads" element={<Staff><DataUploadsPage /></Staff>} />
             <Route path="/rebate-values" element={<Staff><RebateValuesPage /></Staff>} />

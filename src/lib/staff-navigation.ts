@@ -1,8 +1,8 @@
 import { Inbox, Route, Scale, Box, Radio, FileCheck, PoundSterling, Container, Users, AlertTriangle, CalendarCheck, CalendarDays, FileText, Package, Building2, FileSpreadsheet, Fuel, Upload, BarChart3, Gauge, TrendingUp, ClipboardList, Gem, ShieldCheck, HardHat, MessageSquare, Flame, BookOpen, ScrollText, Smartphone, Settings, Truck, ClipboardCheck, ListTodo, TrainFront, LayoutDashboard, FlaskConical, Droplets, Settings2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-export type NavigationAccess = { isAdmin: boolean; canAccessFinance: boolean; canAccessPl: boolean; restrictedAllows?: (key: string) => boolean | null };
-export type StaffNavItem = { label: string; path: string; icon: LucideIcon; key?: string; access?: "admin" | "finance" | "pl" };
+export type NavigationAccess = { isAdmin: boolean; canAccessFinance: boolean; canAccessPl: boolean; canAccessPricingChecker?: boolean; restrictedAllows?: (key: string) => boolean | null };
+export type StaffNavItem = { label: string; path: string; icon: LucideIcon; key?: string; access?: "admin" | "finance" | "pl" | "pricing-checker" };
 export type StaffNavGroup = { title: string; icon: LucideIcon; key: string; items: StaffNavItem[] };
 export const QUICK_LINKS: StaffNavItem[] = [
   { label: "Inbox", path: "/inbox", icon: Inbox, key: "crm" },
@@ -18,6 +18,7 @@ export const STAFF_NAV_GROUPS: StaffNavGroup[] = [
     { label: "Permits", path: "/permits", icon: FileCheck, key: "permits" },
     { label: "Rentals", path: "/performance-hub/rentals", icon: PoundSterling, key: "performance-rentals" },
     { label: "Pricing", path: "/pricing", icon: PoundSterling, key: "pricing" },
+    { label: "Pricing Checker", path: "/pricing-checker", icon: FileCheck, access: "pricing-checker" },
   ] },
   { title: "WeighOne", icon: Scale, key: "nav-weighone", items: [
     QUICK_LINKS[2],
@@ -90,6 +91,7 @@ export const STAFF_NAV_GROUPS: StaffNavGroup[] = [
 ];
 
 export function navigationAllowed(item: StaffNavItem, access: NavigationAccess) {
+  if (item.access === "pricing-checker") return access.canAccessPricingChecker === true;
   // A named-people list in Section Visibility overrides the role gate (server enforces the same rule).
   const named = item.key && item.access !== "pl" ? access.restrictedAllows?.(item.key) ?? null : null;
   if (named !== null) return named;
