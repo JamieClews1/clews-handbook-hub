@@ -1,0 +1,88 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, priceListStart, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+
+const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
+const list: PriceList = {
+  cards: [card('T', 'trade', 'Trade Rates 2026'), card('R', 'residential', 'Residential Skip Rates 2026', { vat_inclusive: true }),
+    card('P', 'broker', 'Papilo / Allwood / Project Waste / Kenny — Trade Rates 2026'), card('M', 'broker', 'Reconomy (Major Broker) Rates 2026'), card('B', 'bespoke', 'Blind Co — Bespoke', { customer_names: ['The Blind Company Ltd'] })],
+  zones: [['T', 'Z1'], ['T', 'Z2'], ['T', 'Z3R'], ['T', 'FLAT'], ['R', 'Z1'], ['P', 'Z1'], ['M', 'Z1'], ['B', 'FLAT']].map(([card_id, zone_code]) => ({ id: `${card_id}-${zone_code}`, card_id, zone_code })),
+  rows: [
+    { id: 't12', card_id: 'T', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD open', unit: null, display_order: 1 },
+    { id: 't12e', card_id: 'T', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD enclosed', unit: null, display_order: 2 },
+    { id: 'tw', card_id: 'T', section: 'Skip Hire', label: 'Haulage / Wasted Journey', unit: null, display_order: 0 },
+    { id: 'trh', card_id: 'T', section: 'RoRo — Haulage', label: '20 - 40 YD RoRo Haulage', unit: null, display_order: 3 },
+    { id: 'trg', card_id: 'T', section: 'RoRo — General Waste / Construction & Demolition', label: '20 - 40 YD RoRo Inc 2 / Inc 3', unit: null, display_order: 4 },
+    { id: 'tss', card_id: 'T', section: 'RoRo — Inert (0% contamination)', label: '20YD Soil & Stone (14T inc)', unit: null, display_order: 5 },
+    { id: 'tt', card_id: 'T', section: 'Tonnage & Material Rates', label: 'General Waste', unit: 'per tonne', display_order: 6 },
+    { id: 'r8', card_id: 'R', section: 'Skip Hire (inc VAT)', label: '8 cubic yard — General Waste / Construction & Demolition', unit: null, display_order: 1 },
+    { id: 'p12', card_id: 'P', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD open', unit: null, display_order: 1 },
+    { id: 'm12', card_id: 'M', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD open', unit: null, display_order: 1 },
+    { id: 'b12', card_id: 'B', section: null, label: '12yd Enclosed Skip for Card & Paper Tubes', unit: 'per lift', display_order: 1 },
+    { id: 'brent', card_id: 'B', section: null, label: '12yd Enclosed Skip Aluminium Monthly Rental', unit: 'per month', display_order: 2 },
+  ],
+  values: [['t12', 'T-Z1', '341.0'], ['t12', 'T-Z2', '362.0'], ['t12e', 'T-Z1', '389'], ['tw', 'T-Z1', '113'], ['trh', 'T-Z1', '147.0'], ['trg', 'T-Z1', '511'], ['tt', 'T-FLAT', '182'],
+    ['r8', 'R-Z1', '376.0'], ['p12', 'P-Z1', '273.00'], ['m12', 'M-Z1', '260'], ['b12', 'B-FLAT', '85']].map(([row_id, zone_id, price]) => ({ row_id, zone_id, status: 'price', price }))
+    .concat([{ row_id: 'tss', zone_id: 'T-Z1', status: 'call_for_quote', price: null as any }]),
+  postcodes: [{ postcode_prefix: 'CV21', zone_code: 'Zone 1', area: 'Rugby' }, { postcode_prefix: 'CV47', zone_code: 'Zone 2', area: null },
+    { postcode_prefix: 'NN6 7', zone_code: 'Zone 1', area: 'Crick' }, { postcode_prefix: 'NN6 7', zone_code: 'Zone 3', area: 'Elsewhere' }, { postcode_prefix: 'LE17', zone_code: 'Zone 3 RoRo Only', area: null }],
+};
+const job = (o: Partial<SkiptrakJob>): SkiptrakJob => ({ job_number: '1', job_date: '2026-10-01', customer: 'Acme Ltd', site: 'Yard', postcode: 'CV21 1AA', container_type: '12 yard', movement_type: 'Exchange', waste_description: 'Mixed Construction & Demolition', ewc: '17 09 04', category: 'Skips', dom_comm: 'COMMERCIAL', haulage: '341', added: null, total: '345.43', invoice_number: null, ...o });
+const expect = (actual: any) => ({
+  toBe: (v: unknown) => assert.equal(actual, v),
+  toEqual: (v: unknown) => assert.deepEqual(actual, v),
+  toBeNull: () => assert.equal(actual, null),
+  toMatchObject: (v: Record<string, unknown>) => assert.deepEqual(Object.fromEntries(Object.keys(v).map((k) => [k, actual[k]])), v),
+});
+const one = (o: Partial<SkiptrakJob>) => checkSkiptrakPrices([job(o)], list)[0];
+
+describe('Skiptrak jobs against the portal price list', () => {
+  it('reads containers and price-list rows', () => {
+    expect(parseContainer('.8 yd Skip DOM')).toMatchObject({ kind: 'skip', size: 8, enclosed: false });
+    expect(parseContainer('12 Yard Enc')).toMatchObject({ kind: 'skip', size: 12, enclosed: true });
+    expect(parseContainer('35 yard Compactor Ro Ro')).toMatchObject({ kind: 'roro', size: 35, compactor: true });
+    expect(parseContainer('Curtain side Trailer').kind).toBeNull();
+    expect(parseRateRow('RoRo — Haulage', '20 - 40 YD RoRo Haulage', null)).toMatchObject({ kind: 'roro', groups: [], lift: true });
+    expect(parseRateRow('Skip Hire — Plasterboard (inc 1T)', '12 / 14 / 16 YD open', null)).toMatchObject({ sizes: [12, 14, 16], groups: ['plasterboard'], enclosure: 'open' });
+    expect(parseRateRow(null, 'Mixed Inert 6yd to CV35 8AR', 'per lift')).toMatchObject({ sizes: [6], postcode: 'CV35 8AR' });
+    expect(parseRateRow('Tonnage & Material Rates', 'General Waste', 'per tonne').lift).toBe(false);
+  });
+  it('matches the trade price exactly for the postcode zone', () => {
+    expect(one({})).toMatchObject({ correct: 34100, difference: 0, types: [] });
+    expect(one({ postcode: 'CV47 0AL', haulage: '341' })).toMatchObject({ correct: 36200, difference: -2100, types: ['Wrong price'] });
+    expect(one({ container_type: '12 Yard Enc', haulage: '389.00' })).toMatchObject({ correct: 38900, difference: 0 });
+  });
+  it('ignores added costs and totals', () => expect(one({ added: '50', total: '900' }).difference).toBe(0));
+  it('uses broker and customer price lists before trade', () => {
+    expect(one({ customer: 'Papilo Limited', haulage: '273' })).toMatchObject({ correct: 27300, difference: 0 });
+    expect(one({ customer: 'Biffa Waste', haulage: '260' })).toMatchObject({ correct: 26000, difference: 0 });
+    expect(one({ customer: 'The Blind Company Ltd', container_type: '12 Yard Enc', ewc: '15 01 01', waste_description: 'Cardboard', haulage: '90' })).toMatchObject({ correct: 8500, difference: 500 });
+    // No customer row for general waste: falls back to trade.
+    expect(one({ customer: 'The Blind Company Ltd', container_type: '12 Yard Enc', haulage: '389' })).toMatchObject({ correct: 38900 });
+  });
+  it('takes VAT off the residential list price', () => {
+    expect(listPennies('376.0', true)).toBe(31333);
+    expect(one({ dom_comm: 'DOMESTIC', container_type: '.8 yd Skip DOM', ewc: '20 03 01', haulage: '313.33' })).toMatchObject({ correct: 31333, difference: 0 });
+  });
+  it('expects no haulage on collections', () => {
+    expect(one({ movement_type: 'Collect', haulage: '0' })).toMatchObject({ correct: 0, difference: 0, types: [] });
+    expect(one({ movement_type: 'Collect', haulage: null })).toMatchObject({ charged: 0, difference: 0, types: [] });
+    expect(one({ movement_type: 'Collect', haulage: '96' })).toMatchObject({ difference: 9600, types: ['Wrong price'] });
+  });
+  it('prices RoRo general waste and other RoRo haulage from their own rows', () => {
+    expect(one({ container_type: '40 yd Ro Ro', ewc: '20 03 01', haulage: '511' }).difference).toBe(0);
+    expect(one({ container_type: '40 yd Ro Ro', ewc: '15 01 01', haulage: '147' }).difference).toBe(0);
+    expect(one({ movement_type: 'Wasted', haulage: '113' }).difference).toBe(0);
+  });
+  it('never guesses', () => {
+    for (const o of [{ postcode: 'B1 1AA' }, { postcode: 'NN6 7HQ' }, { ewc: '15 01 01' }, { container_type: 'Curtain side Trailer' }, { movement_type: 'Wait/Load' },
+      { job_date: '2027-04-01' }, { container_type: '20 yd Ro Ro', ewc: '17 05 04' }, { postcode: 'LE17 4XR' }] as Partial<SkiptrakJob>[]) {
+      expect(one(o)).toMatchObject({ correct: null, difference: null, canCheck: false, types: ["Can't check"] });
+    }
+  });
+  it('flags zero haulage and duplicates', () => {
+    expect(one({ haulage: '0' }).types).toEqual(['Invalid price', 'Wrong price']);
+    expect(checkSkiptrakPrices([job({}), job({ job_number: '2' })], list).every((r) => r.types.includes('Possible duplicate'))).toBe(true);
+  });
+  it('starts at the earliest active price list', () => expect(priceListStart(list)).toBe('2026-04-01'));
+});

@@ -1,0 +1,198 @@
+// Pricing Checker: Skiptrak jobs checked against the portal price list (rate cards).
+// Read-only. The base price compared is the job's Haulage Cost (the lift / haulage price);
+// added costs and weight charges are extras and never count towards the difference.
+import { computeCardWindows, FLAT_ZONE, TONNAGE_SECTION, type RateCard } from '@/components/pricing/useRateCard';
+import { MATRIX_ZONE_TO_CODE, matchMatrixPostcode, parsePostcodeParts, type MatrixPostcode } from './matrix-postcode-zone';
+import { decimal, key, pennies, type AuditResult, type ExtraRule } from './pricing-checker';
+
+export type SkiptrakJob = {
+  job_number: string; job_date: string | null; customer: string | null; site: string | null; postcode: string | null;
+  container_type: string | null; movement_type: string | null; waste_description: string | null; ewc: string | null;
+  category: string | null; dom_comm: string | null; haulage: string | null; added: string | null; total: string | null;
+  invoice_number: string | null;
+};
+export type PriceListCard = Pick<RateCard, 'id' | 'customer_type' | 'name' | 'customer_id' | 'vat_inclusive' | 'effective_date' | 'is_active'> & { customer_names: string[] };
+export type PriceList = {
+  cards: PriceListCard[];
+  zones: { id: string; card_id: string; zone_code: string }[];
+  rows: { id: string; card_id: string; section: string | null; label: string; unit: string | null; display_order: number }[];
+  values: { row_id: string; zone_id: string; status: string; price: string | null }[];
+  postcodes: MatrixPostcode[];
+};
+export type SkiptrakResult = AuditResult & { site: string; service: string; invoice: string };
+
+type Kind = 'skip' | 'roro' | 'artic' | null;
+type Group = 'general' | 'plasterboard' | 'wood' | 'green' | 'hardcore' | 'soil' | 'inert' | 'card' | 'plastic' | 'metal';
+
+/** Waste group from the job's EWC code only — never from free wording. */
+const EWC_GROUPS: Record<string, Group> = {
+  '200301': 'general', '170904': 'general', '170802': 'plasterboard',
+  '170201': 'wood', '150103': 'wood', '200138': 'wood', '191207': 'wood', '200201': 'green',
+  '170101': 'hardcore', '170102': 'hardcore', '170103': 'hardcore', '170107': 'hardcore', '170504': 'soil', '200202': 'inert',
+  '150101': 'card', '200101': 'card', '170203': 'plastic', '150102': 'plastic', '200139': 'plastic',
+  '170407': 'metal', '200140': 'metal', '160117': 'metal', '191203': 'metal',
+};
+export const wasteGroup = (ewc: string | null | undefined): Group | null => EWC_GROUPS[String(ewc ?? '').replace(/[^0-9]/g, '')] ?? null;
+
+export function parseContainer(text: string | null | undefined) {
+  const s = String(text ?? '');
+  const m = s.match(/(\d+)\s*(?:yd|yard)/i);
+  const size = m ? Number(m[1]) : null;
+  const kind: Kind = /ro\s*-?\s*ro|roll on/i.test(s) ? 'roro' : size !== null && size <= 16 ? 'skip' : null;
+  return { kind, size, enclosed: /\benc(?:losed)?\b/i.test(s), compactor: /compactor/i.test(s) };
+}
+
+function sizesIn(text: string): number[] | null {
+  const out: number[] = [];
+  for (const m of text.matchAll(/(\d+(?:\s*[\/-]\s*\d+)*)\s*(?:cu(?:bic)?\.?\s*)?(?:yd|yard)/gi)) {
+    const nums = m[1].split(/[\/-]/).map((n) => Number(n.trim()));
+    if (m[1].includes('-') && nums.length === 2) for (let n = nums[0]; n <= nums[1]; n++) out.push(n);
+    else out.push(...nums);
+  }
+  return out.length ? out : null;
+}
+function groupsIn(text: string): Group[] {
+  const g = new Set<Group>();
+  if (/general waste|construction|c\s*&\s*d|municipal/i.test(text)) g.add('general');
+  if (/plasterboard/i.test(text)) g.add('plasterboard');
+  if (/wood/i.test(text)) g.add('wood');
+  if (/green/i.test(text)) g.add('green');
+  if (/inert/i.test(text)) { g.add('hardcore'); g.add('soil'); g.add('inert'); }
+  if (/hardcore|concrete|brick/i.test(text)) g.add('hardcore');
+  if (/soil/i.test(text)) g.add('soil');
+  if (/card|paper/i.test(text)) g.add('card');
+  if (/plastic/i.test(text)) g.add('plastic');
+  if (/metal|alumini/i.test(text)) g.add('metal');
+  return [...g];
+}
+const postcodeKey = (s: string | null | undefined) => { const p = parsePostcodeParts(s); return p && p.sector && p.inward ? `${p.outward} ${p.sector}${p.inward}` : null; };
+
+/** What a price-list row prices, read from its own wording. */
+export function parseRateRow(section: string | null, label: string, unit: string | null) {
+  const sec = section ?? '', all = `${sec} ${label}`;
+  const sizes = sizesIn(label) ?? sizesIn(sec);
+  const labelGroups = groupsIn(label);
+  const kind: Kind = /artic/i.test(all) ? 'artic' : /ro\s*-?\s*ro/i.test(all) ? 'roro' : /skip/i.test(all) ? 'skip'
+    : sizes && sizes.every((n) => n >= 20) ? 'roro' : sizes && sizes.every((n) => n <= 16) ? 'skip' : null;
+  const pc = all.toUpperCase().match(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/);
+  return {
+    lift: sec !== TONNAGE_SECTION && (!unit || /^per (lift|load|exchange)$/i.test(unit.trim())),
+    wasted: /wasted journey/i.test(label),
+    kind, sizes,
+    groups: labelGroups.length ? labelGroups : groupsIn(sec),
+    enclosure: /same for enclosed/i.test(all) ? 'any' : /enclosed/i.test(all) ? 'enclosed' : /\bopen\b/i.test(all) ? 'open' : 'any',
+    compactor: /compactor/i.test(all),
+    postcode: pc ? postcodeKey(pc[0]) : null,
+  };
+}
+
+/** VAT-inclusive list price as exact ex-VAT pennies (÷ 1.2, half-up). */
+export function listPennies(price: string, vatInclusive: boolean): number | null {
+  const v = decimal(price); if (!v || v.n < 0n) return null;
+  const n = vatInclusive ? v.n * 1000n : v.n * 100n, d = vatInclusive ? v.d * 12n : v.d;
+  const p = Number((n + d / 2n) / d); return Number.isSafeInteger(p) ? p : null;
+}
+
+/** First day any active price list covers; jobs before it have no agreed price in the portal. */
+export function priceListStart(list: PriceList): string | null {
+  const dates = list.cards.filter((c) => c.is_active && c.effective_date).map((c) => c.effective_date as string).sort();
+  return dates[0] ?? null;
+}
+
+const BROKER_GROUPS: { customer: RegExp; card: RegExp }[] = [
+  { customer: /papilo|allwood|project waste|kenny/i, card: /papilo/i },
+  { customer: /reconomy|biffa|go green|suez|select a skip/i, card: /reconomy/i },
+];
+const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
+
+export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = []): SkiptrakResult[] {
+  // Each broker group keeps its own run of yearly cards; the shared window helper would otherwise
+  // treat two different brokers' cards starting the same day as one replacing the other.
+  const windows = computeCardWindows(list.cards.filter((c) => c.is_active).map((c) => c.customer_type === 'broker'
+    ? { ...c, customer_id: `broker-${BROKER_GROUPS.findIndex((g) => g.card.test(c.name))}-${BROKER_GROUPS.some((g) => g.card.test(c.name)) ? '' : c.id}` } : c) as unknown as RateCard[], '9999-12-31');
+  const validOn = (c: PriceListCard, date: string) => { const w = windows.get(c.id); return !!w && (!w.start || w.start <= date) && (!w.end || date <= w.end); };
+  const rowsByCard = new Map<string, (PriceList['rows'][number] & ReturnType<typeof parseRateRow>)[]>();
+  for (const r of list.rows) rowsByCard.set(r.card_id, [...(rowsByCard.get(r.card_id) || []), { ...r, ...parseRateRow(r.section, r.label, r.unit) }]);
+  const zoneId = new Map(list.zones.map((z) => [`${z.card_id}|${z.zone_code}`, z.id]));
+  const valueAt = new Map(list.values.map((v) => [`${v.row_id}|${v.zone_id}`, v]));
+  const zoneCache = new Map<string, ReturnType<typeof matchMatrixPostcode>>();
+  const zoneOf = (pc: string) => { let z = zoneCache.get(pc); if (!z) { z = matchMatrixPostcode(pc, list.postcodes); zoneCache.set(pc, z); } return z; };
+
+  const dupKey = (j: SkiptrakJob, c: number) => JSON.stringify([key(j.customer ?? ''), j.job_date, key(j.site ?? ''), key(j.container_type ?? ''), key(j.movement_type ?? ''), key(j.waste_description ?? ''), c]);
+  const duplicates = new Map<string, number>();
+  for (const j of jobs) { const c = pennies(j.haulage ?? ''); if (c !== null && c > 0) duplicates.set(dupKey(j, c), (duplicates.get(dupKey(j, c)) || 0) + 1); }
+
+  type Found = { correct: number; note: string } | { cant: string } | null;
+  /** Unique priced row on one card for this job; null when the card has no row for it. */
+  const priceOn = (card: PriceListCard, j: SkiptrakJob, wasted: boolean): Found => {
+    const c = parseContainer(j.container_type), group = wasteGroup(j.ewc), jobPc = postcodeKey(j.postcode);
+    const cands = (rowsByCard.get(card.id) || []).filter((r) => r.lift && r.wasted === wasted && r.kind !== 'artic'
+      && (!r.kind || r.kind === c.kind) && (wasted || !r.sizes || (c.size !== null && r.sizes.includes(c.size)))
+      && (wasted || r.enclosure === 'any' || (r.enclosure === 'enclosed') === c.enclosed)
+      && (!r.compactor || c.compactor) && (!r.postcode || r.postcode === jobPc)
+      && (card.customer_type === 'bespoke' || !!r.kind));
+    const specific = wasted ? cands : cands.filter((r) => group && r.groups.includes(group));
+    const generic = cands.filter((r) => !r.groups.length && (card.customer_type === 'bespoke' || r.kind === 'roro'));
+    const chosen = specific.length ? specific : generic;
+    if (!chosen.length) return null;
+    if (chosen.length > 1) return { cant: `More than one price on ${card.name} matches this job (${chosen.map((r) => r.label).join('; ')}). Resolve the price-list overlap.` };
+    const row = chosen[0], flat = zoneId.get(`${card.id}|${FLAT_ZONE}`);
+    const hasMatrix = list.zones.some((z) => z.card_id === card.id && z.zone_code !== FLAT_ZONE);
+    let zoneLabel = '', value = flat ? valueAt.get(`${row.id}|${flat}`) : undefined;
+    if (hasMatrix && !value) {
+      const z = zoneOf(j.postcode ?? '');
+      if (z.status === 'none') return { cant: `Postcode ${j.postcode || '(blank)'} is not on the pricing matrix, so no zone price applies.` };
+      if (z.status === 'ambiguous') return { cant: `Postcode ${j.postcode} sits in a sector the pricing matrix splits between zones (${[...new Set(z.matches.map((m) => m.zone_code))].join(' / ')}).` };
+      zoneLabel = z.zone;
+      const id = zoneId.get(`${card.id}|${MATRIX_ZONE_TO_CODE[z.zone] ?? ''}`);
+      value = id ? valueAt.get(`${row.id}|${id}`) : undefined;
+    }
+    const where = `${card.name} · ${[row.section, row.label].filter(Boolean).join(' · ')}${zoneLabel ? ` · ${zoneLabel}` : ''}`;
+    if (!value || value.status !== 'price' || value.price == null) return { cant: `${where} has no fixed price (${!value ? 'no price entered' : value.status === 'call_for_quote' ? 'call for quote' : 'wording only'}).` };
+    const correct = listPennies(value.price, card.vat_inclusive);
+    if (correct === null) return { cant: `${where} has a price that cannot be read.` };
+    return { correct, note: `${where}: ${gbp(correct)}${card.vat_inclusive ? ` ex VAT (list price £${value.price} includes VAT)` : ''}.` };
+  };
+
+  return jobs.map((j, i) => {
+    // A blank haulage cost counts as no haulage (same rule as the customer portal cost split).
+    const date = j.job_date ?? '', charged = String(j.haulage ?? '').trim() === '' ? 0 : pennies(j.haulage ?? ''), types: string[] = [], reasons: string[] = [];
+    const mv = key(j.movement_type ?? ''), c = parseContainer(j.container_type), name = key(j.customer ?? '');
+    let correct: number | null = null, cant = '';
+    const collect = mv === 'collect', wasted = mv === 'wasted';
+    if (collect) { correct = 0; reasons.push('Collections carry no haulage charge.'); }
+    else if (!['deliver', 'exchange', 'tip/return', 'wasted'].includes(mv)) cant = `The price list has no price for the movement type "${j.movement_type || 'blank'}".`;
+    else if (!c.kind) cant = `The price list has no skip or RoRo price for the container "${j.container_type || 'blank'}".`;
+    else {
+      const valid = list.cards.filter((card) => card.is_active && validOn(card, date));
+      let found: Found = null;
+      for (const card of valid.filter((card) => card.customer_type === 'bespoke' && card.customer_names.some((n) => key(n) === name))) {
+        const f = priceOn(card, j, wasted);
+        if (f && found) { found = { cant: 'More than one customer price list matches this job.' }; break; }
+        found = f ?? found;
+      }
+      if (!found) {
+        const broker = BROKER_GROUPS.find((b) => b.customer.test(j.customer ?? ''));
+        const standard = valid.filter((card) => key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential'
+          : broker ? card.customer_type === 'broker' && broker.card.test(card.name) : card.customer_type === 'trade');
+        if (standard.length !== 1) found = { cant: standard.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
+        else found = priceOn(standard[0], j, wasted) ?? { cant: `${standard[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+      }
+      if ('cant' in found) cant = found.cant; else { correct = found.correct; reasons.push(found.note); }
+    }
+    if (cant) { types.push("Can't check"); reasons.push(cant); }
+    if (charged === null || charged < 0 || (charged === 0 && !collect)) { types.push('Invalid price'); reasons.push(charged === null ? 'Haulage charged cannot be read.' : charged === 0 ? 'Haulage charged is £0 or blank.' : 'Haulage charged is negative.'); }
+    const difference = correct !== null && charged !== null ? charged - correct : null;
+    if (difference !== null && difference !== 0) { types.push('Wrong price'); reasons.push(`Haulage charged ${gbp(charged!)} differs from the price list. Added costs and weight charges are excluded.`); }
+    if (charged !== null && charged > 0 && (duplicates.get(dupKey(j, charged)) || 0) > 1) { types.push('Possible duplicate'); reasons.push('Another job has the same customer, site, date, container, movement, waste and haulage charge.'); }
+    const f: Record<string, string> = { customer: j.customer ?? '', service: j.movement_type ?? '', skip: j.container_type ?? '', waste: j.waste_description ?? '' };
+    const expected = rules.filter((r) => (['customer', 'service', 'skip', 'waste'] as const).every((k) => !key(r[k]) || key(r[k]) === key(f[k])));
+    const extra = pennies(j.added ?? ''), extraTotal = expected.reduce((s, r) => s + (pennies(r.amount) || 0), 0);
+    if (expected.length && (extra === null || extra < extraTotal)) { types.push('Missing extra'); reasons.push(`Expected extras (${expected.map((r) => r.name).join(', ')}) total ${gbp(extraTotal)}; recorded added cost is ${extra === null ? 'not recorded' : gbp(extra)}. This does not change the haulage difference.`); }
+    return {
+      row: i, job: j.job_number, date, customer: j.customer ?? '', types, charged, correct, difference,
+      reason: reasons.join(' '), canCheck: correct !== null && charged !== null,
+      site: [j.site, j.postcode].filter(Boolean).join(' · '), service: [j.container_type, j.movement_type, j.waste_description].filter(Boolean).join(' · '), invoice: j.invoice_number ?? '',
+    };
+  }).sort((a, b) => Math.abs(b.difference || 0) - Math.abs(a.difference || 0) || a.job.localeCompare(b.job, undefined, { numeric: true }));
+}

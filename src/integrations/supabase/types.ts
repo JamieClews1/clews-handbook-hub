@@ -8345,6 +8345,42 @@ export type Database = {
           },
         ]
       }
+      pricing_checker_job_reviews: {
+        Row: {
+          decision: string
+          job_number: string
+          note: string
+          source: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision?: string
+          job_number: string
+          note?: string
+          source?: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          decision?: string
+          job_number?: string
+          note?: string
+          source?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_checker_job_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_checker_reviews: {
         Row: {
           decision: string
@@ -14370,9 +14406,40 @@ export type Database = {
           user_id: string
         }[]
       }
+      pricing_checker_price_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       pricing_checker_set_access: {
         Args: { p_allowed: boolean; p_email: string }
         Returns: undefined
+      }
+      pricing_checker_skiptrak_counts: {
+        Args: { p_from: string }
+        Returns: {
+          earlier: number
+          total: number
+        }[]
+      }
+      pricing_checker_skiptrak_jobs: {
+        Args: { p_from: string; p_limit: number; p_offset: number }
+        Returns: {
+          added: string
+          category: string
+          container_type: string
+          customer: string
+          dom_comm: string
+          ewc: string
+          haulage: string
+          invoice_number: string
+          job_date: string
+          job_number: string
+          movement_type: string
+          postcode: string
+          site: string
+          total: string
+          waste_description: string
+        }[]
       }
       publish_scheduled_toolbox_talks: {
         Args: Record<PropertyKey, never>

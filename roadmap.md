@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Pricing Checker checks all Skiptrak jobs against the portal price lists (30 Dec 2026): haulage charge vs customer/broker/residential/Trade list by postcode zone, container and EWC; 6,205 jobs from 1 Apr 2026 loaded signed-in, review save/reload and export verified, 10 rule tests pass. Weight (per-tonne) charges are not compared: older Skiptrak rows carry no separate added cost and the waste-to-tonnage-rate mapping is ambiguous.
 ## Driver app field-mode refresh (21 Dec 2026)
 - [x] Rebuild Driver jobs around next stops, grouped sites and To do / On the way / Done / Problem states using the RouteOne schedule palette.
 - [x] Add site-first job details, saved address/access/contact presentation and quieter contamination actions; preserve photos, signatures and completion.
