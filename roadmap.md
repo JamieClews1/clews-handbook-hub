@@ -166,4 +166,5 @@
 - [x] Verify desktop/mobile and browser-intercepted uploads, matching reuse, reviews/reload, extras and Excel download; validate exported amounts/notes and 875 passing tests (8 skipped). Actual upload/review persistence was not exercised because no sample/test data may be created.
 - [x] Pricing Checker: include the expected fuel surcharge in the price checked for each job (user choice 30 Dec 2026)
 - [x] Pricing Checker: ignore bespoke-pricing customers (marked on Customer price lists; Forward Waste Management Ltd set) — 2 December jobs now ignored
-- [ ] Pricing Checker: split-zone postcodes (NN6 7 Crick/DIRFT vs elsewhere) such as job 53470 — waiting on the user's choice whether to resolve the zone from the address
+- [x] Pricing Checker: NN6 7 uses Zone 1 for Crick/DIRFT addresses, Zone 3 otherwise. Preview job 53470 now shows Zone 1 and a £20 difference rather than Not recorded.
+- [x] Pricing Checker: ignore jobs whose recorded waste type is absent from all portal price lists, with a visible exclusion count (26 in preview). Missing waste evidence remains checkable as an error. 894 tests pass; signed-in preview verified without writes.

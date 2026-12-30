@@ -1,12 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BESPOKE_PRICING, checkSkiptrakPrices, splitBespokeCustomers, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+import { BESPOKE_PRICING, checkSkiptrakPrices, splitBespokeCustomers, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, splitUnlistedWaste, splitRecurringSkips, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
 
 const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
 const list: PriceList = {
   cards: [card('T', 'trade', 'Trade Rates 2026'), card('R', 'residential', 'Residential Skip Rates 2026', { vat_inclusive: true }),
     card('P', 'broker', 'Papilo / Allwood / Project Waste / Kenny — Trade Rates 2026'), card('M', 'broker', 'Reconomy (Major Broker) Rates 2026'), card('B', 'bespoke', 'Blind Co — Bespoke', { customer_names: ['The Blind Company Ltd'] })],
-  zones: [['T', 'Z1'], ['T', 'Z2'], ['T', 'Z3R'], ['T', 'FLAT'], ['R', 'Z1'], ['P', 'Z1'], ['M', 'Z1'], ['B', 'FLAT']].map(([card_id, zone_code]) => ({ id: `${card_id}-${zone_code}`, card_id, zone_code })),
+  zones: [['T', 'Z1'], ['T', 'Z2'], ['T', 'Z3'], ['T', 'Z3R'], ['T', 'FLAT'], ['R', 'Z1'], ['P', 'Z1'], ['M', 'Z1'], ['B', 'FLAT']].map(([card_id, zone_code]) => ({ id: `${card_id}-${zone_code}`, card_id, zone_code })),
   rows: [
     { id: 't12', card_id: 'T', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD open', unit: null, display_order: 1 },
     { id: 't12e', card_id: 'T', section: 'Skip Hire — General Waste (20 03 01) / Construction & Demolition (17 09 04)', label: '12 YD enclosed', unit: null, display_order: 2 },
@@ -21,7 +21,7 @@ const list: PriceList = {
     { id: 'b12', card_id: 'B', section: null, label: '12yd Enclosed Skip for Card & Paper Tubes', unit: 'per lift', display_order: 1 },
     { id: 'brent', card_id: 'B', section: null, label: '12yd Enclosed Skip Aluminium Monthly Rental', unit: 'per month', display_order: 2 },
   ],
-  values: [['t12', 'T-Z1', '341.0'], ['t12', 'T-Z2', '362.0'], ['t12e', 'T-Z1', '389'], ['tw', 'T-Z1', '113'], ['trh', 'T-Z1', '147.0'], ['trg', 'T-Z1', '511'], ['tt', 'T-FLAT', '182'],
+  values: [['t12', 'T-Z1', '341.0'], ['t12', 'T-Z2', '362.0'], ['t12', 'T-Z3', '400.0'], ['t12e', 'T-Z1', '389'], ['tw', 'T-Z1', '113'], ['trh', 'T-Z1', '147.0'], ['trg', 'T-Z1', '511'], ['tt', 'T-FLAT', '182'],
     ['r8', 'R-Z1', '376.0'], ['p12', 'P-Z1', '273.00'], ['m12', 'M-Z1', '260'], ['b12', 'B-FLAT', '85']].map(([row_id, zone_id, price]) => ({ row_id, zone_id, status: 'price', price }))
     .concat([{ row_id: 'tss', zone_id: 'T-Z1', status: 'call_for_quote', price: null as any }]),
   postcodes: [{ postcode_prefix: 'CV21', zone_code: 'Zone 1', area: 'Rugby' }, { postcode_prefix: 'CV47', zone_code: 'Zone 2', area: null },
@@ -55,6 +55,19 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(one({})).toMatchObject({ correct: 34100, difference: 0, types: [] });
     expect(one({ postcode: 'CV47 0AL', haulage: '341' })).toMatchObject({ correct: 36200, difference: -2100, types: ['Wrong price'] });
     expect(one({ container_type: '12 Yard Enc', haulage: '389.00' })).toMatchObject({ correct: 38900, difference: 0 });
+  });
+  it('uses Zone 1 for Crick and DIRFT, and Zone 3 for other NN6 7 sites', () => {
+    for (const site of ['Crick warehouse', 'Warrens Warehouse DIRFT'])
+      expect(one({ site, postcode: 'NN6 7GZ' })).toMatchObject({ correct: 34100, difference: 0 });
+    expect(one({ site: 'Other village', postcode: 'NN67GZ', haulage: '400' })).toMatchObject({ correct: 40000, difference: 0 });
+    expect(one({ site: 'Cricket club', postcode: 'NN6 7GZ', haulage: '341' })).toMatchObject({ correct: 40000, difference: -5900 });
+  });
+  it('ignores unlisted waste but keeps listed waste and missing evidence', () => {
+    const jobs = [job({ job_number: '1', ewc: '19 08 05', waste_description: 'Filter Cake' }), job({ job_number: '2' }), job({ job_number: '3', ewc: null, waste_description: null })];
+    expect(splitUnlistedWaste(jobs, list).ignored.map(j => j.job_number)).toEqual(['1']);
+    expect(checkSkiptrakPrices(jobs, list).map(j => j.job)).toEqual(['3', '2']);
+    const withCake = { ...list, rows: [...list.rows, { id: 'cake', card_id: 'B', section: null, label: 'Filter Cake', unit: 'per tonne', display_order: 9 }] };
+    expect(splitUnlistedWaste(jobs, withCake).ignored.length).toBe(0);
   });
   it('ignores added costs and totals', () => expect(one({ added: '50', total: '900' }).difference).toBe(0));
   it('uses broker and customer price lists before trade', () => {
@@ -101,7 +114,7 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(one({ movement_type: 'Wasted', haulage: '113' }).difference).toBe(0);
   });
   it('never guesses', () => {
-    for (const o of [{ postcode: 'B1 1AA' }, { postcode: 'NN6 7HQ' }, { ewc: '15 01 01' }, { container_type: 'Curtain side Trailer' }, { movement_type: 'Wait/Load' },
+    for (const o of [{ postcode: 'B1 1AA' }, { ewc: null, waste_description: null }, { container_type: 'Curtain side Trailer' }, { movement_type: 'Wait/Load' },
       { job_date: '2027-04-01' }, { container_type: '20 yd Ro Ro', ewc: '17 05 04' }, { postcode: 'LE17 4XR' }] as Partial<SkiptrakJob>[]) {
       expect(one(o)).toMatchObject({ correct: null, difference: null, canCheck: false, types: ["Can't check"] });
     }

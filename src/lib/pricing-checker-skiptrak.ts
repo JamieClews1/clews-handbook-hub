@@ -166,8 +166,22 @@ export function splitBespokeCustomers(jobs: SkiptrakJob[], overrides: PriceListO
   return { included, ignored };
 }
 
+/** Exclude recorded waste absent from every list; missing evidence remains Can't check. */
+export function splitUnlistedWaste(jobs: SkiptrakJob[], list: PriceList): { included: SkiptrakJob[]; ignored: SkiptrakJob[] } {
+  const groups = new Set(list.rows.flatMap(r => parseRateRow(r.section, r.label, r.unit).groups));
+  const wording = list.rows.map(r => key(`${r.section ?? ''} ${r.label}`));
+  const included: SkiptrakJob[] = [], ignored: SkiptrakJob[] = [];
+  for (const j of jobs) {
+    const group = wasteGroup(j.ewc), description = key(j.waste_description ?? '');
+    const listed = group ? groups.has(group) : !!description && wording.some(w => ` ${w} `.includes(` ${description} `));
+    const missing = !group && !description;
+    (listed || missing ? included : ignored).push(j);
+  }
+  return { included, ignored };
+}
+
 export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = [], overrides: PriceListOverride[] = []): SkiptrakResult[] {
-  const { included } = splitRecurringSkips(splitBespokeCustomers(jobs, overrides).included);
+  const { included } = splitUnlistedWaste(splitRecurringSkips(splitBespokeCustomers(jobs, overrides).included).included, list);
   const forced = new Map(overrides.filter((o) => o.card_id !== BESPOKE_PRICING).map((o): [string, string] => [key(o.customer), o.card_id]).filter(([k]) => k));
   const fuelRates = (list.fuel_rates || []).map(fuelRate);
   const fuelZones = (list.fuel_zones || []) as PostcodeZoneRow[];
@@ -205,7 +219,11 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     const hasMatrix = list.zones.some((z) => z.card_id === card.id && z.zone_code !== FLAT_ZONE);
     let zoneLabel = '', value = flat ? valueAt.get(`${row.id}|${flat}`) : undefined;
     if (hasMatrix && !value) {
-      const z = zoneOf(j.postcode ?? '');
+      const baseZone = zoneOf(j.postcode ?? '');
+      const pc = parsePostcodeParts(j.postcode);
+      const z = baseZone.status === 'ambiguous' && pc?.outward === 'NN6' && pc.sector === '7'
+        ? { ...baseZone, status: 'matched' as const, zone: /\b(?:crick|dirft)\b/i.test(j.site ?? '') ? 'Zone 1' : 'Zone 3' }
+        : baseZone;
       if (z.status === 'none') return { cant: `Postcode ${j.postcode || '(blank)'} is not on the pricing matrix, so no zone price applies.` };
       if (z.status === 'ambiguous') return { cant: `Postcode ${j.postcode} sits in a sector the pricing matrix splits between zones (${[...new Set(z.matches.map((m) => m.zone_code))].join(' / ')}).` };
       zoneLabel = z.zone;
