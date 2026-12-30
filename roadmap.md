@@ -164,3 +164,4 @@
 - [x] Add empty Rentals-style shared price-audit workspace: CSV/Excel uploads and saved matching, unreadable rows, exact/date-effective prices, separate extra flags, filtering, review notes and Excel export. Existing jobs/prices/logins unchanged.
 - [x] Grant Sharon (sharon@clewsrecycling.co.uk), Jamie’s company account and Ryan use/access-management rights, enforced by dedicated Cloud policies and RPCs. Verified real empty page/access list and anonymous access RPC refusal; inspected RLS and grants. No live test records added.
 - [x] Verify desktop/mobile and browser-intercepted uploads, matching reuse, reviews/reload, extras and Excel download; validate exported amounts/notes and 875 passing tests (8 skipped). Actual upload/review persistence was not exercised because no sample/test data may be created.
+- [x] Pricing Checker: include the expected fuel surcharge in the price checked for each job (user choice 30 Dec 2026)

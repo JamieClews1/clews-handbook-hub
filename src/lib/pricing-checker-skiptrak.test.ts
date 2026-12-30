@@ -35,6 +35,10 @@ const expect = (actual: any) => ({
   toMatchObject: (v: Record<string, unknown>) => assert.deepEqual(Object.fromEntries(Object.keys(v).map((k) => [k, actual[k]])), v),
 });
 const one = (o: Partial<SkiptrakJob>) => checkSkiptrakPrices([job(o)], list)[0];
+// The same price list, with the portal's fuel surcharge rate for a Skips job in Zone 1.
+const fuelList: PriceList = { ...list,
+  fuel_rates: [{ effective_from_date: '2026-04-01', vehicle_category: 'Skips', zone: 'Zone 1', surcharge_amount: '4.43', customer_match: null }],
+  fuel_zones: [{ zone_name: 'Zone 1', postcodes: ['CV21 1'] }] };
 
 describe('Skiptrak jobs against the portal price list', () => {
   it('reads containers and price-list rows', () => {
@@ -63,6 +67,28 @@ describe('Skiptrak jobs against the portal price list', () => {
   it('takes VAT off the residential list price', () => {
     expect(listPennies('376.0', true)).toBe(31333);
     expect(one({ dom_comm: 'DOMESTIC', container_type: '.8 yd Skip DOM', ewc: '20 03 01', haulage: '313.33' })).toMatchObject({ correct: 31333, difference: 0 });
+  });
+  it('includes the fuel surcharge in the price checked', () => {
+    // The surcharge was charged, so the lift price alone still decides.
+    expect(checkSkiptrakPrices([job({ added: '4.43' })], fuelList)[0])
+      .toMatchObject({ correct: 34543, charged: 34543, difference: 0, types: [] });
+    // The surcharge was not charged, so the job is short by exactly that amount.
+    expect(checkSkiptrakPrices([job({})], fuelList)[0])
+      .toMatchObject({ correct: 34543, charged: 34100, difference: -443, types: ['Wrong price'] });
+    // An added cost that is not the surcharge stays out of the comparison.
+    expect(checkSkiptrakPrices([job({ added: '20.00' })], fuelList)[0])
+      .toMatchObject({ charged: 34100, difference: -443 });
+  });
+  it('uses the price list chosen for a customer', () => {
+    const cox = { customer: 'J E Cox and sons', container_type: '.8 yd Skip DOM', ewc: '20 03 01', haulage: '313.33' };
+    expect(checkSkiptrakPrices([job(cox)], list, [], [{ customer: 'j e cox and sons', card_id: 'R' }])[0])
+      .toMatchObject({ correct: 31333, difference: 0, types: [] });
+    // Without the chosen list the same commercial job falls to Trade, which has no 8 yard skip price.
+    expect(checkSkiptrakPrices([job(cox)], list)[0]).toMatchObject({ correct: null, types: ["Can't check"] });
+  });
+  it('refuses a customer price list that is not in the portal', () => {
+    expect(checkSkiptrakPrices([job({})], list, [], [{ customer: 'Acme Ltd', card_id: 'GONE' }])[0])
+      .toMatchObject({ correct: null, difference: null, canCheck: false, types: ["Can't check"] });
   });
   it('expects no haulage on collections', () => {
     expect(one({ movement_type: 'Collect', haulage: '0' })).toMatchObject({ correct: 0, difference: 0, types: [] });

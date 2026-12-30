@@ -4,6 +4,7 @@
 import { computeCardWindows, FLAT_ZONE, TONNAGE_SECTION, type RateCard } from '@/components/pricing/useRateCard';
 import { MATRIX_ZONE_TO_CODE, matchMatrixPostcode, parsePostcodeParts, type MatrixPostcode } from './matrix-postcode-zone';
 import { decimal, key, pennies, type AuditResult, type ExtraRule } from './pricing-checker';
+import { calculateSurcharge, type FuelSurchargeRate, type PostcodeZoneRow, type RawJob } from './fuel-surcharge';
 
 // The automatic Skiptrak audit starts here; earlier jobs stay out of this view.
 export const SKIPTRAK_FROM = '2026-12-01';
@@ -21,6 +22,8 @@ export type PriceList = {
   rows: { id: string; card_id: string; section: string | null; label: string; unit: string | null; display_order: number }[];
   values: { row_id: string; zone_id: string; status: string; price: string | null }[];
   postcodes: MatrixPostcode[];
+  fuel_rates?: { effective_from_date: string; vehicle_category: string; zone: string; surcharge_amount: string; customer_match: string | null }[];
+  fuel_zones?: { zone_name: string; postcodes: string[] }[];
 };
 export type SkiptrakResult = AuditResult & { site: string; service: string; invoice: string };
 
@@ -124,8 +127,42 @@ const BROKER_GROUPS: { customer: RegExp; card: RegExp }[] = [
 ];
 const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
 
-export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = []): SkiptrakResult[] {
+/** The portal's own fuel surcharge rules, applied to one Skiptrak job. */
+const fuelRate = (r: NonNullable<PriceList['fuel_rates']>[number]): FuelSurchargeRate => ({
+  id: `${r.vehicle_category}|${r.zone}|${r.customer_match ?? ''}|${r.effective_from_date}`,
+  effective_from_date: r.effective_from_date,
+  vehicle_category: r.vehicle_category as FuelSurchargeRate['vehicle_category'],
+  zone: r.zone as FuelSurchargeRate['zone'],
+  surcharge_amount: Number(r.surcharge_amount),
+  active: true,
+  customer_match: r.customer_match,
+});
+
+const fuelJob = (j: SkiptrakJob): RawJob => ({
+  id: j.job_number, job_number: j.job_number, source: 'skiptrak', job_date: j.job_date,
+  customer: j.customer, site: j.site, movement_type: j.movement_type, job_type: null,
+  container_type: j.container_type, vehicle_registration: null,
+  raw: { Category: j.category, 'Location Postc': j.postcode },
+});
+
+/** Expected fuel surcharge in exact pennies, with the vehicle and zone it was worked out from. */
+export function expectedFuelSurcharge(j: SkiptrakJob, rates: FuelSurchargeRate[], zones: PostcodeZoneRow[]): { amount: number; detail: string } {
+  const calc = calculateSurcharge(fuelJob(j), rates, zones);
+  if (!calc.applied || calc.vehicle_category === null) return { amount: 0, detail: '' };
+  const amount = pennies(calc.surcharge_amount.toFixed(2));
+  if (amount === null) return { amount: 0, detail: '' };
+  return { amount, detail: `${calc.vehicle_category}${calc.zone && calc.zone !== 'NA' ? ` · ${calc.zone}` : ''}` };
+}
+
+/** A customer whose jobs must be checked against one chosen price list (e.g. a residential customer
+* whose Skiptrak jobs are recorded as Commercial). */
+export type PriceListOverride = { customer: string; card_id: string };
+
+export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules: ExtraRule[] = [], overrides: PriceListOverride[] = []): SkiptrakResult[] {
   const { included } = splitRecurringSkips(jobs);
+  const forced = new Map(overrides.map((o): [string, string] => [key(o.customer), o.card_id]).filter(([k]) => k));
+  const fuelRates = (list.fuel_rates || []).map(fuelRate);
+  const fuelZones = (list.fuel_zones || []) as PostcodeZoneRow[];
   // Each broker group keeps its own run of yearly cards; the shared window helper would otherwise
   // treat two different brokers' cards starting the same day as one replacing the other.
   const windows = computeCardWindows(list.cards.filter((c) => c.is_active).map((c) => c.customer_type === 'broker'
@@ -185,32 +222,47 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     else if (!c.kind) cant = `The price list has no skip or RoRo price for the container "${j.container_type || 'blank'}".`;
     else {
       const valid = list.cards.filter((card) => card.is_active && validOn(card, date));
+      const forcedCard = forced.get(name);
       let found: Found = null;
-      for (const card of valid.filter((card) => card.customer_type === 'bespoke' && card.customer_names.some((n) => key(n) === name))) {
-        const f = priceOn(card, j, wasted);
-        if (f && found) { found = { cant: 'More than one customer price list matches this job.' }; break; }
-        found = f ?? found;
-      }
-      if (!found) {
-        const broker = BROKER_GROUPS.find((b) => b.customer.test(j.customer ?? ''));
-        const standard = valid.filter((card) => key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential'
-          : broker ? card.customer_type === 'broker' && broker.card.test(card.name) : card.customer_type === 'trade');
-        if (standard.length !== 1) found = { cant: standard.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
-        else found = priceOn(standard[0], j, wasted) ?? { cant: `${standard[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+      if (forcedCard) {
+        const card = valid.find((c) => c.id === forcedCard);
+        found = !card ? { cant: `The price list chosen for ${j.customer || 'this customer'} is not active on the job date, so this job cannot be checked.` }
+          : priceOn(card, j, wasted) ?? { cant: `${card.name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+      } else {
+        for (const card of valid.filter((card) => card.customer_type === 'bespoke' && card.customer_names.some((n) => key(n) === name))) {
+          const f = priceOn(card, j, wasted);
+          if (f && found) { found = { cant: 'More than one customer price list matches this job.' }; break; }
+          found = f ?? found;
+        }
+        if (!found) {
+          const broker = BROKER_GROUPS.find((b) => b.customer.test(j.customer ?? ''));
+          const standard = valid.filter((card) => key(j.dom_comm ?? '') === 'domestic' ? card.customer_type === 'residential'
+            : broker ? card.customer_type === 'broker' && broker.card.test(card.name) : card.customer_type === 'trade');
+          if (standard.length !== 1) found = { cant: standard.length ? 'More than one standard price list covers this job date.' : 'No price list in the portal covers this customer type on the job date.' };
+          else found = priceOn(standard[0], j, wasted) ?? { cant: `${standard[0].name} has no price for a ${j.container_type} with ${j.waste_description || 'this waste'} (EWC ${j.ewc || 'blank'}).` };
+        }
       }
       if ('cant' in found) cant = found.cant; else { correct = found.correct; reasons.push(found.note); }
     }
     if (cant) { types.push("Can't check"); reasons.push(cant); }
     if (charged === null || charged < 0 || (charged === 0 && !collect)) { types.push('Invalid price'); reasons.push(charged === null ? 'Haulage charged cannot be read.' : charged === 0 ? 'Haulage charged is £0 or blank.' : 'Haulage charged is negative.'); }
-    const difference = correct !== null && charged !== null ? charged - correct : null;
-    if (difference !== null && difference !== 0) { types.push('Wrong price'); reasons.push(`Haulage charged ${gbp(charged!)} differs from the price list. Added costs and weight charges are excluded.`); }
+    // The fuel surcharge is part of the price checked: the expected side carries the surcharge the
+    // portal's own rules give this job, and the charged side carries it back only when the job's
+    // recorded added cost is exactly that surcharge. Other extras stay out.
+    const fuel = expectedFuelSurcharge(j, fuelRates, fuelZones);
+    const chargedFuel = fuel.amount > 0 && pennies(j.added ?? '') === fuel.amount ? fuel.amount : 0;
+    const chargedTotal = charged === null ? null : charged + chargedFuel;
+    const correctTotal = correct === null ? null : correct + fuel.amount;
+    if (fuel.amount > 0) reasons.push(`Fuel surcharge ${gbp(fuel.amount)} (${fuel.detail}) ${chargedFuel ? 'is charged on this job' : 'is not charged on this job'}.`);
+    const difference = chargedTotal !== null && correctTotal !== null ? chargedTotal - correctTotal : null;
+    if (difference !== null && difference !== 0) { types.push('Wrong price'); reasons.push(`Charged ${gbp(chargedTotal!)} differs from the price list. Weight charges and other extras are excluded.`); }
     if (charged !== null && charged > 0 && (duplicates.get(dupKey(j, charged)) || 0) > 1) { types.push('Possible duplicate'); reasons.push('Another job has the same customer, site, date, container, movement, waste and haulage charge.'); }
     const f: Record<string, string> = { customer: j.customer ?? '', service: j.movement_type ?? '', skip: j.container_type ?? '', waste: j.waste_description ?? '' };
     const expected = rules.filter((r) => (['customer', 'service', 'skip', 'waste'] as const).every((k) => !key(r[k]) || key(r[k]) === key(f[k])));
     const extra = pennies(j.added ?? ''), extraTotal = expected.reduce((s, r) => s + (pennies(r.amount) || 0), 0);
     if (expected.length && (extra === null || extra < extraTotal)) { types.push('Missing extra'); reasons.push(`Expected extras (${expected.map((r) => r.name).join(', ')}) total ${gbp(extraTotal)}; recorded added cost is ${extra === null ? 'not recorded' : gbp(extra)}. This does not change the haulage difference.`); }
     return {
-      row: i, job: j.job_number, date, customer: j.customer ?? '', types, charged, correct, difference,
+      row: i, job: j.job_number, date, customer: j.customer ?? '', types, charged: chargedTotal, correct: correctTotal, difference,
       reason: reasons.join(' '), canCheck: correct !== null && charged !== null,
       site: [j.site, j.postcode].filter(Boolean).join(' · '), service: [j.container_type, j.movement_type, j.waste_description].filter(Boolean).join(' · '), invoice: j.invoice_number ?? '',
     };
