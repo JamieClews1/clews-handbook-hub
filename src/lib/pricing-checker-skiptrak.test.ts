@@ -92,6 +92,21 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(checkSkiptrakPrices([job({ added: '20.00' })], fuelList)[0])
       .toMatchObject({ charged: 34100, difference: -443 });
   });
+  it('uses the zone of an accepted matrix price for the fuel surcharge (53735)', () => {
+    const southam: PriceList = { ...fuelList,
+      zones: [...fuelList.zones, { id: 'R-Z2', card_id: 'R', zone_code: 'Z2' }],
+      rows: [...fuelList.rows, { id: 'r12', card_id: 'R', section: 'Skip Hire (inc VAT)', label: '12 cubic yard — General Waste / Construction & Demolition (same for enclosed)', unit: null, display_order: 2 }],
+      values: [...fuelList.values, { row_id: 'r12', zone_id: 'R-Z2', status: 'price', price: '460.0' }],
+      fuel_rates: [...fuelList.fuel_rates!,
+        { effective_from_date: '2026-04-01', vehicle_category: 'Skips', zone: 'Zone 2', surcharge_amount: '6.53', customer_match: null },
+        { effective_from_date: '2026-04-01', vehicle_category: 'Skips', zone: 'Zone 3', surcharge_amount: '8.44', customer_match: null }],
+      // CV47 0 is not on the skip pricing matrix; the fuel table falls back to Zone 3.
+      postcodes: fuelList.postcodes.filter((p) => p.postcode_prefix !== 'CV47'),
+      fuel_zones: [{ zone_name: 'Zone 4 RoRo Only', postcodes: ['CV47 0'] }],
+    };
+    expect(checkSkiptrakPrices([job({ job_number: '53735', customer: 'Clifton Roofing Group Ltd', postcode: 'CV47 0LJ', container_type: '12 yd Skip DOM', dom_comm: 'DOMESTIC', haulage: '383.33', added: '6.53' })], southam)[0])
+      .toMatchObject({ correct: 38986, charged: 38986, difference: 0, types: [] });
+  });
   it('assumes Trade for a job Skiptrak marks Domestic unless the charge is exactly the residential price', () => {
     const both: PriceList = { ...list,
       rows: [...list.rows, { id: 'r12', card_id: 'R', section: 'Skip Hire (inc VAT)', label: '12 cubic yard — General Waste / Construction & Demolition (same for enclosed)', unit: null, display_order: 2 }],

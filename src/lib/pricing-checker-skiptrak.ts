@@ -4,7 +4,7 @@
 import { computeCardWindows, FLAT_ZONE, TONNAGE_SECTION, type RateCard } from '@/components/pricing/useRateCard';
 import { MATRIX_ZONE_TO_CODE, matchMatrixPostcode, parsePostcodeParts, type MatrixPostcode } from './matrix-postcode-zone';
 import { decimal, key, pennies, type AuditResult, type ExtraRule } from './pricing-checker';
-import { calculateSurcharge, type FuelSurchargeRate, type PostcodeZoneRow, type RawJob } from './fuel-surcharge';
+import { calculateSurcharge, classifyVehicle, findRate, isEligibleMovement, type FuelSurchargeRate, type PostcodeZoneRow, type RawJob, type SurchargeZone } from './fuel-surcharge';
 
 // The automatic Skiptrak audit starts here; earlier jobs stay out of this view.
 export const SKIPTRAK_FROM = '2026-12-01';
@@ -148,8 +148,19 @@ const fuelJob = (j: SkiptrakJob): RawJob => ({
 });
 
 /** Expected fuel surcharge in exact pennies, with the vehicle and zone it was worked out from. */
-export function expectedFuelSurcharge(j: SkiptrakJob, rates: FuelSurchargeRate[], zones: PostcodeZoneRow[]): { amount: number; detail: string } {
-  const calc = calculateSurcharge(fuelJob(j), rates, zones);
+export function expectedFuelSurcharge(j: SkiptrakJob, rates: FuelSurchargeRate[], zones: PostcodeZoneRow[], zoneOverride?: SurchargeZone): { amount: number; detail: string } {
+  const raw = fuelJob(j), calc = calculateSurcharge(raw, rates, zones);
+  // When the lift price is accepted from another matrix zone, use that zone's fuel rate too.
+  // This keeps a correctly charged Zone 2 job from being rejected just because its postcode
+  // is absent from the skip matrix or falls back to Zone 3 in the fuel-zone table.
+  if (zoneOverride && j.job_date && isEligibleMovement(raw)) {
+    const vehicle = calc.vehicle_category ?? classifyVehicle(raw);
+    const rate = vehicle && findRate(rates, vehicle, zoneOverride, j.job_date, j.customer);
+    if (rate) {
+      const amount = pennies(Number(rate.surcharge_amount).toFixed(2));
+      if (amount !== null) return { amount, detail: `${vehicle}${zoneOverride !== 'NA' ? ` · ${zoneOverride}` : ''}` };
+    }
+  }
   if (!calc.applied || calc.vehicle_category === null) return { amount: 0, detail: '' };
   const amount = pennies(calc.surcharge_amount.toFixed(2));
   if (amount === null) return { amount: 0, detail: '' };
@@ -249,7 +260,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     return { correct, note: `${where}: ${gbp(correct)}${card.vat_inclusive ? ` ex VAT (list price £${value.price} includes VAT)` : ''}.` };
   };
 
-  type MatrixMatch = { correct: number; note: string };
+  type MatrixMatch = { correct: number; note: string; fuelZone?: SurchargeZone };
   /** An exact lift price on any relevant active matrix row is accepted, even when it is not the
    * customer's usual card or the postcode's usual zone. Fuel is still checked separately below. */
   const priceAnywhere = (cards: PriceListCard[], j: SkiptrakJob, wasted: boolean, charged: number): MatrixMatch | null => {
@@ -278,7 +289,8 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
           const correct = listPennies(value.price, card.vat_inclusive);
           if (correct !== charged) continue;
           const where = `${card.name} · ${[row.section, row.label].filter(Boolean).join(' · ')}${option.zoneLabel ? ` · ${option.zoneLabel}` : ''}`;
-          return { correct, note: where };
+          const fuelZone = ({ Z1: 'Zone 1', Z2: 'Zone 2', Z3: 'Zone 3', Z3R: 'Zone 3', Z4R: 'Zone 3', Z4: 'Zone 3' } as Record<string, SurchargeZone>)[option.zoneLabel];
+          return { correct, note: where, fuelZone };
         }
       }
     }
@@ -289,7 +301,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     // A blank haulage cost counts as no haulage (same rule as the customer portal cost split).
     const date = j.job_date ?? '', charged = String(j.haulage ?? '').trim() === '' ? 0 : pennies(j.haulage ?? ''), types: string[] = [], reasons: string[] = [];
     const mv = key(j.movement_type ?? ''), c = parseContainer(j.container_type), name = key(j.customer ?? '');
-    let correct: number | null = null, cant = '', matrixNote = '';
+    let correct: number | null = null, cant = '', matrixNote = '', matrixFuelZone: SurchargeZone | undefined;
     const collect = mv === 'collect', wasted = mv === 'wasted';
     if (collect) { correct = 0; reasons.push('Collections carry no haulage charge.'); }
     else if (!['deliver', 'exchange', 'tip/return', 'wasted'].includes(mv)) cant = `The price list has no price for the movement type "${j.movement_type || 'blank'}".`;
@@ -338,6 +350,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
         if (match && (cant || correct !== charged)) {
           correct = charged;
           cant = '';
+          matrixFuelZone = match.fuelZone;
           matrixNote = `Charged lift price ${gbp(charged)} also appears on ${match.note}; treated as correct because it is shown on the pricing matrix.`;
         }
       }
@@ -349,7 +362,7 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     // portal's own rules give this job, and the charged side carries it back only when the job's
     // recorded added cost is exactly that surcharge. Other extras stay out.
     const noFuel = NO_FUEL_SURCHARGE.test(j.customer ?? '');
-    const fuel = noFuel ? { amount: 0, detail: '' } : expectedFuelSurcharge(j, fuelRates, fuelZones);
+    const fuel = noFuel ? { amount: 0, detail: '' } : expectedFuelSurcharge(j, fuelRates, fuelZones, matrixFuelZone);
     if (noFuel && !collect) reasons.push('Reconomy jobs carry no fuel surcharge, so none is added to the price list.');
     const chargedFuel = fuel.amount > 0 && pennies(j.added ?? '') === fuel.amount ? fuel.amount : 0;
     const chargedTotal = charged === null ? null : charged + chargedFuel;
