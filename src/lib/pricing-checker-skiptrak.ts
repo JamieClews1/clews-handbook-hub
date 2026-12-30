@@ -249,11 +249,47 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
     return { correct, note: `${where}: ${gbp(correct)}${card.vat_inclusive ? ` ex VAT (list price £${value.price} includes VAT)` : ''}.` };
   };
 
+  type MatrixMatch = { correct: number; note: string };
+  /** An exact lift price on any relevant active matrix row is accepted, even when it is not the
+   * customer's usual card or the postcode's usual zone. Fuel is still checked separately below. */
+  const priceAnywhere = (cards: PriceListCard[], j: SkiptrakJob, wasted: boolean, charged: number): MatrixMatch | null => {
+    const c = parseContainer(j.container_type), group = wasteGroup(j.ewc), jobPc = postcodeKey(j.postcode);
+    for (const card of cards) {
+      const cands = (rowsByCard.get(card.id) || []).filter((r) => r.lift && r.wasted === wasted && r.kind !== 'artic'
+        && (!r.kind || r.kind === c.kind) && (wasted || !r.sizes || (c.size !== null && r.sizes.includes(c.size)))
+        && (wasted || r.enclosure === 'any' || (r.enclosure === 'enclosed') === c.enclosed)
+        && (!r.compactor || c.compactor) && (!r.postcode || r.postcode === jobPc)
+        && (card.customer_type === 'bespoke' || !!r.kind));
+      const specific = wasted ? cands : cands.filter((r) => group && r.groups.includes(group));
+      const generic = cands.filter((r) => !r.groups.length && (card.customer_type === 'bespoke' || r.kind === 'roro'));
+      const chosen = specific.length ? specific : generic;
+      for (const row of chosen) {
+        const flat = zoneId.get(`${card.id}|${FLAT_ZONE}`);
+        const flatValue = flat ? valueAt.get(`${row.id}|${flat}`) : undefined;
+        const hasMatrix = list.zones.some((z) => z.card_id === card.id && z.zone_code !== FLAT_ZONE);
+        const options: { zoneLabel: string; value: PriceList['values'][number] | undefined }[] = flatValue
+          ? [{ zoneLabel: '', value: flatValue }]
+          : hasMatrix
+            ? list.zones.filter((z) => z.card_id === card.id && z.zone_code !== FLAT_ZONE).map((z) => ({ zoneLabel: z.zone_code, value: valueAt.get(`${row.id}|${z.id}`) }))
+            : flat ? [{ zoneLabel: '', value: flatValue }] : [];
+        for (const option of options) {
+          const value = option.value;
+          if (!value || value.status !== 'price' || value.price == null) continue;
+          const correct = listPennies(value.price, card.vat_inclusive);
+          if (correct !== charged) continue;
+          const where = `${card.name} · ${[row.section, row.label].filter(Boolean).join(' · ')}${option.zoneLabel ? ` · ${option.zoneLabel}` : ''}`;
+          return { correct, note: where };
+        }
+      }
+    }
+    return null;
+  };
+
   return included.map((j, i) => {
     // A blank haulage cost counts as no haulage (same rule as the customer portal cost split).
     const date = j.job_date ?? '', charged = String(j.haulage ?? '').trim() === '' ? 0 : pennies(j.haulage ?? ''), types: string[] = [], reasons: string[] = [];
     const mv = key(j.movement_type ?? ''), c = parseContainer(j.container_type), name = key(j.customer ?? '');
-    let correct: number | null = null, cant = '';
+    let correct: number | null = null, cant = '', matrixNote = '';
     const collect = mv === 'collect', wasted = mv === 'wasted';
     if (collect) { correct = 0; reasons.push('Collections carry no haulage charge.'); }
     else if (!['deliver', 'exchange', 'tip/return', 'wasted'].includes(mv)) cant = `The price list has no price for the movement type "${j.movement_type || 'blank'}".`;
@@ -295,8 +331,19 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
         }
       }
       if ('cant' in found) cant = found.cant; else { correct = found.correct; reasons.push(found.note); }
+      // A price that is visibly present on another relevant matrix row is not a pricing error.
+      // Keep the fuel calculation independent, so this does not excuse a missing fuel surcharge.
+      if (charged !== null && charged > 0) {
+        const match = priceAnywhere(valid, j, wasted, charged);
+        if (match && (cant || correct !== charged)) {
+          correct = charged;
+          cant = '';
+          matrixNote = `Charged lift price ${gbp(charged)} also appears on ${match.note}; treated as correct because it is shown on the pricing matrix.`;
+        }
+      }
     }
     if (cant) { types.push("Can't check"); reasons.push(cant); }
+    if (matrixNote) reasons.push(matrixNote);
     if (charged === null || charged < 0 || (charged === 0 && !collect)) { types.push('Invalid price'); reasons.push(charged === null ? 'Haulage charged cannot be read.' : charged === 0 ? 'Haulage charged is £0 or blank.' : 'Haulage charged is negative.'); }
     // The fuel surcharge is part of the price checked: the expected side carries the surcharge the
     // portal's own rules give this job, and the charged side carries it back only when the job's

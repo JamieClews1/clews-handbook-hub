@@ -171,3 +171,4 @@
 - [x] Pricing Checker: ignore jobs whose customer, site and container have been done more than 3 times at the same haulage price across all Skiptrak history (agreed price by repetition); count shown on the page.
 - [x] Pricing Checker: no fuel surcharge expected on Reconomy jobs; Biffa stays on the major broker list with fuel surcharge.
 - [x] Pricing Checker: jobs Skiptrak marks Domestic are assumed Trade unless the charge is exactly the residential price.
+- [x] Pricing Checker: accept an exact lift price shown on any relevant active matrix row for the same container, waste and movement, even when it is another customer/zone row; unrelated prices and fuel-surcharge differences still show. 900 tests pass; preview wrong prices reduced to 29.

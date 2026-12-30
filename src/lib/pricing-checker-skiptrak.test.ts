@@ -53,14 +53,14 @@ describe('Skiptrak jobs against the portal price list', () => {
   });
   it('matches the trade price exactly for the postcode zone', () => {
     expect(one({})).toMatchObject({ correct: 34100, difference: 0, types: [] });
-    expect(one({ postcode: 'CV47 0AL', haulage: '341' })).toMatchObject({ correct: 36200, difference: -2100, types: ['Wrong price'] });
+    expect(one({ postcode: 'CV47 0AL', haulage: '341' })).toMatchObject({ correct: 34100, difference: 0, types: [] });
     expect(one({ container_type: '12 Yard Enc', haulage: '389.00' })).toMatchObject({ correct: 38900, difference: 0 });
   });
   it('uses Zone 1 for Crick and DIRFT, and Zone 3 for other NN6 7 sites', () => {
     for (const site of ['Crick warehouse', 'Warrens Warehouse DIRFT'])
       expect(one({ site, postcode: 'NN6 7GZ' })).toMatchObject({ correct: 34100, difference: 0 });
     expect(one({ site: 'Other village', postcode: 'NN67GZ', haulage: '400' })).toMatchObject({ correct: 40000, difference: 0 });
-    expect(one({ site: 'Cricket club', postcode: 'NN6 7GZ', haulage: '341' })).toMatchObject({ correct: 40000, difference: -5900 });
+    expect(one({ site: 'Cricket club', postcode: 'NN6 7GZ', haulage: '341' })).toMatchObject({ correct: 34100, difference: 0 });
   });
   it('ignores unlisted waste but keeps listed waste and missing evidence', () => {
     const jobs = [job({ job_number: '1', ewc: '19 08 05', waste_description: 'Filter Cake' }), job({ job_number: '2' }), job({ job_number: '3', ewc: null, waste_description: null })];
@@ -113,12 +113,12 @@ describe('Skiptrak jobs against the portal price list', () => {
     const cox = { customer: 'J E Cox and sons', container_type: '.8 yd Skip DOM', ewc: '20 03 01', haulage: '313.33' };
     expect(checkSkiptrakPrices([job(cox)], list, [], [{ customer: 'j e cox and sons', card_id: 'R' }])[0])
       .toMatchObject({ correct: 31333, difference: 0, types: [] });
-    // Without the chosen list the same commercial job falls to Trade, which has no 8 yard skip price.
-    expect(checkSkiptrakPrices([job(cox)], list)[0]).toMatchObject({ correct: null, types: ["Can't check"] });
+    // Without the chosen list, the exact residential matrix price is still accepted.
+    expect(checkSkiptrakPrices([job(cox)], list)[0]).toMatchObject({ correct: 31333, difference: 0, types: [] });
   });
-  it('refuses a customer price list that is not in the portal', () => {
+  it('accepts a matrix price even when the chosen customer list is unavailable', () => {
     expect(checkSkiptrakPrices([job({})], list, [], [{ customer: 'Acme Ltd', card_id: 'GONE' }])[0])
-      .toMatchObject({ correct: null, difference: null, canCheck: false, types: ["Can't check"] });
+      .toMatchObject({ correct: 34100, difference: 0, canCheck: true, types: [] });
   });
   it('expects no haulage on collections', () => {
     expect(one({ movement_type: 'Collect', haulage: '0' })).toMatchObject({ correct: 0, difference: 0, types: [] });
@@ -130,9 +130,21 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(one({ container_type: '40 yd Ro Ro', ewc: '15 01 01', haulage: '147' }).difference).toBe(0);
     expect(one({ movement_type: 'Wasted', haulage: '113' }).difference).toBe(0);
   });
-  it('never guesses', () => {
-    for (const o of [{ postcode: 'B1 1AA' }, { ewc: null, waste_description: null }, { container_type: 'Curtain side Trailer' }, { movement_type: 'Wait/Load' },
-      { job_date: '2027-04-01' }, { container_type: '20 yd Ro Ro', ewc: '17 05 04' }, { postcode: 'LE17 4XR' }] as Partial<SkiptrakJob>[]) {
+  it('accepts a relevant price shown anywhere on the matrix, but not an unrelated price', () => {
+    expect(one({ postcode: 'B1 1AA', haulage: '341' })).toMatchObject({ correct: 34100, difference: 0, types: [] });
+    expect(one({ postcode: 'LE17 4XR', haulage: '341' })).toMatchObject({ correct: 34100, difference: 0, types: [] });
+    expect(one({ postcode: 'CV47 0AL', haulage: '999' })).toMatchObject({ correct: 36200, difference: 63700, types: ['Wrong price'] });
+    expect(one({ container_type: '12 Yard Enc', haulage: '341' })).toMatchObject({ correct: 38900, difference: -4800, types: ['Wrong price'] });
+  });
+  it('still checks fuel when the lift price is accepted from another matrix row', () => {
+    expect(checkSkiptrakPrices([job({ haulage: '273' })], fuelList)[0])
+      .toMatchObject({ correct: 27743, charged: 27300, difference: -443, types: ['Wrong price'] });
+    expect(checkSkiptrakPrices([job({ haulage: '273', added: '4.43' })], fuelList)[0])
+      .toMatchObject({ correct: 27743, charged: 27743, difference: 0, types: [] });
+  });
+  it('never guesses when the price is not shown anywhere relevant', () => {
+    for (const o of [{ postcode: 'B1 1AA', haulage: '999' }, { ewc: null, waste_description: null }, { container_type: 'Curtain side Trailer' }, { movement_type: 'Wait/Load' },
+      { job_date: '2027-04-01' }, { container_type: '20 yd Ro Ro', ewc: '17 05 04' }, { postcode: 'LE17 4XR', haulage: '999' }] as Partial<SkiptrakJob>[]) {
       expect(one(o)).toMatchObject({ correct: null, difference: null, canCheck: false, types: ["Can't check"] });
     }
   });
