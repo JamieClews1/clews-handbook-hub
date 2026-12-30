@@ -158,3 +158,6 @@
 - [ ] RAMS retained RA 03: proper manual handling content waits for Jamie; new sign-off session and New RAMS flow are outside this round.
 
 - [x] Rental chase emails now state the date the charges apply from: the coming Wednesday, worked out automatically for each email. 10 tests pass and the live draft on /performance-hub/rentals was checked signed-in.
+
+## Pricing Checker (30 Dec 2026)
+- [ ] Build separate Rentals-style exact-price audit page, uploads/mapping, configurable extras, reviews/notes and Excel export; no operational price writes or sample/live test data. Initial approved users: Sharon, Jamie and Ryan; shared workspace. Waiting on extras inclusion, per-job quantity and who approves additional users before implementation.
