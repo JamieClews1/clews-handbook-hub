@@ -5,6 +5,9 @@ import { computeCardWindows, FLAT_ZONE, TONNAGE_SECTION, type RateCard } from '@
 import { MATRIX_ZONE_TO_CODE, matchMatrixPostcode, parsePostcodeParts, type MatrixPostcode } from './matrix-postcode-zone';
 import { decimal, key, pennies, type AuditResult, type ExtraRule } from './pricing-checker';
 
+// The automatic Skiptrak audit starts here; earlier jobs stay out of this view.
+export const SKIPTRAK_FROM = '2026-12-01';
+
 export type SkiptrakJob = {
   job_number: string; job_date: string | null; customer: string | null; site: string | null; postcode: string | null;
   container_type: string | null; movement_type: string | null; waste_description: string | null; ewc: string | null;
@@ -91,12 +94,6 @@ export function listPennies(price: string, vatInclusive: boolean): number | null
   const v = decimal(price); if (!v || v.n < 0n) return null;
   const n = vatInclusive ? v.n * 1000n : v.n * 100n, d = vatInclusive ? v.d * 12n : v.d;
   const p = Number((n + d / 2n) / d); return Number.isSafeInteger(p) ? p : null;
-}
-
-/** First day any active price list covers; jobs before it have no agreed price in the portal. */
-export function priceListStart(list: PriceList): string | null {
-  const dates = list.cards.filter((c) => c.is_active && c.effective_date).map((c) => c.effective_date as string).sort();
-  return dates[0] ?? null;
 }
 
 const BROKER_GROUPS: { customer: RegExp; card: RegExp }[] = [
@@ -194,5 +191,5 @@ export function checkSkiptrakPrices(jobs: SkiptrakJob[], list: PriceList, rules:
       reason: reasons.join(' '), canCheck: correct !== null && charged !== null,
       site: [j.site, j.postcode].filter(Boolean).join(' · '), service: [j.container_type, j.movement_type, j.waste_description].filter(Boolean).join(' · '), invoice: j.invoice_number ?? '',
     };
-  }).sort((a, b) => Math.abs(b.difference || 0) - Math.abs(a.difference || 0) || a.job.localeCompare(b.job, undefined, { numeric: true }));
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.job.localeCompare(a.job, undefined, { numeric: true }));
 }

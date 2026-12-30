@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, priceListStart, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
+import { checkSkiptrakPrices, listPennies, parseContainer, parseRateRow, SKIPTRAK_FROM, type PriceList, type SkiptrakJob } from './pricing-checker-skiptrak';
 
 const card = (id: string, customer_type: any, name: string, extra: any = {}) => ({ id, customer_type, name, customer_id: null, vat_inclusive: false, effective_date: '2026-04-01', is_active: true, customer_names: [], ...extra });
 const list: PriceList = {
@@ -84,5 +84,13 @@ describe('Skiptrak jobs against the portal price list', () => {
     expect(one({ haulage: '0' }).types).toEqual(['Invalid price', 'Wrong price']);
     expect(checkSkiptrakPrices([job({}), job({ job_number: '2' })], list).every((r) => r.types.includes('Possible duplicate'))).toBe(true);
   });
-  it('starts at the earliest active price list', () => expect(priceListStart(list)).toBe('2026-04-01'));
+  it('starts the automatic Skiptrak view on 1 December 2026', () => expect(SKIPTRAK_FROM).toBe('2026-12-01'));
+  it('puts the most recent jobs first', () => {
+    const results = checkSkiptrakPrices([
+      job({ job_number: '2', job_date: '2026-12-01' }),
+      job({ job_number: '9', job_date: '2026-12-03' }),
+      job({ job_number: '10', job_date: '2026-12-03' }),
+    ], list);
+    expect(results.map((r) => r.job)).toEqual(['10', '9', '2']);
+  });
 });
