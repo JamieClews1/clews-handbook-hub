@@ -1,4 +1,9 @@
 # Roadmap
+## Sage 50 setup (stage 1, 31 Dec 2026)
+- [x] Sage mapping tables, Settings & Sage mapping section with CSV upload preview, Match customers to Sage, shared server-side readiness check, safer CSV export (renamed Export to Sage 50 CSV). 30 tests; signed-in preview check: all 18 existing invoices held back with reasons, nothing exported or changed.
+- [ ] New invoice lines do not get a Sage charge type automatically (staff set it per line in the invoice); needs a change to invoice creation, held for a later stage.
+- [ ] No in-portal way to add a PO or zero-value reason to an existing invoice; the readiness check links to the invoice only.
+- [ ] Finance-role users who are not admin or management cannot read the customer list (existing access rule), so Match customers to Sage is empty for them; needs the owner's decision on widening that rule.
 - [x] Pricing Checker checks Skiptrak jobs dated 1 Dec 2026 onwards against the portal price lists, newest first: haulage charge vs customer/broker/residential/Trade list by postcode zone, container and EWC. Recurring skips are ignored when the same customer, site and container appears more than 3 times in this view; the preview shows 444 ignored and 338 checked from 782 December jobs, with no operational writes. Earlier jobs are excluded; uploaded-file checks retain their existing ordering. 888 app tests pass. Weight (per-tonne) charges are not compared: older Skiptrak rows carry no separate added cost and the waste-to-tonnage-rate mapping is ambiguous.
 ## Driver app field-mode refresh (21 Dec 2026)
 - [x] Rebuild Driver jobs around next stops, grouped sites and To do / On the way / Done / Problem states using the RouteOne schedule palette.
