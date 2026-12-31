@@ -34,14 +34,17 @@ import {
 } from "@/lib/finance";
 import {
   buildInvoiceEmail,
-  downloadCsv,
   downloadInvoicePdf,
   fetchInvoiceWithLines,
   generateAndStoreInvoicePdf,
-  logSyncAttempt,
-  sage50CsvForInvoices,
   sendInvoiceEmail,
 } from "@/lib/invoice-service";
+
+import { exportInvoicesToSageCsv, type SageExportOutcome } from "@/lib/sage-export";
+import { useSageChargeMappings } from "@/lib/sage-data";
+import { SageExportReport } from "./SageExportReport";
+
+const NO_CHARGE_TYPE = "__none";
 
 interface Props {
   invoiceId: string | null;
@@ -58,6 +61,8 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
   const [finance, setFinance] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [sageReport, setSageReport] = useState<SageExportOutcome | null>(null);
+  const chargeTypes = useSageChargeMappings();
 
   // email composer
   const [emailTo, setEmailTo] = useState("");
@@ -167,44 +172,31 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
     onChanged();
   };
 
-  const pushToSage = async () => {
+  /** Downloads a Sage 50 import file if the invoice passes the shared readiness check. Nothing is sent to Sage. */
+  const exportToSage = async () => {
     if (!invoice) return;
     setBusy("sage");
     try {
-      const csv = sage50CsvForInvoices([
-        { invoice, lines, sageRef: finance?.accounting_customer_ref ?? null, customerName },
-      ]);
-      downloadCsv(`sage50-${invoice.invoice_number}.csv`, csv);
-      await supabase
-        .from("invoices")
-        .update({
-          accounting_sync_status: "pending",
-          accounting_synced_at: new Date().toISOString(),
-        } as any)
-        .eq("id", invoice.id);
-      await logSyncAttempt({
-        invoiceId: invoice.id,
-        provider: invoice.accounting_provider,
-        direction: "push",
-        status: "pending",
-        message: `Sage 50 import file generated for ${invoice.invoice_number}. Awaiting import confirmation.`,
-        payload: { customer_ref: finance?.accounting_customer_ref, lines: lines.length },
-      });
-      toast.success("Sage 50 import file downloaded");
-      await load();
-      onChanged();
+      const outcome = await exportInvoicesToSageCsv([invoice.id], `sage50-${invoice.invoice_number}.csv`, { logBlocked: true });
+      setSageReport(outcome);
+      if (outcome.exported.length) {
+        await load();
+        onChanged();
+      }
     } catch (e: any) {
       toast.error("Sage export failed", { description: e.message });
-      await logSyncAttempt({
-        invoiceId: invoice.id,
-        provider: invoice.accounting_provider,
-        direction: "push",
-        status: "error",
-        message: e.message,
-      });
     } finally {
       setBusy(null);
     }
+  };
+
+  /** The charge type decides which Sage nominal code and department the line uses on export. */
+  const setChargeType = async (lineId: string | undefined, value: string) => {
+    if (!lineId) return;
+    const charge_type = value === NO_CHARGE_TYPE ? null : value;
+    const { error } = await supabase.from("invoice_line_items").update({ charge_type } as any).eq("id", lineId);
+    if (error) return toast.error("Could not save the charge type", { description: error.message });
+    setLines((ls) => ls.map((l) => (l.id === lineId ? ({ ...l, charge_type } as any) : l)));
   };
 
   return (
@@ -237,13 +229,13 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
               >
                 <Download className="mr-2 h-4 w-4" /> Download PDF
               </Button>
-              <Button variant="outline" size="sm" onClick={pushToSage} disabled={busy === "sage"}>
+              <Button variant="outline" size="sm" onClick={exportToSage} disabled={busy === "sage"}>
                 {busy === "sage" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
                   <Upload className="mr-2 h-4 w-4" />
                 )}
-                Push to Sage 50
+                Export to Sage 50 CSV
               </Button>
               <Button variant="outline" size="sm" onClick={load}>
                 <RefreshCw className="mr-2 h-4 w-4" /> Refresh
@@ -270,6 +262,7 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
                 <TableHeader>
                   <TableRow>
                     <TableHead>Description</TableHead>
+                    <TableHead>Sage charge type</TableHead>
                     <TableHead className="text-right">Qty</TableHead>
                     <TableHead className="text-right">Unit price</TableHead>
                     <TableHead className="text-right">VAT</TableHead>
@@ -280,6 +273,21 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
                   {lines.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell>{l.description}</TableCell>
+                      <TableCell>
+                        <Select value={(l as any).charge_type || NO_CHARGE_TYPE} onValueChange={(v) => setChargeType(l.id, v)}>
+                          <SelectTrigger className="h-8 w-48" aria-label={`Sage charge type for ${l.description}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NO_CHARGE_TYPE}>Not set</SelectItem>
+                            {(chargeTypes.data ?? []).map((c) => (
+                              <SelectItem key={c.charge_type} value={c.charge_type}>
+                                {c.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell className="text-right">
                         {l.quantity}
                         {l.unit ? ` ${l.unit}` : ""}
@@ -408,6 +416,7 @@ export function InvoiceDetailDialog({ invoiceId, open, onOpenChange, onChanged }
           </>
         )}
       </DialogContent>
+      <SageExportReport outcome={sageReport} onClose={() => setSageReport(null)} />
     </Dialog>
   );
 }

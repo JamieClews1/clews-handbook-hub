@@ -7,6 +7,7 @@ import InvoicesTab from "@/components/finance/InvoicesTab";
 import FinanceSettingsTab from "@/components/finance/FinanceSettingsTab";
 import ReadyToInvoiceTab from "@/components/finance/ReadyToInvoiceTab";
 import HistoricalInvoicesTab from "@/components/finance/HistoricalInvoicesTab";
+import SageCustomerMatchTab from "@/components/finance/SageCustomerMatchTab";
 import { useSearchParams } from "react-router-dom";
 
 
@@ -53,6 +54,7 @@ export default function FinancePage() {
           <TabsTrigger value="ready">Ready to invoice</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
           <TabsTrigger value="historical">Historical invoices</TabsTrigger>
+          <TabsTrigger value="sage-match">Match customers to Sage</TabsTrigger>
           <TabsTrigger value="settings">Settings &amp; Sage</TabsTrigger>
         </TabsList>
         <TabsContent value="dashboard" className="mt-4">
@@ -66,6 +68,9 @@ export default function FinancePage() {
         </TabsContent>
         <TabsContent value="historical" className="mt-4">
           <HistoricalInvoicesTab />
+        </TabsContent>
+        <TabsContent value="sage-match" className="mt-4">
+          <SageCustomerMatchTab />
         </TabsContent>
         <TabsContent value="settings" className="mt-4">
           <FinanceSettingsTab />

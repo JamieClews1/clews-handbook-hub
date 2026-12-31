@@ -24,7 +24,10 @@ import {
 } from "@/lib/finance";
 import InvoiceCreateDialog from "./InvoiceCreateDialog";
 import InvoiceDetailDialog from "./InvoiceDetailDialog";
-import { downloadCsv, fetchInvoiceWithLines, sage50CsvForInvoices } from "@/lib/invoice-service";
+import { exportInvoicesToSageCsv, type SageExportOutcome } from "@/lib/sage-export";
+import { SageExportReport } from "./SageExportReport";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { fetchAllCustomers } from "@/lib/fetch-all";
 
 export function InvoicesTab() {
@@ -34,7 +37,17 @@ export function InvoicesTab() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("all");
   const [createOpen, setCreateOpen] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("invoice");
+  const setSelected = (id: string | null) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (id) next.set("invoice", id);
+      else next.delete("invoice");
+      return next;
+    });
+  const [exporting, setExporting] = useState(false);
+  const [report, setReport] = useState<SageExportOutcome | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -65,23 +78,18 @@ export function InvoicesTab() {
     });
   }, [invoices, search, status, names]);
 
+  // Only invoices that pass the shared readiness check are exported; the rest are listed with their reasons.
   const exportSage = async () => {
-    const rows = [];
-    for (const inv of filtered) {
-      const { lines } = await fetchInvoiceWithLines(inv.id);
-      const { data: fin } = await supabase
-        .from("customer_finance_details")
-        .select("accounting_customer_ref")
-        .eq("customer_id", inv.customer_id)
-        .maybeSingle();
-      rows.push({
-        invoice: inv,
-        lines,
-        sageRef: (fin as any)?.accounting_customer_ref ?? null,
-        customerName: names[inv.customer_id] ?? "",
-      });
+    setExporting(true);
+    try {
+      const outcome = await exportInvoicesToSageCsv(filtered.map((i) => i.id), `sage50-invoices-${new Date().toISOString().slice(0, 10)}.csv`);
+      setReport(outcome);
+      if (outcome.exported.length) load();
+    } catch (e: any) {
+      toast.error("Sage export failed", { description: e.message });
+    } finally {
+      setExporting(false);
     }
-    downloadCsv(`sage50-invoices-${new Date().toISOString().slice(0, 10)}.csv`, sage50CsvForInvoices(rows));
   };
 
   return (
@@ -112,8 +120,8 @@ export function InvoicesTab() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={exportSage} disabled={!filtered.length}>
-              <Download className="mr-2 h-4 w-4" /> Sage 50 CSV
+            <Button variant="outline" onClick={exportSage} disabled={!filtered.length || exporting}>
+              {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />} Sage 50 CSV
             </Button>
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" /> New invoice
@@ -199,6 +207,7 @@ export function InvoicesTab() {
         onOpenChange={(v) => !v && setSelected(null)}
         onChanged={load}
       />
+      <SageExportReport outcome={report} onClose={() => setReport(null)} />
     </div>
   );
 }

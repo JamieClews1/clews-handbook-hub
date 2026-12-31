@@ -11,7 +11,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertTriangle, Loader2, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
-import { logSyncAttempt, fetchCompanyBranding } from "@/lib/invoice-service";
+import { fetchCompanyBranding } from "@/lib/invoice-service";
+import { useSearchParams } from "react-router-dom";
+import { SageMappingSection } from "./SageMappingSection";
 import { InvoiceDesigner } from "./InvoiceDesigner";
 import type { CompanyBranding } from "@/lib/invoice-pdf";
 
@@ -42,6 +44,13 @@ export function FinanceSettingsTab() {
   useEffect(() => {
     load();
   }, []);
+
+  // Fix links from the Sage readiness check land on the Sage mapping section.
+  const [params] = useSearchParams();
+  const section = params.get("section");
+  useEffect(() => {
+    if (!loading && section === "sage") document.getElementById("sage-mapping")?.scrollIntoView({ block: "start" });
+  }, [loading, section]);
 
   const set = (k: string, v: any) => setSettings((s: any) => ({ ...s, [k]: v }));
 
@@ -103,7 +112,10 @@ export function FinanceSettingsTab() {
             <li>
               <strong>CSV import/export</strong> — available now, no licence or extra cost. The portal
               produces a Sage 50 audit-trail import file per invoice or per batch, and payments are marked
-              off in the portal (or imported back later).
+              off in the portal (or imported back later). An invoice is only exported once it passes the
+              readiness check: issued, customer matched to a Sage account, and every line with a nominal
+              and tax code from the Sage mapping below. Nothing is sent to Sage; the file must be imported
+              there by hand.
             </li>
           </ol>
           <p>
@@ -243,7 +255,8 @@ export function FinanceSettingsTab() {
             <div>
               <Label>Accounting sync enabled</Label>
               <p className="text-xs text-muted-foreground">
-                Turn on once a Sage SDK connector or middleware account is configured.
+                Turn on once a Sage SDK connector or middleware account is configured. CSV export
+                works with this off.
               </p>
             </div>
             <Switch
@@ -253,6 +266,8 @@ export function FinanceSettingsTab() {
           </div>
         </CardContent>
       </Card>
+
+      <SageMappingSection />
 
       <InvoiceDesigner settings={settings} set={set} company={company} />
 
@@ -269,7 +284,9 @@ export function FinanceSettingsTab() {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
           <div>
             <CardTitle className="text-base">Accounting sync log</CardTitle>
-            <CardDescription>Every push/pull attempt, with retry.</CardDescription>
+            <CardDescription>
+              Every export attempt. A pending entry means a CSV file was downloaded and still needs importing in Sage 50.
+            </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={load}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh

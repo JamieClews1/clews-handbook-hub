@@ -5762,6 +5762,7 @@ export type Database = {
       }
       invoice_line_items: {
         Row: {
+          charge_type: string | null
           created_at: string
           description: string
           id: string
@@ -5776,9 +5777,11 @@ export type Database = {
           updated_at: string
           vat_amount: number
           vat_rate: number
+          vat_treatment: string | null
         }
         ComputedFields: never
         Insert: {
+          charge_type?: string | null
           created_at?: string
           description: string
           id?: string
@@ -5793,8 +5796,10 @@ export type Database = {
           updated_at?: string
           vat_amount?: number
           vat_rate?: number
+          vat_treatment?: string | null
         }
         Update: {
+          charge_type?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -5809,6 +5814,7 @@ export type Database = {
           updated_at?: string
           vat_amount?: number
           vat_rate?: number
+          vat_treatment?: string | null
         }
         Relationships: [
           {
@@ -10644,6 +10650,185 @@ export type Database = {
         }
         Relationships: []
       }
+      sage_accounts: {
+        Row: {
+          account_ref: string
+          created_at: string
+          id: string
+          is_active: boolean
+          last_seen_at: string | null
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_ref: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_ref?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sage_charge_mappings: {
+        Row: {
+          charge_type: string
+          created_at: string
+          department: number | null
+          id: string
+          label: string
+          nominal_code: string | null
+          sort_order: number
+          tax_code: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          charge_type: string
+          created_at?: string
+          department?: number | null
+          id?: string
+          label: string
+          nominal_code?: string | null
+          sort_order?: number
+          tax_code?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          charge_type?: string
+          created_at?: string
+          department?: number | null
+          id?: string
+          label?: string
+          nominal_code?: string | null
+          sort_order?: number
+          tax_code?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sage_mapping_changes: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+          record_id: string | null
+          record_key: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          record_key?: string | null
+          table_name: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          record_key?: string | null
+          table_name?: string
+        }
+        Relationships: []
+      }
+      sage_nominal_codes: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          last_seen_at: string | null
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sage_vat_mappings: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          tax_code: string
+          updated_at: string
+          updated_by: string | null
+          vat_rate: number
+          vat_treatment: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          tax_code: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_rate: number
+          vat_treatment: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          tax_code?: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_rate?: number
+          vat_treatment?: string
+        }
+        Relationships: []
+      }
       sic_codes: {
         Row: {
           code: string
@@ -14501,6 +14686,11 @@ export type Database = {
           p_source: string
         }
         Returns: undefined
+      }
+      sage_customer_activity: { Args: { p_months?: number }; Returns: Json }
+      sage_set_customer_ref: {
+        Args: { p_customer_id: string; p_ref: string }
+        Returns: Json
       }
       search_historical_invoices: {
         Args: {

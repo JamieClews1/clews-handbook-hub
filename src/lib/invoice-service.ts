@@ -126,47 +126,6 @@ export async function sendInvoiceEmail(params: {
   return data;
 }
 
-/** CSV in Sage 50 "Audit Trail Transactions" import shape (SI = sales invoice). */
-export function sage50CsvForInvoices(
-  rows: { invoice: Invoice; lines: InvoiceLine[]; sageRef: string | null; customerName: string }[],
-): string {
-  const header = [
-    "Type",
-    "Account Reference",
-    "Nominal A/C Ref",
-    "Department Code",
-    "Date",
-    "Reference",
-    "Details",
-    "Net Amount",
-    "Tax Code",
-    "Tax Amount",
-  ];
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const out: string[] = [header.map(esc).join(",")];
-  rows.forEach(({ invoice, lines, sageRef, customerName }) => {
-    lines.forEach((l) => {
-      out.push(
-        [
-          "SI",
-          sageRef || customerName.slice(0, 8).toUpperCase().replace(/[^A-Z0-9]/g, ""),
-          l.nominal_code || "4000",
-          "0",
-          new Date(`${invoice.issue_date}T00:00:00`).toLocaleDateString("en-GB"),
-          invoice.invoice_number,
-          l.description,
-          Number(l.net_amount).toFixed(2),
-          Number(l.vat_rate) === 20 ? "T1" : Number(l.vat_rate) === 0 ? "T0" : "T1",
-          Number(l.vat_amount).toFixed(2),
-        ]
-          .map(esc)
-          .join(","),
-      );
-    });
-  });
-  return out.join("\r\n");
-}
-
 export function downloadCsv(filename: string, csv: string) {
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
