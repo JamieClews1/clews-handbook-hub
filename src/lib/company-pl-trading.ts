@@ -30,3 +30,38 @@ export function adjustTradingForecast(rows: PlForecastMonth[], data: TradingEvid
     return { ...m, sales, grossProfit, netProfit: m.netProfit + grossProfit - m.grossProfit };
   });
 }
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/**
+ * Unreported months whose forecast is scaled by portal Skiptrak and Midweigh sales.
+ * `recorded` months have their own portal sales; later months follow the latest recorded trend.
+ */
+export function tradingCoverage(data: TradingEvidence | null, year: number, reportedMonths: number) {
+  if (!data?.cutoff) return [];
+  const lastMonth = Number(data.cutoff.slice(5, 7)), lastDay = Number(data.cutoff.slice(8, 10));
+  const sum = (yr: number, mo: number) => data.months.filter((m) => m.yr === yr && m.mo === mo).reduce((s, m) => s + Number(m.value), 0);
+  return Array.from({ length: Math.max(0, 12 - reportedMonths) }, (_, i) => reportedMonths + i + 1).flatMap((month) => {
+    const factor = tradingFactor(data, year, reportedMonths, month);
+    if (factor === null) return [];
+    const recorded = month <= lastMonth;
+    const complete = recorded && (month < lastMonth || lastDay >= new Date(Date.UTC(year, month, 0)).getUTCDate());
+    return [{ month, name: MONTH_NAMES[month - 1], factor, recorded, complete, value: recorded ? sum(year, month) : null, previousValue: recorded ? sum(year - 1, month) : null }];
+  });
+}
+
+/** Plain-English note naming the months that use recorded portal sales; empty when none do. */
+export function tradingCoverageNote(data: TradingEvidence | null, year: number, reportedMonths: number): string {
+  const recorded = tradingCoverage(data, year, reportedMonths).filter((m) => m.recorded);
+  if (!recorded.length || !data?.cutoff) return "";
+  const gbp = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+  const [y, mo, d] = data.cutoff.split("-").map(Number);
+  const through = `${d} ${MONTH_NAMES[mo - 1]} ${y}`;
+  return recorded.map((m) => `${m.name}'s forecast uses the Skiptrak and Midweigh sales recorded in the portal ${m.complete ? "for the whole month" : `up to ${through}`}: ${gbp(m.value ?? 0)} against ${gbp(m.previousValue ?? 0)} for the same days last year.`).join(" ");
+}
+
+export const PL_TRADING_STORAGE_KEY = "company-pl-trading-scenario";
+/** Portal sales shape the forecast unless someone has switched the scenario off on this device. */
+export function readTradingPreference(stored: string | null | undefined): boolean {
+  return stored !== "false";
+}

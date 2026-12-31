@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { monthlyActuals, monthlyForecast, yearEndProjections, PL_PROJECTION_METHODS, type PlProjectionMethod, type PlYear } from "@/lib/company-pl-analysis";
 import { plSheetLabel, type PlSheetName } from "@/lib/company-pl";
 
-import { adjustTradingForecast, tradingFactor, type TradingEvidence } from "@/lib/company-pl-trading";
+import { adjustTradingForecast, tradingCoverageNote, tradingFactor, type TradingEvidence } from "@/lib/company-pl-trading";
 
 const gbp = (n: number) => `${n < 0 ? "−" : ""}£${Math.abs(Math.round(n)).toLocaleString("en-GB")}`;
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
@@ -38,11 +38,11 @@ export default function CompanyPlProjections({ cur, prev, source, method, onMeth
   const end = cur.monthLabels[cur.reportedMonths - 1]?.slice(0, 3);
   return <section className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><TrendingUp className="h-5 w-5 text-primary" />{cur.year} year-end projections</h2><p className="mt-1 text-sm text-muted-foreground">{plSheetLabel(source)} · January–{end} actuals · {remainingMonths} months remaining</p></div>
+      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><TrendingUp className="h-5 w-5 text-primary" />{cur.year} year-end projections</h2><p className="mt-1 text-sm text-muted-foreground">{plSheetLabel(source)} · January–{end} actuals · {remainingMonths} {remainingMonths === 1 ? "month" : "months"} remaining</p></div>
       <span className="text-sm font-medium text-muted-foreground">Indicative estimates · not a budget or cash forecast</span>
     </div>
     {!requested && <p className="text-sm text-muted-foreground">The model chosen in Settings is unavailable for this data (it needs a complete previous year), so “{selected.label}” is shown instead.</p>}
-    {applyTrading && <p className="text-sm text-muted-foreground">{adjusted ? `Operational momentum scenario applied using matched uploads through ${trading?.cutoff}. Accounting actuals and forecast overheads remain unchanged; this is a company-level proxy, not reconciled revenue.` : "Operational scenario selected but matched trading evidence is unavailable; the unadjusted forecast is shown."}</p>}
+    {applyTrading && <p className="text-sm text-muted-foreground">{adjusted ? `${tradingCoverageNote(trading, cur.year, cur.reportedMonths) || `Forecast months follow Skiptrak and Midweigh sales recorded in the portal through ${trading?.cutoff}.`} Forecast sales and gross profit move with that portal trend; accounting actuals and forecast overheads stay unchanged. Portal job value is a guide to sales, not invoiced revenue.` : "Portal Skiptrak and Midweigh sales could not be matched for the forecast months, so the forecast below does not include them."}</p>}
     <div className="flex flex-wrap gap-2">{projections.map((p) => <Button key={p.key} size="sm" variant={selected.key === p.key ? "default" : "outline"} onClick={() => onMethodChange(p.key)}>{p.label}</Button>)}</div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{([
       ["Projected sales", gbp(selected.projected.sales)], ["Projected gross margin", pct(selected.projected.grossMargin)], ["Projected overheads", gbp(selected.projected.overheads)], ["Projected net profit", gbp(selected.projected.netProfit)],
@@ -63,7 +63,7 @@ export default function CompanyPlProjections({ cur, prev, source, method, onMeth
       <p className="text-sm text-muted-foreground">{meta?.calculation} Months under “Actual” are recorded results; forecast months are estimates, not recorded results.</p>
     </CardContent></Card>
     <div className="space-y-2 text-sm"><h3 className="font-semibold">How this projection is calculated</h3><p className="text-muted-foreground">{meta?.calculation}</p>
-      <p className="text-muted-foreground">No adjustments for one-off income, future price changes, new contracts or unexpected costs. Unreported months remain estimates, not recorded results. Net profit is not EBITDA or cash. {adjusted ? "Operational momentum scales forecast sales and gross profit relative to year-to-date job-value growth; overheads stay unchanged." : "An optional operational momentum scenario is available in Settings."}</p>
+      <p className="text-muted-foreground">No adjustments for one-off income, future price changes, new contracts or unexpected costs. Unreported months remain estimates, not recorded results. Net profit is not EBITDA or cash. {adjusted ? "Operational momentum scales forecast sales and gross profit relative to year-to-date job-value growth; overheads stay unchanged." : "Portal Skiptrak and Midweigh sales are not applied to this forecast; the switch is in Settings."}</p>
     </div>
     <div className="space-y-2"><h3 className="font-semibold">Compare projection methods</h3><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Method</TableHead><TableHead className="text-right">Full-year sales</TableHead><TableHead className="text-right">Full-year net profit</TableHead><TableHead className="text-right">Net margin</TableHead></TableRow></TableHeader><TableBody>{projections.map((p) => <TableRow key={p.key} className={p.key === selected.key ? "bg-muted/50" : undefined}><TableCell>{p.label}</TableCell><TableCell className="text-right tabular-nums">{gbp(p.projected.sales)}</TableCell><TableCell className="text-right tabular-nums">{gbp(p.projected.netProfit)}</TableCell><TableCell className="text-right">{pct(p.projected.netMargin)}</TableCell></TableRow>)}</TableBody></Table></div><p className="text-xs text-muted-foreground">These are alternative assumptions, not a statistical confidence range or best/worst-case forecast.</p></div>
   </section>;

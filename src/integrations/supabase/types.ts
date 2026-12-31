@@ -14422,6 +14422,7 @@ export type Database = {
       }
       colas_can_authorise: { Args: { _user_id: string }; Returns: boolean }
       colas_scan_claim: { Args: { _seconds: number }; Returns: boolean }
+      company_pl_trading_trends: { Args: { _year: number }; Returns: Json }
       create_invoice_with_lines: {
         Args: { _header: Json; _lines: Json }
         Returns: string

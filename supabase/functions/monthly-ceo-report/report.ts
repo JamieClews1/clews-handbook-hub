@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { parsePlSheet, periodTotals, monthlyForecast, type PlYear } from "./pl-analysis.ts";
+import { adjustTradingForecast, tradingCoverage, tradingCoverageNote, type TradingEvidence } from "./trading.ts";
 
 export function previousMonth(now = new Date()) {
   const london = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit" }).formatToParts(now);
@@ -8,7 +9,7 @@ export function previousMonth(now = new Date()) {
   return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
 }
 export type WasteMonth = { yr: number; mo: number; direction: string; tonnes: number; jobs: number };
-export function buildSnapshot(workbooks: { sheets: Record<string, string[][]>; file_name: string; imported_at: string }[], period: string, waste: WasteMonth[]) {
+export function buildSnapshot(workbooks: { sheets: Record<string, string[][]>; file_name: string; imported_at: string }[], period: string, waste: WasteMonth[], trading: TradingEvidence | null = null) {
   const year = Number(period.slice(0, 4)), month = Number(period.slice(5, 7));
   const years = new Map<number, PlYear>();
   for (const book of workbooks) {
@@ -27,7 +28,11 @@ export function buildSnapshot(workbooks: { sheets: Record<string, string[][]>; f
   const actual = completeTotals(current, current.reportedMonths);
   if (!actual) throw new Error("The P&L has missing or error values in summary rows. Correct the upload before reporting.");
   const before = previous && previous.reportedMonths >= current.reportedMonths ? completeTotals(previous, current.reportedMonths) : null;
-  const forecasts = monthlyForecast(current, previous ?? current, "seasonal");
+  // Unreported months follow Skiptrak and Midweigh sales recorded in the portal where matched evidence exists.
+  const forecasts = adjustTradingForecast(monthlyForecast(current, previous ?? current, "seasonal"), trading, year, current.reportedMonths);
+  const portalMonths = tradingCoverage(trading, year, current.reportedMonths);
+  const portalNote = tradingCoverageNote(trading, year, current.reportedMonths);
+  const portalSales = { cutoff: portalMonths.length ? trading?.cutoff ?? null : null, months: portalMonths, note: portalNote };
   const wasteTotal = (yr: number, direction: string) => {
     const rows = waste.filter(w => w.yr === yr && w.direction === direction && w.mo <= month);
     if (!Array.from({ length: month }, (_, i) => i + 1).every(m => rows.some(r => r.mo === m))) return null;
@@ -35,9 +40,16 @@ export function buildSnapshot(workbooks: { sheets: Record<string, string[][]>; f
   };
   const streams = ["waste income", "recyclables", "rfs till sales", "other sales", "disposal of waste", "plant repairs"];
   const streamValues = streams.map(name => ({ name, current: current.lines.has(name) ? current.lines.get(name)?.slice(0, current.reportedMonths) : null, previous: previous?.lines.get(name)?.slice(0, current.reportedMonths) ?? null }));
-  return { year, month, period, accountingMonths: current.reportedMonths, actual, previous: before, forecasts, waste, wasteTotals: { in: wasteTotal(year, "INWARD"), out: wasteTotal(year, "OUTWARD"), previousIn: wasteTotal(year - 1, "INWARD"), previousOut: wasteTotal(year - 1, "OUTWARD") }, streams: streamValues, sources: workbooks.map(b => ({ name: b.file_name, imported: b.imported_at })), warnings: [current.reportedMonths < month ? `P&L uploaded through month ${current.reportedMonths}; later months are forecasts, not actuals.` : "", !before ? "Prior-year financial comparison unavailable or incomplete." : "", "Waste is Midweigh measured inward/outward only (kg converted to tonnes); not added to Skiptrak weights. Missing waste months remain unknown.", "Forecast uses prior-year seasonality scaled by YTD sales, overhead and profit patterns, or YTD averages where prior year is incomplete. Includes one-offs; not a commitment. Volume and income periods can differ; they cannot establish a pricing cause."] .filter(Boolean) };
+  return { year, month, period, accountingMonths: current.reportedMonths, actual, previous: before, forecasts, portalSales, waste, wasteTotals: { in: wasteTotal(year, "INWARD"), out: wasteTotal(year, "OUTWARD"), previousIn: wasteTotal(year - 1, "INWARD"), previousOut: wasteTotal(year - 1, "OUTWARD") }, streams: streamValues, sources: workbooks.map(b => ({ name: b.file_name, imported: b.imported_at })), warnings: [current.reportedMonths < month ? `P&L uploaded through month ${current.reportedMonths}; later months are forecasts, not actuals.` : "", !before ? "Prior-year financial comparison unavailable or incomplete." : "", "Waste is Midweigh measured inward/outward only (kg converted to tonnes); not added to Skiptrak weights. Missing waste months remain unknown.", forecasts.length ? (portalMonths.length ? `${portalNote || `Forecast months follow Skiptrak and Midweigh sales recorded in the portal through ${trading?.cutoff}.`} Forecast sales and gross profit move with that portal trend; overheads do not. Portal job value is a guide to sales, not invoiced revenue.` : "Portal Skiptrak and Midweigh sales could not be matched for the forecast months, so the forecast does not include them.") : "", "Forecast uses prior-year seasonality scaled by YTD sales, overhead and profit patterns, or YTD averages where prior year is incomplete. Includes one-offs; not a commitment. Volume and income periods can differ; they cannot establish a pricing cause."] .filter(Boolean) };
 }
 export type Snapshot = ReturnType<typeof buildSnapshot>;
+
+const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value as object).sort().map(k => [k, canonical((value as Record<string, unknown>)[k])])) : value;
+/** Identifies the figures behind a report, so a saved PDF is rebuilt when the P&L or portal data changes. */
+export async function snapshotFingerprint(s: Snapshot) {
+  const bytes = new TextEncoder().encode(JSON.stringify(canonical(JSON.parse(JSON.stringify(s)))));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2, "0")).join("");
+}
 
 export async function createReportPdf(s: Snapshot, commentary: string) {
   const pdf = await PDFDocument.create();
@@ -83,6 +95,7 @@ export async function createReportPdf(s: Snapshot, commentary: string) {
   table(["Month", "Sales", "Gross profit", "Overheads", "Net profit"], s.forecasts.map(f => [f.label, money(f.sales), money(f.grossProfit), money(f.overheads), money(f.netProfit)]), [60, 108, 108, 108, 108]);
   const projected = s.forecasts.reduce((a, f) => ({ sales: a.sales + f.sales, net: a.net + f.netProfit }), { sales: s.actual.sales, net: s.actual.netProfit });
   write(`Full-year estimate: sales ${money(projected.sales)}; net profit ${money(projected.net)}.`, 12, true);
+  if (s.portalSales?.note) write(s.portalSales.note);
   heading("Evidence and limitations"); s.warnings.forEach(w => write(w));
   heading("Source uploads"); s.sources.slice(0, 6).forEach(b => write(`${b.name} (imported ${b.imported.slice(0, 10)})`, 9));
   newPage(); heading("CEO commentary - Claude");

@@ -3,7 +3,7 @@ import { PageHeading } from "@/components/PageHeading";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { withTimeout } from "@/lib/with-timeout";
-import type { TradingEvidence } from "@/lib/company-pl-trading";
+import { PL_TRADING_STORAGE_KEY, readTradingPreference, type TradingEvidence } from "@/lib/company-pl-trading";
 import { Loader2, LockKeyhole } from "lucide-react";
 import CompanyPlAccessSettings from "@/components/finance/CompanyPlAccessSettings";
 import { useCompanyPlAccess } from "@/hooks/useCompanyPlAccess";
@@ -25,7 +25,7 @@ export default function CompanyProfitLossPage() {
   const [trading, setTrading] = useState<TradingEvidence | null>(null);
   const [tradingError, setTradingError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [useTrading, setUseTrading] = useState(() => { try { return localStorage.getItem("company-pl-trading") === "true"; } catch { return false; } });
+  const [useTrading, setUseTrading] = useState(() => { try { return readTradingPreference(localStorage.getItem(PL_TRADING_STORAGE_KEY)); } catch { return true; } });
   useEffect(() => {
     if (!canAccessPl) return;
     let active = true;
@@ -36,7 +36,7 @@ export default function CompanyProfitLossPage() {
     }).catch(() => { if (active) { setTrading(null); setTradingError(true); } });
     return () => { active = false; };
   }, [canAccessPl, retry]);
-  const changeTrading = (value: boolean) => { setUseTrading(value); try { localStorage.setItem("company-pl-trading", String(value)); } catch { /* best effort */ } };
+  const changeTrading = (value: boolean) => { setUseTrading(value); try { localStorage.setItem(PL_TRADING_STORAGE_KEY, String(value)); } catch { /* best effort */ } };
 
   const changeSource = (value: PlSheetName) => {
     setSource(value);

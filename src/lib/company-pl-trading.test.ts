@@ -22,3 +22,21 @@ it("missing source evidence cannot silently change the forecast", () => {
 it("a missing completed baseline month is not treated as zero sales", () => {
   assert.equal(tradingFactor({ ...data, months: data.months.filter((m) => !(m.yr === 2026 && m.mo === 6 && m.source === "skiptrak")) }, 2026, 8, 10), null);
 });
+import { readTradingPreference, tradingCoverage, tradingCoverageNote } from "./company-pl-trading";
+it("portal sales shape the forecast unless switched off", () => {
+  assert.equal(readTradingPreference(null), true);
+  assert.equal(readTradingPreference("true"), true);
+  assert.equal(readTradingPreference("false"), false);
+});
+it("names the forecast months that use recorded portal sales and whether the month is complete", () => {
+  const months = tradingCoverage(data, 2026, 8);
+  assert.deepEqual(months.map((m) => [m.month, m.recorded, m.complete]), [[9, true, true], [10, true, false], [11, false, false], [12, false, false]]);
+  assert.equal(months[1].value, 120); assert.equal(months[1].previousValue, 200);
+  assert.match(tradingCoverageNote(data, 2026, 8), /October's forecast uses the Skiptrak and Midweigh sales recorded in the portal up to 20 October 2026: £120 against £200/);
+  assert.equal(tradingCoverageNote(data, 2026, 10), "");
+});
+it("portal sales for a finished year stay usable for its unreported December", () => {
+  const full: TradingEvidence = { cutoff: "2026-12-31", customers: [], months: [2025, 2026].flatMap((yr) => ["skiptrak", "midweigh"].flatMap((source) => Array.from({ length: 12 }, (_, i) => ({ source, yr, mo: i + 1, jobs: 1, tonnes: 1, value: yr === 2026 && i === 11 ? 120 : 100, unpriced: 0 })))) };
+  assert.ok(Math.abs(tradingFactor(full, 2026, 11, 12)! - 1.2) < 1e-9);
+  assert.equal(tradingCoverage(full, 2026, 11)[0].complete, true);
+});

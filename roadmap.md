@@ -1,4 +1,6 @@
 # Roadmap
+## P&L projections and CEO report (31 Dec 2026)
+- [x] Unreported months (December) follow Skiptrak and Midweigh sales recorded in the portal by default; trading evidence follows the P&L year after year end; CEO report uses the same adjustment and rebuilds an unsent PDF when figures change. Real-data calculation and tests pass; the Jamie-only P&L screen and a live CEO PDF were not opened (Claude billing pause still in place).
 ## Sage 50 setup (stage 1, 31 Dec 2026)
 - [x] Sage mapping tables, Settings & Sage mapping section with CSV upload preview, Match customers to Sage, shared server-side readiness check, safer CSV export (renamed Export to Sage 50 CSV). 30 tests; signed-in preview check: all 18 existing invoices held back with reasons, nothing exported or changed.
 - [ ] New invoice lines do not get a Sage charge type automatically (staff set it per line in the invoice); needs a change to invoice creation, held for a later stage.
